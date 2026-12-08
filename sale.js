@@ -43,6 +43,8 @@
   const CROP_KINDS = {};   // every kind word that is a crop (a plain one is worth 2 at Glenn's)
   CROPS.forEach(function (c) { CROP_KINDS[c[0]] = true; c[1].forEach(function (k) { CROP_KINDS[k] = true; }); });
   CROP_KINDS.Grain = CROP_KINDS.Produce = true;
+  // Every fruit sells for 2, including the ones you don't grow from a seed.
+  ["Green Fruit", "Apple", "Avocado", "Mango", "Plum", "Cactus Fruit"].forEach(function (k) { CROP_KINDS[k] = true; });
 
   let A = null;            // window.PPApp
   let items = [];          // everything you can sell
@@ -97,15 +99,19 @@
     return { v: Math.round(p * MARKET_MULT[q]), est: !!MARKET_EST[q] };
   }
   // Cheapest known value of something that fills a recipe slot you aren't selling.
+  // A fish or seafood slot counts the cheapest one you can catch now that fits (its 1★ price).
   function slotValue(slot) {
-    let best = null;
+    let best = null, who = null;
     slot.options.forEach(function (o) {
-      let v = null;
+      let v = null, w = null;
       if (o in FIXED) v = FIXED[o];
       else if (CROP_KINDS[o]) v = GLENN[slot.quality ? NEED_Q[slot.quality] : 1];
-      if (v != null && (best == null || v < best)) best = v;
+      else items.forEach(function (it) {
+        if (it.type === "creature" && it.price != null && it.kinds.indexOf(o) !== -1 && (v == null || it.price < v)) { v = it.price; w = it.name; }
+      });
+      if (v != null && (best == null || v < best)) { best = v; who = w; }
     });
-    return best; // null: depends on what you use (a fish, a mushroom…) — not counted
+    return { v: best, who: who }; // v null: depends on what you use (a mushroom…) — not counted
   }
   function fits(it, q, slot) {
     if (!slot.options.some(function (o) { return it.kinds.indexOf(o) !== -1; })) return false;
@@ -150,9 +156,9 @@
       const others = slots.filter(function (s) { if (used < k && fits(it, q, s)) { used++; return false; } return true; });
       let otherVal = 0, missingNames = [], extraNames = [];
       others.forEach(function (s) {
-        const v = slotValue(s);
+        const sv = slotValue(s), v = sv.v;
         if (v == null) missingNames.push(s.options.join(" / "));
-        else { otherVal += v; extraNames.push(s.options.join(" / ") + (v ? " (worth " + v + ")" : " (free)")); }
+        else { otherVal += v; extraNames.push(s.options.join(" / ") + (sv.who ? " (cheapest: " + sv.who + ", " + v + ")" : v ? " (worth " + v + ")" : " (free)")); }
       });
       const hats = A.qualityOf(r) || 1;
       const bo = bonusOf(hats);
