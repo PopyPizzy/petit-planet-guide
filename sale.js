@@ -24,6 +24,10 @@
   // Crop quality: plain, blue, purple (Plump / Strange), Dreamcrown.
   const CROP_Q = [[1, "Plain"], [2, "Blue"], [3, "Purple"], [4, "Dreamcrown"]];
   const GLENN = { 1: 2, 2: 12, 3: 50 };                                 // Dreamcrown: not known yet
+  const GLENN_CROP = { Garlic: { 1: 12 } };                             // crops that sell for something else
+  function glenn(name, q) { const t = GLENN_CROP[name] || GLENN; return t[q] == null ? null : t[q]; }
+  // Things you pick up rather than grow or catch. One price for now: their better qualities aren't known yet.
+  const FORAGE = [["Enoki Mushroom", 20, ["Mushroom"]]];
   const MARKET_MULT = { 1: 1, 2: 1.5, 3: 2 };                           // blue is a guess
   const MARKET_EST = { 2: true };
   // A recipe slot "(Rare or better)" takes a purple crop; "(Stellar or better)" a Dreamcrown one.
@@ -74,19 +78,21 @@
       });
     });
     CROPS.forEach(function (c) { items.push({ name: c[0], type: "crop", kinds: [c[0]].concat(c[1], ["Produce"]) }); });
+    FORAGE.forEach(function (f) { items.push({ name: f[0], type: "forage", price: f[1], kinds: [f[0]].concat(f[2], ["Produce"]) }); });
     byName = {};
     items.forEach(function (it) { byName[it.name.toLowerCase()] = it; });
     const dl = $("sale-items");
     dl.replaceChildren();
     items.slice().sort(function (a, b) { return a.name.localeCompare(b.name); })
-      .forEach(function (it) { dl.appendChild(new Option(it.type === "crop" ? "Crop" : it.cat === "fish" ? "Fish" : it.cat === "bugs" ? "Bug" : "Shore", it.name)); });
+      .forEach(function (it) { dl.appendChild(new Option(it.type === "crop" ? "Crop" : it.type === "forage" ? "Foraged" : it.cat === "fish" ? "Fish" : it.cat === "bugs" ? "Bug" : "Shore", it.name)); });
   }
 
   // ---------- values ----------
   function realPrices() { return A.settings.realPrice || {}; }
   // What Glenn / the shop pays for one, at quality q. { v, est } — v null when not known.
   function shopValue(it, q) {
-    if (it.type === "crop") return { v: GLENN[q] == null ? null : GLENN[q], est: false };
+    if (it.type === "crop") return { v: glenn(it.name, q), est: false };
+    if (it.type === "forage") return { v: it.price, est: false };
     if (it.price == null) return { v: null, est: false };
     const typed = realPrices()[it.cat + ":" + it.name + ":" + q];
     if (typed != null) return { v: typed, est: false };
@@ -105,9 +111,15 @@
     slot.options.forEach(function (o) {
       let v = null, w = null;
       if (o in FIXED) v = FIXED[o];
-      else if (CROP_KINDS[o]) v = GLENN[slot.quality ? NEED_Q[slot.quality] : 1];
-      else items.forEach(function (it) {
-        if (it.type === "creature" && it.price != null && it.kinds.indexOf(o) !== -1 && (v == null || it.price < v)) { v = it.price; w = it.name; }
+      else if (CROP_KINDS[o]) {
+        // the cheapest crop of that kind (a plain vegetable is 2, but a garlic is 12)
+        const q = slot.quality ? NEED_Q[slot.quality] : 1;
+        const fit = CROPS.filter(function (c) { return c[0] === o || c[1].indexOf(o) !== -1 || o === "Produce"; })
+          .map(function (c) { return glenn(c[0], q); }).filter(function (x) { return x != null; });
+        v = fit.length ? Math.min.apply(null, fit) : (CROPS.some(function (c) { return c[0] === o; }) ? null : GLENN[q]);
+      }
+      if (v == null) items.forEach(function (it) {
+        if (it.type !== "crop" && it.price != null && it.kinds.indexOf(o) !== -1 && (v == null || it.price < v)) { v = it.price; w = it.name; }
       });
       if (v != null && (best == null || v < best)) { best = v; who = w; }
     });
@@ -183,11 +195,12 @@
   function setQ(q) { state.q = q; keep(STORE_SALE, state); render(); }
   function renderPicker(it) {
     const fs = $("sale-q");
-    fs.hidden = !it;
+    fs.hidden = !it || it.type === "forage";
     $("sale-count-row").hidden = !it;
     fs.querySelectorAll("label").forEach(function (l) { l.remove(); });
     if (!it) return;
-    (it.type === "crop" ? CROP_Q : CREATURE_Q).forEach(function (p) {
+    if (it.type === "forage") state.q = 1;
+    else (it.type === "crop" ? CROP_Q : CREATURE_Q).forEach(function (p) {
       const lab = el("label");
       const inp = document.createElement("input");
       inp.type = "radio"; inp.name = "sale-q"; inp.value = p[0]; inp.checked = state.q === p[0];
@@ -275,7 +288,7 @@
     list.replaceChildren();
     $("sale-empty").hidden = !!it;
     $("sale-title").textContent = it ? "Best ways to sell " + (state.n > 1 ? state.n + " × " : "") + it.name : "Best ways to sell";
-    if (!it) { $("sale-empty").textContent = state.item ? "No fish, bug, shore-dweller or crop by that name." : "Pick something to sell to see your options."; $("sale-empty").hidden = false; return; }
+    if (!it) { $("sale-empty").textContent = state.item ? "Nothing to sell by that name yet." : "Pick something to sell to see your options."; $("sale-empty").hidden = false; return; }
     const opts = options(it, state.q, state.n);
     opts.sort(function (a, b) {
       if (a.total == null) return 1; if (b.total == null) return -1;

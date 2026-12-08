@@ -77,7 +77,7 @@ window.PP_DATA.recipes = [
   ["Floral Fruit Claypot Milk", "Simple", 4, null, ["Milk", "Fruit or Flower"], "Blender", null],
   ["Floral Melon Pie", "Signature", 6, null, ["Melon (Rare or better)", "Wheat", "Flower"], "Cooking Pot", null],
   ["Floral Melon Tea", "Signature", 6, null, ["Melon", "Flower", "Melon"], "Cooking Pot", null],
-  ["Forager's Salad", "Simple", 1, null, ["Fruit or Flower", "Mushroom"], "Cooking Pot", null],
+  ["Forager's Salad", "Simple", 1, null, ["Fruit or Flower or Vegetable", "Mushroom"], "Cooking Pot", null],
   ["Four Seasons Soup", "Simple", 4, null, ["Fruit (Rare or better)", "Vegetable"], "Cooking Pot", null],
   ["Fried Fish & Tomato Pizza", "Signature", 5, null, ["Tomato", "Fish", "Wheat"], "Oven", null],
   ["Fruit & Veggie Juice", "Simple", 3, null, ["Fruit", "Vegetable"], "Blender", null],
