@@ -451,6 +451,21 @@ select:focus, input:focus { outline: none; border-color: var(--gold); }
 .tile.complete .tile-icon { background: var(--gold); color: var(--pill); }
 .set-info { margin: -4px 4px 10px; font-size: 0.85rem; font-weight: 800; color: var(--muted); display: flex;
   flex-wrap: wrap; gap: 4px 12px; }
+.milestones { padding: 12px 16px 10px; margin-bottom: 12px; }
+.ms-head { display: flex; align-items: center; justify-content: space-between; font-weight: 900; }
+.ms-title { display: inline-flex; align-items: center; gap: 6px; }
+.ms-title .ico { width: 16px; height: 16px; color: var(--gold-deep); }
+.ms-track { position: relative; height: 10px; border-radius: 999px; background: var(--panel-2);
+  margin: 16px 14px 32px; }
+.ms-fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px;
+  background: repeating-linear-gradient(135deg, var(--gold) 0 8px, #f7d77e 8px 16px); }
+.ms-dot { position: absolute; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--pill); color: var(--pill-text); }
+.ms-dot .ico { width: 14px; height: 14px; }
+.ms-dot.got { background: var(--gold); color: var(--pill); }
+.ms-dot.final { width: 30px; height: 30px; margin: -15px 0 0 -15px; }
+.ms-num { position: absolute; top: 30px; font-size: 0.72rem; font-weight: 900; color: var(--muted); }
+.ms-note { margin: 0; font-size: 0.82rem; font-weight: 800; color: var(--muted); }
 .sets-line {
   font: inherit;
   font-weight: 900;

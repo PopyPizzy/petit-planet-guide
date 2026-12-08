@@ -402,6 +402,37 @@
     if (bySet()) return "collections";
     return currentCat === "recipes" ? "types" : currentCat === "shore" ? "kinds" : "spots";
   }
+  // The game's "Collection Progress" bar: one point per creature registered, rewards at set totals.
+  function renderMilestones() {
+    const box = $("milestones");
+    const m = (D.milestones || {})[currentCat];
+    box.hidden = !m;
+    if (!m) return;
+    const names = new Set(DATA[currentCat].map(function (it) { return it.name; }));
+    const pts = Array.from(caught[currentCat]).filter(function (n) { return names.has(n); }).length;
+    const last = m.steps[m.steps.length - 1];
+    const next = m.steps.find(function (s) { return pts < s; });
+    const head = el("div", "ms-head");
+    head.appendChild(withIcon("span", "ms-title", "sparkle", "Collection progress"));
+    head.appendChild(el("span", "ppill", pts + " / " + (next || last)));
+    const track = el("div", "ms-track");
+    const fill = el("span", "ms-fill");
+    fill.style.width = Math.min(100, (pts / last) * 100) + "%";
+    track.appendChild(fill);
+    m.steps.forEach(function (s, i) {
+      const isFinal = i === m.steps.length - 1;
+      const dot = el("span", "ms-dot" + (pts >= s ? " got" : "") + (isFinal ? " final" : ""));
+      dot.style.left = (s / last) * 100 + "%";
+      dot.appendChild(icon(pts >= s ? "check" : isFinal ? "star" : "coin"));
+      dot.appendChild(el("span", "ms-num", String(s)));
+      dot.title = s + ": " + (isFinal ? "a " + m.final : m.step);
+      track.appendChild(dot);
+    });
+    const note = el("p", "ms-note", next
+      ? (next - pts) + " more to reach " + next + " — reward: " + (next === last ? "a " + m.final : m.step)
+      : "All rewards earned ✓");
+    box.replaceChildren(head, track, note);
+  }
   function setNote(ss) {
     if (ss.complete) return "Complete! ✓";
     if (ss.hiddenMissing && ss.hiddenMissing === ss.missing.length)
@@ -574,6 +605,7 @@
       host.appendChild(box);
     });
     $("col-empty").hidden = items.length > 0;
+    renderMilestones();
 
     const p = progressOf(currentCat);
     const pill = $("progress");
