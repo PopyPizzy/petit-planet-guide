@@ -1,15 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-156 -156 312 312">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#b9d66c"/>
-      <stop offset="1" stop-color="#7fae3a"/>
-    </linearGradient>
+    <clipPath id="p"><circle r="150"/></clipPath>
+    <linearGradient id="e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e09a5e"/><stop offset="1" stop-color="#6b3527"/></linearGradient>
+    <linearGradient id="g" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#b6e06a"/><stop offset=".5" stop-color="#6fb245"/><stop offset="1" stop-color="#2f6f35"/></linearGradient>
+    <linearGradient id="o" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#ffd877"/><stop offset=".5" stop-color="#f4a443"/><stop offset="1" stop-color="#c4612c"/></linearGradient>
+    <radialGradient id="s" cx="-45" cy="-70" r="235" gradientUnits="userSpaceOnUse"><stop offset=".5" stop-color="#0b1a3c" stop-opacity="0"/><stop offset="1" stop-color="#0b1a3c" stop-opacity=".5"/></radialGradient>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <circle cx="256" cy="270" r="150" fill="#fff3ce"/>
-  <path d="M106 270a150 150 0 0 0 300 0z" fill="#f2c14e"/>
-  <ellipse cx="256" cy="270" rx="230" ry="52" fill="none" stroke="#6b4a2e" stroke-width="22" transform="rotate(-14 256 270)"/>
-  <circle cx="200" cy="225" r="22" fill="#ffffff" opacity="0.8"/>
-  <circle cx="390" cy="110" r="14" fill="#fff3ce"/>
-  <circle cx="120" cy="120" r="9" fill="#fff3ce"/>
+  <g clip-path="url(#p)">
+    <circle r="150" fill="url(#e)"/>
+    <path d="M-170 -170 L170 -170 L170 34 C140 52 122 44 104 62 C88 78 62 70 42 86 C24 100 6 90 -12 98 C-34 108 -54 90 -76 80 C-98 70 -112 72 -130 56 C-144 46 -158 44 -170 40Z" fill="url(#g)"/>
+    <path d="M-89.4 -175 L-89.4 -170 L-66.3 -150 L-43.8 -130 L-21.8 -110 L-0.2 -90 L20.9 -70 L41.5 -50 L61.6 -30 L81.2 -10 L100.4 10 L119.1 30 L137.3 50 L155 70 L172.3 90 L189 110 L205.3 130 L221.1 150 L180 170 L180 -175Z" fill="url(#o)" clip-path="url(#p)"/>
+    <path d="M-170 40 C-158 44 -144 46 -130 56 C-112 72 -98 70 -76 80 C-54 90 -34 108 -12 98 C6 90 24 100 42 86 C62 70 88 78 104 62 C122 44 140 52 170 34 L170 170 L-170 170Z" fill="url(#e)"/>
+    <circle r="150" fill="url(#s)"/>
+  </g>
+  
 </svg>
