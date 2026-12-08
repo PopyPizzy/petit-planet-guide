@@ -135,40 +135,72 @@
 
     <!-- Settings -->
     <section id="view-settings" class="view" data-title="My planet" hidden>
-      <div class="panel">
-        <h2><span data-ico="sparkle"></span>My progress</h2>
-        <label class="field">Galaxy
-          <select id="set-galaxy">
-            <option value="hexia">Hexia</option>
-            <option value="taffeh">Taffeh</option>
-          </select>
-        </label>
-        <label class="field">Planet level (Luca Arbor)
-          <input type="number" id="set-luca" min="0" max="40" inputmode="numeric">
-        </label>
-        <p class="hint">Lv. 0: River, Lowland Lake, bug spots · Lv. 1: Coastal Waters &amp; shore · Lv. 13: Highland (Mountain Lake, Waterfall, cliffs).</p>
-        <label class="field">Cooking level
-          <input type="number" id="set-chef" min="1" max="10" inputmode="numeric">
-        </label>
-        <label class="toggle"><input type="checkbox" id="set-voyage"> I can sail to islets (Starsea Voyage)</label>
-        <label class="toggle"><input type="checkbox" id="set-friends"> I visit friends in the other galaxy</label>
+      <!-- Profile card: who I am, where I live, how far I've come -->
+      <div class="profile panel">
+        <button type="button" class="avatar" id="avatar-btn" aria-label="Change picture" aria-expanded="false" aria-controls="avatar-picker">
+          <img id="avatar-img" src="img/avatar/character.jpg" alt="">
+        </button>
+        <div class="who">
+          <input type="text" id="set-name" class="name-input" maxlength="24" autocomplete="off" placeholder="Traveler" aria-label="Your name">
+          <div class="seg galaxy-seg" id="set-galaxy" role="group" aria-label="Galaxy">
+            <button type="button" data-galaxy="hexia">Hexia</button>
+            <button type="button" data-galaxy="taffeh">Taffeh</button>
+          </div>
+        </div>
+        <div class="avatar-picker" id="avatar-picker" hidden>
+          <p class="picker-title">Pick your picture</p>
+          <div class="picker-grid" id="avatar-grid"></div>
+        </div>
+        <div class="levels-row">
+          <div class="lv-badge">
+            <img src="icons/nav-planet.png" alt="">
+            <div class="lv-text"><span class="lv-label">Planet</span><span class="lv-num">Lv. <b id="luca-val"></b></span></div>
+            <div class="stepper">
+              <button type="button" data-step="luca" data-d="-1" aria-label="Planet level down">−</button>
+              <button type="button" data-step="luca" data-d="1" aria-label="Planet level up">+</button>
+            </div>
+          </div>
+          <div class="lv-badge">
+            <img src="icons/nav-cook.png" alt="">
+            <div class="lv-text"><span class="lv-label">Cooking</span><span class="lv-num">Lv. <b id="chef-val"></b></span></div>
+            <div class="stepper">
+              <button type="button" data-step="chef" data-d="-1" aria-label="Cooking level down">−</button>
+              <button type="button" data-step="chef" data-d="1" aria-label="Cooking level up">+</button>
+            </div>
+          </div>
+        </div>
+        <p class="lv-hint" id="lv-hint"></p>
+      </div>
+
+      <h2 class="section-title"><span data-ico="sparkle"></span>My progress</h2>
+      <div class="rings" id="profile-rings"></div>
+      <div class="stat-row">
+        <div class="stat"><b id="stat-sets"></b><span>collections complete</span></div>
+        <div class="stat"><b id="stat-entries"></b><span>entries in my Omnidex</span></div>
+      </div>
+
+      <h2 class="section-title"><span data-ico="sparkle"></span>My journey</h2>
+      <div class="panel switches">
+        <label class="switch"><span>I can sail to islets <small>Starsea Voyage</small></span><input type="checkbox" id="set-voyage" role="switch"></label>
+        <label class="switch"><span>I visit friends in the other galaxy</span><input type="checkbox" id="set-friends" role="switch"></label>
         <p class="hint">Anything you can't reach yet stays hidden — no spoilers.</p>
       </div>
-      <div class="panel">
-        <h2><span data-ico="sparkle"></span>Backup</h2>
-        <p class="hint">Your checkmarks and settings are saved on this phone only. Export a backup before clearing your browser data or changing phone.</p>
-        <div class="buttons">
-          <button type="button" class="btn" id="btn-export">Export backup</button>
-          <label class="btn light">Import backup<input type="file" id="btn-import" accept="application/json,.json" hidden></label>
+
+      <div class="quiet">
+        <div class="quiet-row">
+          <span class="quiet-title">Backup</span>
+          <button type="button" class="btn small" id="btn-export">Export</button>
+          <label class="btn small light">Import<input type="file" id="btn-import" accept="application/json,.json" hidden></label>
         </div>
+        <p class="hint">Your checkmarks and settings are saved on this phone only. Export a backup before clearing your browser data or changing phone.</p>
         <p class="hint" id="backup-msg" role="status"></p>
-      </div>
-      <div class="panel">
-        <h2><span data-ico="sparkle"></span>About</h2>
-        <p class="hint">Data last updated: <strong id="data-date"></strong>.<br>
-          Free, non-commercial fan-made guide, not affiliated with or endorsed by HoYoverse. Data compiled from community guide sites (meowdb, GameWith).<br>
-          Petit Planet content © All rights reserved by COGNOSPHERE. Other properties belong to their respective owners.<br>
-          Font: Nunito (SIL Open Font License). “Unverified” entries still need checking; “?” means an ingredient isn't documented yet.</p>
+        <details class="about">
+          <summary>About this guide</summary>
+          <p class="hint">Data last updated: <strong id="data-date"></strong>.<br>
+            Free, non-commercial fan-made guide, not affiliated with or endorsed by HoYoverse. Data compiled from community guide sites (meowdb, GameWith).<br>
+            Petit Planet content © All rights reserved by COGNOSPHERE. Other properties belong to their respective owners.<br>
+            Font: Nunito (SIL Open Font License). “Unverified” entries still need checking; “?” means an ingredient isn't documented yet.</p>
+        </details>
       </div>
     </section>
   </main>

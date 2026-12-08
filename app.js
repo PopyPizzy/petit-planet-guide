@@ -121,7 +121,7 @@
   }
   readCaught(load(STORE_CAUGHT, {}));
   const settings = Object.assign(
-    { galaxy: "hexia", luca: 0, chef: 1, voyage: false, friends: false, secrets: [] },
+    { galaxy: "hexia", luca: 0, chef: 1, voyage: false, friends: false, secrets: [], name: "", avatar: "character" },
     load(STORE_SETTINGS, {})
   );
   function saveCaught() {
@@ -826,6 +826,7 @@
     renderNow();
     renderCookIngredients();
     renderCook();
+    renderProfile();
   }
 
   // ---------- Backup ----------
@@ -865,26 +866,115 @@
     reader.readAsText(file);
   }
 
-  // ---------- Settings form ----------
+  // ---------- My planet: player profile ----------
+  const LEVEL_RANGE = { luca: [0, 40], chef: [1, 10] };
+  const UNLOCKS = { 1: "Coastal Waters & shore-dwellers", 13: "Highland (Mountain Lake, Waterfall, cliffs)" };
+  // Avatar ids: "character", "planet", or "art:<cat>:<name>" (any creature/dish picture you've ticked).
+  function avatarSrc(id) {
+    if (id === "planet") return { src: "icons/nav-planet.png", contain: true };
+    if (id && id.indexOf("art:") === 0) {
+      const p = id.split(":"), cat = p[1], name = p.slice(2).join(":");
+      const url = artUrl({ cat: cat, name: name });
+      if (url) return { src: url, contain: false };
+    }
+    return { src: "img/avatar/character.jpg", contain: false };
+  }
+  function setAvatarImg(img, id) {
+    const a = avatarSrc(id);
+    img.src = a.src;
+    img.classList.toggle("contain", a.contain);
+  }
+  function renderAvatarPicker() {
+    const grid = $("avatar-grid");
+    grid.replaceChildren();
+    const ids = ["character", "planet"];
+    CATS.forEach(function (cat) {
+      DATA[cat].forEach(function (it) {
+        if (caught[cat].has(it.name) && artUrl(it)) ids.push("art:" + cat + ":" + it.name);
+      });
+    });
+    ids.forEach(function (id) {
+      const b = el("button");
+      b.type = "button";
+      b.setAttribute("aria-pressed", id === (settings.avatar || "character") ? "true" : "false");
+      b.setAttribute("aria-label", id === "character" ? "My character" : id === "planet" ? "My planet" : id.split(":").slice(2).join(":"));
+      const img = el("img"); img.alt = ""; img.loading = "lazy";
+      setAvatarImg(img, id);
+      b.appendChild(img);
+      b.addEventListener("click", function () {
+        settings.avatar = id;
+        saveSettings();
+        loadSettingsForm();
+        toggleAvatarPicker(false);
+      });
+      grid.appendChild(b);
+    });
+  }
+  function toggleAvatarPicker(open) {
+    const p = $("avatar-picker");
+    if (open === undefined) open = p.hidden;
+    if (open) renderAvatarPicker();
+    p.hidden = !open;
+    $("avatar-btn").setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  function levelHint() {
+    const next = Object.keys(UNLOCKS).map(Number).sort(function (a, b) { return a - b; })
+      .filter(function (lv) { return lv > settings.luca; })[0];
+    const h = $("lv-hint");
+    h.replaceChildren();
+    if (next === undefined) { h.textContent = "Everything on your planet is unlocked. ✦"; return; }
+    h.appendChild(document.createTextNode("Next unlock: "));
+    h.appendChild(el("b", null, "Lv. " + next));
+    h.appendChild(document.createTextNode(" · " + UNLOCKS[next]));
+  }
+  function renderProfile() {
+    const host = $("profile-rings");
+    host.replaceChildren();
+    CATS.forEach(function (cat) {
+      const p = progressOf(cat);
+      const b = el("button", "ring-btn" + (p.total && p.n === p.total ? " full" : ""));
+      b.type = "button";
+      const r = el("span", "pring");
+      r.style.setProperty("--p", p.pct);
+      const inner = el("span");
+      inner.appendChild(icon(cat));
+      r.appendChild(inner);
+      b.appendChild(r);
+      b.appendChild(el("span", "ring-name", CAT_TITLE[cat]));
+      b.appendChild(el("span", "ring-count", p.n + "/" + p.total));
+      b.setAttribute("aria-label", CAT_TITLE[cat] + ": " + p.n + " of " + p.total);
+      b.addEventListener("click", function () { currentCat = cat; $("col-search").value = ""; setupCollectionControls(); renderCollection(); showView("collection"); });
+      host.appendChild(b);
+    });
+    const sp = setsProgress();
+    $("stat-sets").textContent = sp.n + " / " + sp.total;
+    let entries = 0;
+    CATS.forEach(function (cat) { DATA[cat].forEach(function (it) { if (caught[cat].has(it.name)) entries++; }); });
+    $("stat-entries").textContent = entries;
+  }
   function loadSettingsForm() {
-    $("set-galaxy").value = settings.galaxy;
-    $("set-luca").value = settings.luca;
-    $("set-chef").value = settings.chef;
+    $("set-name").value = settings.name || "";
+    setAvatarImg($("avatar-img"), settings.avatar || "character");
+    document.querySelectorAll("#set-galaxy button").forEach(function (b) {
+      const on = b.dataset.galaxy === settings.galaxy;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    $("luca-val").textContent = settings.luca;
+    $("chef-val").textContent = settings.chef;
+    document.querySelectorAll("[data-step]").forEach(function (b) {
+      const k = b.dataset.step, d = Number(b.dataset.d), r = LEVEL_RANGE[k];
+      b.disabled = d < 0 ? settings[k] <= r[0] : settings[k] >= r[1];
+    });
     $("set-voyage").checked = !!settings.voyage;
     $("set-friends").checked = !!settings.friends;
-  }
-  function clampInt(v, lo, hi, fallback) {
-    const n = parseInt(v, 10);
-    if (isNaN(n)) return fallback;
-    return Math.max(lo, Math.min(hi, n));
+    levelHint();
   }
   function onSettingsChange() {
-    settings.galaxy = $("set-galaxy").value;
-    settings.luca = clampInt($("set-luca").value, 0, 40, settings.luca);
-    settings.chef = clampInt($("set-chef").value, 1, 10, settings.chef);
     settings.voyage = $("set-voyage").checked;
     settings.friends = $("set-friends").checked;
     saveSettings();
+    loadSettingsForm();
     setupCollectionControls();
     renderAll();
   }
@@ -945,9 +1035,30 @@
     }, { passive: true });
 
     loadSettingsForm();
-    ["set-galaxy", "set-luca", "set-chef", "set-voyage", "set-friends"].forEach(function (id) {
+    ["set-voyage", "set-friends"].forEach(function (id) {
       $(id).addEventListener("change", onSettingsChange);
     });
+    document.querySelectorAll("#set-galaxy button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (settings.galaxy === b.dataset.galaxy) return;
+        settings.galaxy = b.dataset.galaxy;
+        onSettingsChange();
+      });
+    });
+    document.querySelectorAll("[data-step]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        const k = b.dataset.step, r = LEVEL_RANGE[k];
+        settings[k] = Math.max(r[0], Math.min(r[1], settings[k] + Number(b.dataset.d)));
+        onSettingsChange();
+      });
+    });
+    $("set-name").addEventListener("change", function () {
+      settings.name = this.value.trim().slice(0, 24);
+      this.value = settings.name;
+      saveSettings();
+    });
+    $("set-name").addEventListener("keydown", function (e) { if (e.key === "Enter") this.blur(); });
+    $("avatar-btn").addEventListener("click", function () { toggleAvatarPicker(); });
     $("btn-export").addEventListener("click", exportBackup);
     $("btn-import").addEventListener("change", function () {
       if (this.files[0]) importBackup(this.files[0]);
