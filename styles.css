@@ -676,7 +676,7 @@ select:focus, input:focus { outline: none; border-color: var(--gold); }
 .avatar {
   width: 84px; height: 84px; padding: 0;
   border-radius: 50%;
-  border: 3px solid var(--gold);
+  border: 3px solid var(--green);   /* your galaxy's colour */
   background: var(--bubble);
   box-shadow: var(--bubble-edge), 0 0 0 3px var(--panel);
   overflow: hidden;
