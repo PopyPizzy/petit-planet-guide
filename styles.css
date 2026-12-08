@@ -716,6 +716,40 @@ select:focus, input:focus { outline: none; border-color: var(--gold); }
   background: var(--gc); box-shadow: 0 0 0 1.5px #fff7e2; display: grid; place-items: center;
 }
 .gtag .gsym { width: 12px; height: 12px; color: #fff7e2; }
+/* Quality marks under a picture, like the game's Omnidex: gold diamonds / Radiant splotch, chef hats / star hat.
+   Game colours on purpose (they don't follow the galaxy theme). */
+.qmarks { display: inline-flex; align-items: flex-end; justify-content: center; gap: 1px; line-height: 0; }
+.ped .qmarks { position: absolute; left: 0; right: 0; bottom: 2px; pointer-events: none; }
+.q-dia {
+  width: 9px; height: 9px; background: #e8b02a;
+  -webkit-mask: var(--q-dia) center / contain no-repeat; mask: var(--q-dia) center / contain no-repeat;
+  --q-dia: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0C11 6 14 9 20 10 14 11 11 14 10 20 9 14 6 11 0 10 6 9 9 6 10 0Z'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 0 0.6px #8a5a10);
+}
+.q-hat { width: 11px; height: 11px; }
+.q-perfect { width: 14px; height: 16px; }
+.q-radiant { width: 16px; height: 16px; }
+.ped .qmarks.dish { bottom: 1px; }
+/* beat ".ped.art img" (the picture itself fills the card) */
+.ped .qmarks .q-hat { width: 11px; height: 11px; }
+.ped .qmarks .q-perfect { width: 14px; height: 16px; }
+.ped .qmarks .q-radiant { width: 16px; height: 16px; }
+/* Picker in the details */
+.qpick { margin-top: 10px; display: grid; gap: 6px; }
+.qpick-title { font-size: 0.8rem; font-weight: 900; color: var(--muted); }
+.qpick-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.qpick-btn {
+  font: inherit; font-size: 0.72rem; font-weight: 800; color: var(--muted);
+  display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 46px;
+  background: var(--panel-2); border: 2px solid transparent; border-radius: 14px; padding: 6px 4px; cursor: pointer;
+}
+.qpick-btn .qmarks { min-height: 16px; }
+.qpick-btn .q-dia { width: 12px; height: 12px; }
+.qpick-btn .q-hat { width: 15px; height: 15px; }
+.qpick-btn .q-perfect { width: 18px; height: 21px; }
+.qpick-btn .q-radiant { width: 22px; height: 22px; }
+.qpick-btn[aria-pressed="true"] { border-color: var(--gold); color: var(--text); background: var(--panel); }
+.qpick-name:empty { display: none; }
 .avatar-picker { grid-column: 1 / -1; background: var(--panel-2); border-radius: 16px; padding: 10px; }
 .picker-title { margin: 0 0 8px; font-size: 0.85rem; color: var(--muted); font-weight: 800; }
 .picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 8px; max-height: 236px; overflow-y: auto; }

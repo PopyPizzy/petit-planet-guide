@@ -6,6 +6,7 @@
   const STORE_NOW = "pp.now.v2";
   const STORE_COOK = "pp.cook.v1";
   const STORE_VIEW = "pp.view.v1";
+  const STORE_QUALITY = "pp.quality.v1"; // "cat:name" -> 1..4 (creatures: 1-3 diamonds, 4 Radiant; dishes: Beginner..Perfect)
   const SERVER_UTC_OFFSET = 1; // Europe server (UTC+1)
   const icon = window.ppIcon;
 
@@ -155,6 +156,86 @@
     if (changed) { saveCaught(); save(STORE_SYNCED, Array.from(done)); }
   })();
 
+  // ---------- Quality (best quality caught / dish proficiency) ----------
+  const quality = load(STORE_QUALITY, {});
+  const Q_MAX = 4;
+  function hasQuality(item) { return !item.feast; }
+  function qualityOf(item) {
+    if (!caught[item.cat].has(item.name) || !hasQuality(item)) return 0;
+    return quality[item.cat + ":" + item.name] || 1;
+  }
+  function setQuality(item, q) {
+    quality[item.cat + ":" + item.name] = q;
+    caught[item.cat].add(item.name);   // you can't have a quality without having it
+    save(STORE_QUALITY, quality);
+    saveCaught();
+  }
+  // Starting values read from the owner's Omnidex screenshots (data/quality-in-game.js), applied once each.
+  (function syncQuality() {
+    const STORE_QSYNCED = "pp.qsynced.v1";
+    const done = new Set(load(STORE_QSYNCED, []));
+    const list = D.qualityInGame || {};
+    const slugOf = function (n) { return n.toLowerCase().replace(/'/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); };
+    let changed = false;
+    Object.keys(list).forEach(function (cat) {
+      (D[cat] || []).forEach(function (r) {
+        const name = r[0], q = list[cat][slugOf(name)], key = cat + ":" + name;
+        if (!q || done.has(key)) return;
+        done.add(key);
+        if (caught[cat] && caught[cat].has(name) && !quality[key]) { quality[key] = q; changed = true; }
+      });
+    });
+    save(STORE_QSYNCED, Array.from(done));
+    if (changed) save(STORE_QUALITY, quality);
+  })();
+  const Q_LABELS = {
+    creature: ["1 diamond", "2 diamonds", "3 diamonds", "Radiant"],
+    dish: ["Beginner", "Proficient", "Mastered", "Perfect"]
+  };
+  // The marks under a picture, like the game: diamonds / Radiant splotch, or chef hats / star hat.
+  function qualityMarks(item, q) {
+    const dish = item.cat === "recipes";
+    const m = el("span", "qmarks" + (dish ? " dish" : ""));
+    if (q >= Q_MAX) {
+      const img = el("img", dish ? "q-perfect" : "q-radiant"); img.alt = "";
+      img.src = dish ? "icons/q-hat-perfect.png" : "icons/q-radiant.png";
+      m.appendChild(img);
+    } else {
+      for (let i = 0; i < q; i++) {
+        if (dish) { const img = el("img", "q-hat"); img.alt = ""; img.src = "icons/q-hat.png"; m.appendChild(img); }
+        else m.appendChild(el("span", "q-dia"));
+      }
+    }
+    m.setAttribute("aria-label", Q_LABELS[dish ? "dish" : "creature"][q - 1]);
+    m.setAttribute("role", "img");
+    return m;
+  }
+  function qualityPicker(item) {
+    const dish = item.cat === "recipes";
+    const wrap = el("div", "qpick");
+    wrap.appendChild(el("span", "qpick-title", dish ? "Proficiency" : "Best quality"));
+    const seg = el("div", "qpick-row");
+    seg.setAttribute("role", "group");
+    seg.setAttribute("aria-label", dish ? "Proficiency" : "Best quality");
+    const cur = qualityOf(item);
+    for (let q = 1; q <= Q_MAX; q++) {
+      const b = el("button", "qpick-btn");
+      b.type = "button";
+      b.setAttribute("aria-pressed", q === cur ? "true" : "false");
+      b.appendChild(qualityMarks(item, q));
+      b.appendChild(el("span", "qpick-name", dish ? Q_LABELS.dish[q - 1] : (q === Q_MAX ? "Radiant" : "")));
+      b.setAttribute("aria-label", Q_LABELS[dish ? "dish" : "creature"][q - 1]);
+      b.addEventListener("click", function () {
+        openRows.add(item.cat + ":" + item.name);
+        setQuality(item, q);
+        renderAll();
+      });
+      seg.appendChild(b);
+    }
+    wrap.appendChild(seg);
+    return wrap;
+  }
+
   // ---------- Availability (no spoilers) ----------
   function isHome(c) { return c.where === "all" || c.where === settings.galaxy; }
   // Areas to hide everywhere. Unreleased content is kept out of the public data entirely (HoYoverse asks fans
@@ -272,7 +353,8 @@
     btn.setAttribute("aria-pressed", done ? "true" : "false");
     btn.setAttribute("aria-label", (item.feast ? "Got it: " : item.cat === "recipes" ? "Learned (cooked once): " : "Caught: ") + item.name);
     btn.addEventListener("click", function () {
-      if (set.has(item.name)) set.delete(item.name); else set.add(item.name);
+      if (set.has(item.name)) { set.delete(item.name); delete quality[item.cat + ":" + item.name]; save(STORE_QUALITY, quality); }
+      else set.add(item.name);
       saveCaught();
       renderAll();
     });
@@ -308,6 +390,8 @@
       tag.appendChild(el("span", "gsym"));
       ped.appendChild(tag);
     }
+    const q = qualityOf(item);
+    if (q) ped.appendChild(qualityMarks(item, q));
     main.appendChild(ped);
     const text = el("span", "row-text");
     text.appendChild(el("span", "row-name", item.name));
@@ -362,6 +446,7 @@
           ings.appendChild(f);
         });
         details.appendChild(ings);
+        details.appendChild(qualityPicker(item));
         li.appendChild(details);
         return li;
       }
@@ -375,6 +460,7 @@
       if (item.unverified) facts.appendChild(el("span", "fact warn", "unverified"));
     }
     details.appendChild(facts);
+    if (hasQuality(item)) details.appendChild(qualityPicker(item));
     li.appendChild(details);
     return li;
   }
@@ -904,7 +990,7 @@
     const c = {};
     CATS.forEach(function (k) { c[k] = Array.from(caught[k]); });
     const data = { app: "petit-planet-guide", version: 2, exported: new Date().toISOString(),
-      settings: settings, caught: c, pantry: Array.from(pantry) };
+      settings: settings, caught: c, quality: quality, pantry: Array.from(pantry) };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -923,6 +1009,11 @@
         if (data.app !== "petit-planet-guide" || !data.caught) throw new Error("bad file");
         readCaught(data.caught);
         saveCaught();
+        if (data.quality) {
+          Object.keys(quality).forEach(function (k) { delete quality[k]; });
+          Object.assign(quality, data.quality);
+          save(STORE_QUALITY, quality);
+        }
         if (data.settings) { Object.assign(settings, data.settings); saveSettings(); }
         if (data.pantry) { pantry.clear(); data.pantry.forEach(function (p) { pantry.add(p); }); save(STORE_COOK, data.pantry); }
         loadSettingsForm();
@@ -1022,6 +1113,11 @@
     let entries = 0;
     CATS.forEach(function (cat) { DATA[cat].forEach(function (it) { if (caught[cat].has(it.name)) entries++; }); });
     $("stat-entries").textContent = entries;
+    let rad = 0, radTotal = 0, perf = 0, perfTotal = 0;
+    SET_CATS.forEach(function (cat) { DATA[cat].forEach(function (it) { radTotal++; if (qualityOf(it) === Q_MAX) rad++; }); });
+    DATA.recipes.forEach(function (it) { if (!hasQuality(it)) return; perfTotal++; if (qualityOf(it) === Q_MAX) perf++; });
+    $("stat-radiant").textContent = rad + " / " + radTotal;
+    $("stat-perfect").textContent = perf + " / " + perfTotal;
   }
   // Galaxy colours: the whole page (via data-galaxy on <html>) and the phone's status bar.
   function applyGalaxyTheme() {
