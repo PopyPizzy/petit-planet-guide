@@ -320,32 +320,33 @@
   let currentSpot = null; // spot (or dish kind) opened from the tiles; null = show the tiles
 
   // What the tiles (and the "Spot / Dish / Category" filter) split the current category into.
+  const RECIPE_TYPES = ["Simple", "Signature", "Banquet", "Secret", "null"];
   function groupKey(it) {
-    if (currentCat === "recipes") return it.dish;
+    if (currentCat === "recipes") return String(it.type);
     if (currentCat === "shore") return it.kind;
     return it.location;
   }
   function groupKeys(items) {
-    if (currentCat === "recipes") return DISH_ORDER.slice();
+    if (currentCat === "recipes") return RECIPE_TYPES.slice();
     if (currentCat === "shore") return SHORE_GROUPS.slice();
     return spotsOf(items);
   }
   function groupTitle(k) {
-    if (currentCat === "recipes") return DISH_TITLE[k] || k;
+    if (currentCat === "recipes") return k === "null" ? "More recipes" : k;
     return k;
   }
   function groupIcon(k) {
-    if (currentCat === "recipes") return dishIcon(k);
+    if (currentCat === "recipes") return k === "Secret" ? "lock" : k === "null" ? "sparkle" : "recipes";
     if (currentCat === "shore") return SHORE_ICON[k];
     return k; // spot names are icon names too
   }
-  function groupWord() { return currentCat === "recipes" ? "dishes" : currentCat === "shore" ? "kinds" : "spots"; }
+  function groupWord() { return currentCat === "recipes" ? "types" : currentCat === "shore" ? "kinds" : "spots"; }
 
   function setupCollectionControls() {
     const isRecipe = currentCat === "recipes";
     const grp = $("col-group");
     grp.replaceChildren();
-    $("lbl-group").textContent = isRecipe ? "Dish" : currentCat === "shore" ? "Kind" : "Spot";
+    $("lbl-group").textContent = isRecipe ? "Type" : currentCat === "shore" ? "Kind" : "Spot";
     grp.appendChild(new Option("All " + groupWord(), ""));
     const avail = available(currentCat);
     groupKeys(avail).forEach(function (k) {
@@ -355,8 +356,8 @@
     $("col-where").value = "";
     $("wrap-type").hidden = !isRecipe;
     const ty = $("col-type");
-    ty.replaceChildren(new Option("All types", ""));
-    ["Simple", "Signature", "Banquet", "Secret"].forEach(function (t) { ty.appendChild(new Option(t, t)); });
+    ty.replaceChildren(new Option("All dishes", ""));
+    DISH_ORDER.forEach(function (d) { ty.appendChild(new Option(DISH_TITLE[d] || d, d)); });
     const st = $("col-status");
     st.replaceChildren(new Option("All", ""),
       new Option(isRecipe ? "Not learned yet" : "Not caught", "missing"),
@@ -409,7 +410,7 @@
     const items = available(currentCat).filter(function (it) {
       if (q && it.name.toLowerCase().indexOf(q) === -1) return false;
       if (grp && groupKey(it) !== grp) return false;
-      if (isRecipe && type && it.type !== type) return false;
+      if (isRecipe && type && it.dish !== type) return false;
       if (it.cat !== "recipes" && where === "home" && !isHome(it)) return false;
       if (it.cat !== "recipes" && where === "away" && isHome(it)) return false;
       if (status === "done" && !isDone(it)) return false;
