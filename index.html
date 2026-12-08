@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Petit Planet Guide</title>
+  <meta name="description" content="A personal guide and collection tracker for Petit Planet.">
+  <meta name="theme-color" content="#f6f1fb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1d1a26" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 id="view-title">Collection</h1>
+    <span class="progress" id="progress" aria-live="polite"></span>
+  </header>
+
+  <main>
+    <!-- Collection: encyclopedia + tracker -->
+    <section id="view-collection" class="view" data-title="Collection">
+      <div class="segmented" role="tablist" aria-label="Category" id="cat-switch">
+        <button type="button" role="tab" data-cat="fish" class="active">🐟 Fish</button>
+        <button type="button" role="tab" data-cat="bugs">🦋 Bugs</button>
+        <button type="button" role="tab" data-cat="shore">🦀 Shore</button>
+        <button type="button" role="tab" data-cat="recipes">🍲 Recipes</button>
+      </div>
+      <div class="controls">
+        <input type="search" id="col-search" placeholder="Search…" autocomplete="off" aria-label="Search">
+        <div class="filters">
+          <select id="col-location" aria-label="Location"></select>
+          <select id="col-where" aria-label="Where">
+            <option value="">Anywhere</option>
+            <option value="home">On my planet</option>
+            <option value="away">Elsewhere</option>
+          </select>
+          <select id="col-status" aria-label="Status"></select>
+          <select id="col-sort" aria-label="Sort"></select>
+        </div>
+      </div>
+      <div id="secret-box" class="panel slim" hidden>
+        <label class="field">Got a secret recipe from a neighbor? Type its exact name:
+          <span class="inline">
+            <input type="text" id="secret-input" autocomplete="off" placeholder="Recipe name" aria-label="Secret recipe name">
+            <button type="button" id="secret-add">Add</button>
+          </span>
+        </label>
+        <p class="hint" id="secret-msg" role="status"></p>
+      </div>
+      <ul class="cards" id="col-list"></ul>
+      <p class="empty" id="col-empty" hidden>Nothing matches these filters.</p>
+    </section>
+
+    <!-- Catchable now -->
+    <section id="view-now" class="view" data-title="Catch now" hidden>
+      <div class="controls">
+        <fieldset class="chips" id="now-cat">
+          <legend>What</legend>
+          <label><input type="radio" name="ncat" value="all"> ✨ All</label>
+          <label><input type="radio" name="ncat" value="fish"> 🐟 Fish</label>
+          <label><input type="radio" name="ncat" value="bugs"> 🦋 Bugs</label>
+          <label><input type="radio" name="ncat" value="shore"> 🦀 Shore</label>
+        </fieldset>
+        <fieldset class="chips" id="now-season">
+          <legend>Season</legend>
+          <label><input type="radio" name="season" value="spring"> 🌸 Spring</label>
+          <label><input type="radio" name="season" value="summer"> ☀️ Summer</label>
+          <label><input type="radio" name="season" value="autumn"> 🍂 Autumn</label>
+          <label><input type="radio" name="season" value="winter"> ❄️ Winter</label>
+        </fieldset>
+        <fieldset class="chips" id="now-time">
+          <legend>Time <span class="hint inline-hint" id="server-clock"></span></legend>
+          <label><input type="radio" name="time" value="auto"> 🕒 Auto</label>
+          <label><input type="radio" name="time" value="day"> 🌞 Day</label>
+          <label><input type="radio" name="time" value="night"> 🌙 Night</label>
+        </fieldset>
+        <fieldset class="chips" id="now-weather">
+          <legend>Weather</legend>
+          <label><input type="radio" name="weather" value="clear"> ⛅ Clear</label>
+          <label><input type="radio" name="weather" value="rainy"> 🌧️ Rain</label>
+          <label><input type="radio" name="weather" value="snowy"> 🌨️ Snow</label>
+        </fieldset>
+        <label class="toggle"><input type="checkbox" id="now-home" checked> Only on my planet</label>
+        <label class="toggle"><input type="checkbox" id="now-missing" checked> Only what I haven't caught</label>
+      </div>
+      <ul class="cards" id="now-list"></ul>
+      <p class="empty" id="now-empty" hidden>Nothing new to catch right now. 🎣</p>
+    </section>
+
+    <!-- What can I cook? -->
+    <section id="view-cook" class="view" data-title="What can I cook?" hidden>
+      <p class="hint top-hint">Tick the ingredients you have. Pick the most precise kind you know (e.g. “Freshwater Fish” rather than “Fish”) — it also counts for the general one.</p>
+      <div id="cook-ingredients" class="ingredient-groups"></div>
+      <div class="buttons"><button type="button" id="cook-clear" class="secondary">Clear all</button></div>
+      <h2 class="section-title" id="cook-can-title">You can cook</h2>
+      <ul class="cards" id="cook-can"></ul>
+      <p class="empty" id="cook-can-empty" hidden>Tick some ingredients to see what you can cook.</p>
+      <h2 class="section-title" id="cook-almost-title">Missing just one ingredient</h2>
+      <ul class="cards" id="cook-almost"></ul>
+    </section>
+
+    <!-- Settings -->
+    <section id="view-settings" class="view" data-title="Settings" hidden>
+      <div class="panel">
+        <h2>My progress</h2>
+        <label class="field">Galaxy
+          <select id="set-galaxy">
+            <option value="hexia">Hexia</option>
+            <option value="taffeh">Taffeh</option>
+          </select>
+        </label>
+        <label class="field">Planet level (Luca Arbor)
+          <input type="number" id="set-luca" min="0" max="40" inputmode="numeric">
+        </label>
+        <p class="hint">Lv. 0: River, Lowland Lake, bug spots · Lv. 1: Coastal Waters &amp; shore · Lv. 13: Highland (Mountain Lake, Waterfall, cliffs).</p>
+        <label class="field">Cooking level
+          <input type="number" id="set-chef" min="1" max="10" inputmode="numeric">
+        </label>
+        <label class="toggle"><input type="checkbox" id="set-voyage"> I can sail to islets (Starsea Voyage)</label>
+        <label class="toggle"><input type="checkbox" id="set-friends"> I visit friends in the other galaxy</label>
+        <p class="hint">Anything you can't reach yet stays hidden — no spoilers.</p>
+      </div>
+      <div class="panel">
+        <h2>Backup</h2>
+        <p class="hint">Your checkmarks and settings are saved on this phone only. Export a backup before clearing your browser data or changing phone.</p>
+        <div class="buttons">
+          <button type="button" id="btn-export">Export backup</button>
+          <label class="button">Import backup<input type="file" id="btn-import" accept="application/json,.json" hidden></label>
+        </div>
+        <p class="hint" id="backup-msg" role="status"></p>
+      </div>
+      <div class="panel">
+        <h2>About</h2>
+        <p class="hint">Data last updated: <strong id="data-date"></strong>.<br>
+          Fan-made guide, not affiliated with HoYoverse. Data compiled from community guide sites (meowdb, GameWith).
+          Entries marked <span class="tag warn">unverified</span> still need checking; “?” means an ingredient isn't documented yet.</p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="Sections">
+    <button type="button" data-view="collection" class="active"><span>📖</span>Collection</button>
+    <button type="button" data-view="now"><span>🎣</span>Catch now</button>
+    <button type="button" data-view="cook"><span>🍳</span>Cook</button>
+    <button type="button" data-view="settings"><span>⚙️</span>Settings</button>
+  </nav>
+
+  <script src="data/fish.js"></script>
+  <script src="data/bugs.js"></script>
+  <script src="data/shore.js"></script>
+  <script src="data/recipes.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
