@@ -131,6 +131,26 @@
   }
   function saveSettings() { save(STORE_SETTINGS, settings); }
 
+  // Tick what the in-game Omnidex already shows as caught (data/caught-in-game.js). Each name is applied
+  // only once, so unticking it afterwards is respected.
+  (function syncInGame() {
+    const STORE_SYNCED = "pp.synced.v1";
+    const done = new Set(load(STORE_SYNCED, []));
+    const list = D.caughtInGame || {};
+    let changed = false;
+    Object.keys(list).forEach(function (cat) {
+      if (!caught[cat]) return;
+      list[cat].forEach(function (name) {
+        const key = cat + ":" + name;
+        if (done.has(key)) return;
+        done.add(key);
+        caught[cat].add(name);
+        changed = true;
+      });
+    });
+    if (changed) { saveCaught(); save(STORE_SYNCED, Array.from(done)); }
+  })();
+
   // ---------- Availability (no spoilers) ----------
   function isHome(c) { return c.where === "all" || c.where === settings.galaxy; }
   // Areas to hide everywhere. Unreleased content is kept out of the public data entirely (HoYoverse asks fans
