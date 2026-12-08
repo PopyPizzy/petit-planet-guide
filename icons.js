@@ -70,11 +70,20 @@ window.PP_ICONS = {
 };
 
 // Returns an <svg> element for an icon name.
+// Official category symbols from the game's Omnidex top bar (© COGNOSPHERE), used as colour masks so
+// they follow the app's colours like the drawn icons.
+window.PP_MASKS = { fish: "icons/cat-fish.png", bugs: "icons/cat-bugs.png", shore: "icons/cat-shore.png" };
+
 window.ppIcon = function (name, cls) {
   const body = window.PP_ICONS[name] || window.PP_ICONS.sparkle;
   const wrap = document.createElement("span");
   wrap.className = "ico" + (cls ? " " + cls : "");
   wrap.setAttribute("aria-hidden", "true");
+  if (window.PP_MASKS[name]) {
+    wrap.classList.add("mask");
+    wrap.style.setProperty("--mask", "url(" + window.PP_MASKS[name] + ")");
+    return wrap;
+  }
   wrap.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor">' + body + "</svg>";
   return wrap;
 };
