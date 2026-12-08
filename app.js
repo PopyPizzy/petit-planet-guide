@@ -283,6 +283,7 @@
 
   // ---------- Collection ----------
   let currentCat = "fish";
+  let currentSpot = null; // spot (or recipe type) opened from the tiles; null = show the tiles
 
   function setupCollectionControls() {
     const isRecipe = currentCat === "recipes";
@@ -305,7 +306,7 @@
     const so = $("col-sort");
     so.replaceChildren(new Option("A → Z", "name"), new Option("Price ↓", "price"));
     so.appendChild(isRecipe ? new Option("Level ↑", "level") : new Option("Rarity ↓", "rarity"));
-    $("secret-box").hidden = !isRecipe;
+    currentSpot = null;
     $("col-search").placeholder = "Search " + CAT_LABEL[currentCat] + "…";
     $("cat-label").textContent = CAT_TITLE[currentCat];
     document.querySelectorAll("#cat-switch button").forEach(function (b) {
@@ -364,8 +365,44 @@
 
     const host = $("col-groups");
     host.replaceChildren();
+    const browsing = !q && active === 0;
+    if (browsing && !groups.some(function (g) { return g.key === currentSpot && g.items.length; })) currentSpot = null;
+    $("secret-box").hidden = !(isRecipe && browsing && currentSpot === null);
+
+    // Browsing with nothing picked: a tile per spot (or recipe type), like the home screen.
+    if (browsing && currentSpot === null) {
+      const tiles = el("div", "tiles spot-tiles");
+      groups.forEach(function (g) {
+        if (!g.items.length) return;
+        const n = g.items.filter(function (it) { return set.has(it.name); }).length;
+        const p = { n: n, total: g.items.length, pct: Math.round((n / g.items.length) * 100) };
+        const t = el("button", "tile");
+        t.type = "button";
+        const ic = el("span", "tile-icon");
+        ic.appendChild(icon(g.ico));
+        t.appendChild(ic);
+        t.appendChild(el("span", "tile-name", g.title));
+        t.appendChild(ppill(p));
+        const bar = el("span", "bar");
+        const fillBar = el("span");
+        fillBar.style.width = p.pct + "%";
+        bar.appendChild(fillBar);
+        t.appendChild(bar);
+        t.setAttribute("aria-label", g.title + ": " + n + " of " + g.items.length);
+        t.addEventListener("click", function () { currentSpot = g.key; renderCollection(); window.scrollTo(0, 0); });
+        tiles.appendChild(t);
+      });
+      host.appendChild(tiles);
+    } else if (browsing) {
+      const back = withIcon("button", "back-btn", "chevron", isRecipe ? "All recipe types" : "All spots");
+      back.type = "button";
+      back.addEventListener("click", function () { currentSpot = null; renderCollection(); window.scrollTo(0, 0); });
+      host.appendChild(back);
+    }
+
     groups.forEach(function (g) {
       if (!g.items.length) return;
+      if (browsing && g.key !== currentSpot) return;
       const box = el("section", "group");
       const head = el("h2", "group-head");
       head.appendChild(icon("sparkle"));

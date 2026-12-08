@@ -194,6 +194,23 @@ main { padding: 0 14px calc(110px + env(safe-area-inset-bottom)); max-width: 720
 .tile .tile-name { font-size: 1.2rem; font-weight: 900; }
 .tile .bar { height: 6px; border-radius: 6px; background: var(--panel-2); overflow: hidden; }
 .tile .bar span { display: block; height: 100%; background: var(--green); border-radius: 6px; }
+.spot-tiles { margin-bottom: 16px; }
+.spot-tiles .tile-name { font-size: 1.02rem; line-height: 1.2; }
+.back-btn {
+  font: inherit;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 14px 7px 8px;
+  margin-bottom: 12px;
+  background: var(--pill);
+  color: var(--pill-text);
+  cursor: pointer;
+}
+.back-btn .ico { width: 18px; height: 18px; transform: rotate(180deg); }
 
 .shortcuts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
 .app-tile {
