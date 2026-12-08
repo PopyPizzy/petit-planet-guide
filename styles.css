@@ -252,17 +252,19 @@ main { padding: 0 14px calc(110px + env(safe-area-inset-bottom)); max-width: 720
 .catbar {
   display: flex;
   justify-content: center;
-  gap: 6px;
+  gap: 3px;
   background: var(--pill);
   border-radius: 999px;
-  padding: 6px;
+  padding: 5px;
   margin: 0 auto 12px;
   width: max-content;
   max-width: 100%;
 }
 .catbar button {
-  width: 46px;
-  height: 46px;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 1;
+  min-width: 0;
   border-radius: 50%;
   border: 3px solid transparent;
   background: transparent;
@@ -272,7 +274,7 @@ main { padding: 0 14px calc(110px + env(safe-area-inset-bottom)); max-width: 720
   cursor: pointer;
   padding: 0;
 }
-.catbar button .ico { width: 26px; height: 26px; }
+.catbar button .ico { width: 24px; height: 24px; }
 .catbar button.active { background: var(--gold); color: var(--pill); border-color: #fff6; }
 .catlabel { text-align: center; font-weight: 900; margin: -4px 0 10px; color: var(--text); }
 

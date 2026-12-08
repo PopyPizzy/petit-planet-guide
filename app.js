@@ -16,18 +16,39 @@
     };
   }
   const D = window.PP_DATA;
+  // Shore-dwellers are split in three: crustaceans, shellfish (seashell animals), and the other sea critters.
+  function shoreGroup(name) {
+    if (/Crab|Lobster|Shrimp|Prawn|Langoustine|Isopod/.test(name)) return "crust";
+    if (/Abalone|Cockle|Oyster|Scallop|Clam|Melo Melo/.test(name)) return "shell";
+    return "critters";
+  }
+  const shore = (D.shore || []).map(function (r) { return creature(shoreGroup(r[0]))(r); });
+  const dishKind = D.dishKind || {};
   const DATA = {
     fish: (D.fish || []).map(creature("fish")),
     bugs: (D.bugs || []).map(creature("bugs")),
-    shore: (D.shore || []).map(creature("shore")),
+    crust: shore.filter(function (c) { return c.cat === "crust"; }),
+    shell: shore.filter(function (c) { return c.cat === "shell"; }),
+    critters: shore.filter(function (c) { return c.cat === "critters"; }),
     recipes: (D.recipes || []).map(function (r) {
-      return { cat: "recipes", name: r[0], type: r[1], level: r[2], from: r[3],
-        ingredients: r[4], cookware: r[5], price: r[6] };
+      const feast = r[1] === "Miracle Feast";
+      return { cat: "recipes", name: r[0], type: feast ? null : r[1], level: r[2], from: r[3],
+        ingredients: r[4], cookware: r[5], price: r[6],
+        feast: feast, feastOf: feast ? dishKind[r[0]] : null,
+        dish: feast ? "Miracle Feast" : (dishKind[r[0]] || "Other") };
     })
   };
-  const CATS = ["fish", "bugs", "shore", "recipes"];
-  const CAT_TITLE = { fish: "Fish", bugs: "Bugs", shore: "Shore", recipes: "Recipes" };
-  const CAT_LABEL = { fish: "fish", bugs: "bugs", shore: "shore-dwellers", recipes: "recipes" };
+  const CATS = ["fish", "bugs", "crust", "shell", "critters", "recipes"];
+  const SHORE_CATS = ["crust", "shell", "critters"];
+  const CREATURE_CATS = ["fish", "bugs", "crust", "shell", "critters"];
+  const CAT_TITLE = { all: "Everything", fish: "Fish", bugs: "Bugs", crust: "Crustaceans", shell: "Shellfish",
+    critters: "Sea critters", recipes: "Recipes" };
+  const CAT_LABEL = { all: "everything", fish: "fish", bugs: "bugs", crust: "crustaceans", shell: "shellfish",
+    critters: "sea critters", recipes: "recipes" };
+  const DISH_ORDER = ["Stir-Fry", "Stew", "Grilled Dish", "Soup", "Dessert", "Drink", "Fried Food", "Main Dish",
+    "Miracle Feast", "Other"];
+  const DISH_TITLE = { Other: "Other dishes" };
+  const DISH_ICON = { "Miracle Feast": "star", Other: "recipes" };
 
   // Planet (Luca Arbor) level needed for each spot. Unlisted spots count as level 0.
   const AREA_LEVEL = {
@@ -37,8 +58,6 @@
     "Mountain Lake": 13, "Waterfall Downstream": 13, "Near Cliffs": 13
   };
   const FREESTYLE_LEVEL = 3; // dishes with no level come from freestyle cooking (Cooking Lv. 3)
-  const RECIPE_GROUPS = ["Simple", "Signature", "Banquet", "Secret", null];
-  const RECIPE_GROUP_TITLE = { Simple: "Simple", Signature: "Signature", Banquet: "Banquet", Secret: "Secret", "null": "More recipes" };
 
   const WHERE_LABEL = {
     "islets": "Islets",
@@ -77,10 +96,12 @@
   function save(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
 
   const caught = {};
-  (function () {
-    const raw = load(STORE_CAUGHT, {});
+  // Older saves and backups keep all shore-dwellers under "shore": sort them into the three new groups.
+  function readCaught(raw) {
     CATS.forEach(function (k) { caught[k] = new Set(raw[k] || []); });
-  })();
+    (raw.shore || []).forEach(function (name) { caught[shoreGroup(name)].add(name); });
+  }
+  readCaught(load(STORE_CAUGHT, {}));
   const settings = Object.assign(
     { galaxy: "hexia", luca: 0, chef: 1, voyage: false, friends: false, secrets: [] },
     load(STORE_SETTINGS, {})
@@ -88,6 +109,7 @@
   function saveCaught() {
     const out = {};
     CATS.forEach(function (k) { out[k] = Array.from(caught[k]); });
+    out.shore = [].concat(out.crust, out.shell, out.critters); // kept so older versions still read it
     save(STORE_CAUGHT, out);
   }
   function saveSettings() { save(STORE_SETTINGS, settings); }
@@ -97,6 +119,8 @@
   function isAvailable(item) {
     if (item.cat === "recipes") {
       if (item.type === "Secret") return settings.secrets.indexOf(item.name) !== -1;
+      // A Miracle Feast can only turn up once you can cook a dish of its kind.
+      if (item.feast) return DATA.recipes.some(function (r) { return !r.feast && r.dish === item.feastOf && isAvailable(r); });
       const need = item.level == null ? FREESTYLE_LEVEL : item.level;
       return settings.chef >= need;
     }
@@ -104,10 +128,14 @@
     if (item.where === "hexia" || item.where === "taffeh") return !!settings.friends;
     return !!settings.voyage; // islets
   }
-  function available(cat) { return DATA[cat].filter(isAvailable); }
+  function available(cat) {
+    if (cat === "all") return [].concat.apply([], CATS.map(available));
+    return DATA[cat].filter(isAvailable);
+  }
+  function isDone(it) { return caught[it.cat].has(it.name); }
   function progressOf(cat) {
     const avail = available(cat);
-    const n = avail.filter(function (it) { return caught[cat].has(it.name); }).length;
+    const n = avail.filter(isDone).length;
     return { n: n, total: avail.length, pct: avail.length ? Math.round((n / avail.length) * 100) : 0 };
   }
 
@@ -140,6 +168,7 @@
     if (m) { base = m[1]; quality = m[2]; }
     return { unknown: false, options: base.split(" or "), quality: quality, label: s };
   }
+  function dishIcon(dish) { return DISH_ICON[dish] || dish; }
   function whereFact(c) {
     if (isHome(c)) return withIcon("span", "fact home", "home", "My planet");
     if (c.where === "hexia" || c.where === "taffeh") {
@@ -159,7 +188,7 @@
     btn.appendChild(icon("check"));
     const done = set.has(item.name);
     btn.setAttribute("aria-pressed", done ? "true" : "false");
-    btn.setAttribute("aria-label", (item.cat === "recipes" ? "Learned (cooked once): " : "Caught: ") + item.name);
+    btn.setAttribute("aria-label", (item.feast ? "Got it: " : item.cat === "recipes" ? "Learned (cooked once): " : "Caught: ") + item.name);
     btn.addEventListener("click", function () {
       if (set.has(item.name)) set.delete(item.name); else set.add(item.name);
       saveCaught();
@@ -181,12 +210,14 @@
     main.type = "button";
     main.setAttribute("aria-expanded", open ? "true" : "false");
     const ped = el("span", "ped");
-    ped.appendChild(icon(isRecipe ? "recipes" : (window.PP_ICONS[item.location] ? item.location : item.cat)));
+    ped.appendChild(icon(isRecipe ? dishIcon(item.dish) : (window.PP_ICONS[item.location] ? item.location : item.cat)));
     main.appendChild(ped);
     const text = el("span", "row-text");
     text.appendChild(el("span", "row-name", item.name));
     const sub = el("span", "row-sub");
-    if (isRecipe) {
+    if (item.feast) {
+      sub.appendChild(withIcon("span", null, "star", "Lucky " + item.feastOf));
+    } else if (isRecipe) {
       if (item.type === "Secret") sub.appendChild(el("span", null, "Secret" + (item.from ? " · " + item.from : "")));
       else sub.appendChild(el("span", null, item.level == null ? "Freestyle" : "Cooking Lv. " + item.level));
       if (!done) sub.appendChild(withIcon("span", null, "lock", "ingredients hidden"));
@@ -214,7 +245,11 @@
     const details = el("div", "row-details");
     const facts = el("div", "facts");
     if (item.price != null) facts.appendChild(withIcon("span", "fact gold", "coin", item.price + " Dough"));
-    if (isRecipe) {
+    if (item.feast) {
+      facts.appendChild(withIcon("span", "fact", "star",
+        "Can appear by luck when cooking a dish of this kind: " + item.feastOf));
+    } else if (isRecipe) {
+      facts.appendChild(withIcon("span", "fact", dishIcon(item.dish), DISH_TITLE[item.dish] || item.dish));
       if (item.type) facts.appendChild(el("span", "fact", item.type));
       if (!done) {
         facts.appendChild(withIcon("span", "fact locked", "lock", "Cook it once to reveal the ingredients"));
@@ -283,26 +318,50 @@
 
   // ---------- Collection ----------
   let currentCat = "fish";
-  let currentSpot = null; // spot (or recipe type) opened from the tiles; null = show the tiles
+  let currentSpot = null; // spot (or dish kind) opened from the tiles; null = show the tiles
+
+  // What the tiles (and the "Spot / Dish / Category" filter) split the current category into.
+  function groupKey(it) {
+    if (currentCat === "all") return it.cat;
+    if (currentCat === "recipes") return it.dish;
+    return it.location;
+  }
+  function groupKeys(items) {
+    if (currentCat === "all") return CATS.slice();
+    if (currentCat === "recipes") return DISH_ORDER.slice();
+    return spotsOf(items);
+  }
+  function groupTitle(k) {
+    if (currentCat === "all") return CAT_TITLE[k];
+    if (currentCat === "recipes") return DISH_TITLE[k] || k;
+    return k;
+  }
+  function groupIcon(k) {
+    if (currentCat === "recipes") return dishIcon(k);
+    return k; // category names and spot names are icon names too
+  }
 
   function setupCollectionControls() {
     const isRecipe = currentCat === "recipes";
+    const isAll = currentCat === "all";
     const grp = $("col-group");
     grp.replaceChildren();
-    $("lbl-group").textContent = isRecipe ? "Type" : "Spot";
-    if (isRecipe) {
-      grp.appendChild(new Option("All types", ""));
-      ["Simple", "Signature", "Banquet", "Secret"].forEach(function (t) { grp.appendChild(new Option(t, t)); });
-    } else {
-      grp.appendChild(new Option("All spots", ""));
-      spotsOf(available(currentCat)).forEach(function (l) { grp.appendChild(new Option(l, l)); });
-    }
+    $("lbl-group").textContent = isAll ? "Category" : isRecipe ? "Dish" : "Spot";
+    grp.appendChild(new Option(isAll ? "All categories" : isRecipe ? "All dishes" : "All spots", ""));
+    const avail = available(currentCat);
+    groupKeys(avail).forEach(function (k) {
+      if (avail.some(function (it) { return groupKey(it) === k; })) grp.appendChild(new Option(groupTitle(k), k));
+    });
     $("wrap-where").hidden = isRecipe;
     $("col-where").value = "";
+    $("wrap-type").hidden = !isRecipe;
+    const ty = $("col-type");
+    ty.replaceChildren(new Option("All types", ""));
+    ["Simple", "Signature", "Banquet", "Secret"].forEach(function (t) { ty.appendChild(new Option(t, t)); });
     const st = $("col-status");
     st.replaceChildren(new Option("All", ""),
-      new Option(isRecipe ? "Not learned yet" : "Not caught", "missing"),
-      new Option(isRecipe ? "Learned" : "Caught", "done"));
+      new Option(isRecipe ? "Not learned yet" : isAll ? "Not done yet" : "Not caught", "missing"),
+      new Option(isRecipe ? "Learned" : isAll ? "Done" : "Caught", "done"));
     const so = $("col-sort");
     so.replaceChildren(new Option("A → Z", "name"), new Option("Price ↓", "price"));
     so.appendChild(isRecipe ? new Option("Level ↑", "level") : new Option("Rarity ↓", "rarity"));
@@ -340,41 +399,46 @@
     const where = $("col-where").value;
     const status = $("col-status").value;
     const sort = $("col-sort").value;
-    const set = caught[currentCat];
+    const type = $("col-type").value;
     const isRecipe = currentCat === "recipes";
+    const isAll = currentCat === "all";
 
-    const active = [grp, isRecipe ? "" : where, status, sort !== "name" ? sort : ""].filter(Boolean).length;
+    const active = [grp, isRecipe ? "" : where, isRecipe ? type : "", status, sort !== "name" ? sort : ""]
+      .filter(Boolean).length;
     $("filter-badge").hidden = active === 0;
     $("filter-badge").textContent = active;
 
     const items = available(currentCat).filter(function (it) {
       if (q && it.name.toLowerCase().indexOf(q) === -1) return false;
-      if (grp && (isRecipe ? it.type !== grp : it.location !== grp)) return false;
-      if (!isRecipe && where === "home" && !isHome(it)) return false;
-      if (!isRecipe && where === "away" && isHome(it)) return false;
-      if (status === "done" && !set.has(it.name)) return false;
-      if (status === "missing" && set.has(it.name)) return false;
+      if (grp && groupKey(it) !== grp) return false;
+      if (isRecipe && type && it.type !== type) return false;
+      if (it.cat !== "recipes" && where === "home" && !isHome(it)) return false;
+      if (it.cat !== "recipes" && where === "away" && isHome(it)) return false;
+      if (status === "done" && !isDone(it)) return false;
+      if (status === "missing" && isDone(it)) return false;
       return true;
     }).sort(sorter(sort));
 
-    const groups = isRecipe
-      ? RECIPE_GROUPS.map(function (t) { return { key: String(t), title: RECIPE_GROUP_TITLE[String(t)], ico: "recipes",
-          items: items.filter(function (r) { return r.type === t; }) }; })
-      : spotsOf(items).map(function (l) { return { key: l, title: l, ico: l,
-          items: items.filter(function (c) { return c.location === l; }) }; });
+    const groups = groupKeys(items).map(function (k) {
+      return { key: k, title: groupTitle(k), ico: groupIcon(k),
+        items: items.filter(function (it) { return groupKey(it) === k; }) };
+    });
+    const filled = groups.filter(function (g) { return g.items.length; });
 
     const host = $("col-groups");
     host.replaceChildren();
     const browsing = !q && active === 0;
-    if (browsing && !groups.some(function (g) { return g.key === currentSpot && g.items.length; })) currentSpot = null;
+    // With only one spot (e.g. shore-dwellers), skip the tiles and show the list.
+    const useTiles = browsing && filled.length > 1;
+    if (useTiles && !filled.some(function (g) { return g.key === currentSpot; })) currentSpot = null;
     $("secret-box").hidden = !(isRecipe && browsing && currentSpot === null);
 
-    // Browsing with nothing picked: a tile per spot (or recipe type), like the home screen.
-    if (browsing && currentSpot === null) {
+    // Browsing with nothing picked: a tile per spot (or dish kind), like the home screen.
+    if (useTiles && currentSpot === null) {
       const tiles = el("div", "tiles spot-tiles");
       groups.forEach(function (g) {
         if (!g.items.length) return;
-        const n = g.items.filter(function (it) { return set.has(it.name); }).length;
+        const n = g.items.filter(isDone).length;
         const p = { n: n, total: g.items.length, pct: Math.round((n / g.items.length) * 100) };
         const t = el("button", "tile");
         t.type = "button";
@@ -389,12 +453,17 @@
         bar.appendChild(fillBar);
         t.appendChild(bar);
         t.setAttribute("aria-label", g.title + ": " + n + " of " + g.items.length);
-        t.addEventListener("click", function () { currentSpot = g.key; renderCollection(); window.scrollTo(0, 0); });
+        t.addEventListener("click", function () {
+          if (isAll) { currentCat = g.key; setupCollectionControls(); } // "All": a tile opens that category
+          else currentSpot = g.key;
+          renderCollection();
+          window.scrollTo(0, 0);
+        });
         tiles.appendChild(t);
       });
       host.appendChild(tiles);
-    } else if (browsing) {
-      const back = withIcon("button", "back-btn", "chevron", isRecipe ? "All recipe types" : "All spots");
+    } else if (useTiles) {
+      const back = withIcon("button", "back-btn", "chevron", isRecipe ? "All dishes" : "All spots");
       back.type = "button";
       back.addEventListener("click", function () { currentSpot = null; renderCollection(); window.scrollTo(0, 0); });
       host.appendChild(back);
@@ -402,12 +471,12 @@
 
     groups.forEach(function (g) {
       if (!g.items.length) return;
-      if (browsing && g.key !== currentSpot) return;
+      if (useTiles && g.key !== currentSpot) return;
       const box = el("section", "group");
       const head = el("h2", "group-head");
       head.appendChild(icon("sparkle"));
       head.appendChild(document.createTextNode(g.title));
-      const n = g.items.filter(function (it) { return set.has(it.name); }).length;
+      const n = g.items.filter(isDone).length;
       head.appendChild(el("span", "count", n + "/" + g.items.length));
       box.appendChild(head);
       const ul = el("ul", "rows");
@@ -460,7 +529,7 @@
     save(STORE_NOW, { cat: cat, season: season, time: time, weather: weather, home: homeOnly, missing: missingOnly });
     if (time === "auto") time = autoTime();
 
-    const cats = cat === "all" ? ["fish", "bugs", "shore"] : [cat];
+    const cats = cat === "all" ? CREATURE_CATS : cat === "shore" ? SHORE_CATS : [cat];
     let items = [];
     cats.forEach(function (k) { items = items.concat(available(k)); });
     items = items.filter(function (c) {
@@ -484,7 +553,8 @@
     };
     const v = Object.assign(defaults, load(STORE_NOW, {}));
     [["ncat", v.cat], ["season", v.season], ["time", v.time], ["weather", v.weather]].forEach(function (p) {
-      const r = document.querySelector('input[name="' + p[0] + '"][value="' + p[1] + '"]');
+      const r = document.querySelector('input[name="' + p[0] + '"][value="' + p[1] + '"]') ||
+        (p[0] === "ncat" ? document.querySelector('input[name="ncat"][value="all"]') : null);
       if (r) r.checked = true;
     });
     $("now-home").checked = v.home;
@@ -503,7 +573,7 @@
   }
   function missingSlots(r) {
     const slots = r.ingredients.map(parseSlot);
-    if (slots.some(function (s) { return s.unknown; })) return null;
+    if (!slots.length || slots.some(function (s) { return s.unknown; })) return null;
     return slots.filter(function (s) { return !s.options.some(have); });
   }
 
@@ -589,6 +659,7 @@
   function exportBackup() {
     const c = {};
     CATS.forEach(function (k) { c[k] = Array.from(caught[k]); });
+    c.shore = [].concat(c.crust, c.shell, c.critters);
     const data = { app: "petit-planet-guide", version: 2, exported: new Date().toISOString(),
       settings: settings, caught: c, pantry: Array.from(pantry) };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
@@ -607,7 +678,7 @@
       try {
         const data = JSON.parse(reader.result);
         if (data.app !== "petit-planet-guide" || !data.caught) throw new Error("bad file");
-        CATS.forEach(function (k) { caught[k] = new Set(data.caught[k] || []); });
+        readCaught(data.caught);
         saveCaught();
         if (data.settings) { Object.assign(settings, data.settings); saveSettings(); }
         if (data.pantry) { pantry.clear(); data.pantry.forEach(function (p) { pantry.add(p); }); save(STORE_COOK, data.pantry); }
@@ -664,7 +735,7 @@
       this.setAttribute("aria-expanded", f.hidden ? "false" : "true");
     });
     $("col-search").addEventListener("input", renderCollection);
-    ["col-group", "col-where", "col-status", "col-sort"].forEach(function (id) {
+    ["col-group", "col-where", "col-type", "col-status", "col-sort"].forEach(function (id) {
       $(id).addEventListener("change", renderCollection);
     });
     $("secret-add").addEventListener("click", addSecret);
