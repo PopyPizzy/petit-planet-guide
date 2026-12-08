@@ -9,8 +9,8 @@
 /* ---------- Theme (inspired by the game's cozy menus; no official assets) ---------- */
 :root {
   --bg: #f3efe0;
-  /* Galaxy theme. Default = Hexia (leaf green). "Gold" is the highlight for done/selected: it takes the
-     OTHER galaxy's colour (Taffeh amber on Hexia, Hexia green on Taffeh). */
+  /* Galaxy theme. Default = Hexia (leaf green). "Gold" is the highlight for done/selected: it is your
+     galaxy's colour too (the old name stays so the rules below don't change). */
   --band: #cbdcab;
   --band-2: #b3c98a;
   --leaf: rgba(255, 255, 255, 0.22);
@@ -23,12 +23,12 @@
   --green: #8fab62;
   --green-deep: #5d7b38;
   --green-soft: #e6eed6;
-  --gold: #dc9c3e;
-  --gold-deep: #a8651c;
+  --gold: var(--green);
+  --gold-deep: var(--green-deep);
   /* same in both modes (used on light cards) */
-  --gold-pale: #f9e7cc;
-  --gold-2: #efc07a;
-  --gold-ink: #8a5216;
+  --gold-pale: #e6eed6;
+  --gold-2: #b3c98a;
+  --gold-ink: #4b6a2a;
   /* each galaxy's own colour, for its symbol, switch and tags (never swapped) */
   --hexia: #8fab62;
   --hexia-deep: #5d7b38;
@@ -72,8 +72,6 @@
     --green: #a9c47c;
     --green-deep: #c4dc9a;
     --green-soft: #2a4a3f;
-    --gold: #eab15a;
-    --gold-deep: #f0c27a;
     --sky: #23406f;
     --peach: #4b3a3a;
     --peach-text: #ffd3b0;
@@ -90,18 +88,16 @@
     color-scheme: dark;
   }
 }
-/* Taffeh: amber band and accents, Hexia green highlights. Dark mode keeps the navy sky. */
+/* Taffeh: amber band, accents and highlights. Dark mode keeps the navy sky. */
 :root[data-galaxy="taffeh"] {
   --band: #f6d6a4;
   --band-2: #efc07a;
   --green: #dc9c3e;
   --green-deep: #a8651c;
   --green-soft: #f9e7cc;
-  --gold: #8fab62;
-  --gold-deep: #5d7b38;
-  --gold-pale: #e6eed6;
-  --gold-2: #b3c98a;
-  --gold-ink: #4b6a2a;
+  --gold-pale: #f9e7cc;
+  --gold-2: #efc07a;
+  --gold-ink: #8a5216;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-galaxy="taffeh"] {
@@ -110,8 +106,6 @@
     --green: #eab15a;
     --green-deep: #f3c88a;
     --green-soft: #4a3a2a;
-    --gold: #a9c47c;
-    --gold-deep: #c4dc9a;
   }
 }
 
