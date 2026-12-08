@@ -807,6 +807,8 @@ select:focus, input:focus { outline: none; border-color: var(--gold); }
 .stat span { font-size: 0.78rem; color: var(--muted); font-weight: 800; }
 
 .switches { display: grid; gap: 4px; }
+.now-switches { gap: 0; margin-top: 2px; padding-top: 8px; border-top: 1px dashed var(--line, rgba(0,0,0,.12)); }
+.now-switches .switch { font-weight: 700; }
 .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 0.95rem; cursor: pointer; }
 .switch small { display: block; color: var(--muted); font-size: 0.78rem; }
 .switch input {

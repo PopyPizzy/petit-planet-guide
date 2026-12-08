@@ -118,9 +118,11 @@
           <label><input type="radio" name="weather" value="rainy"><span data-ico="rainy"></span>Rain</label>
           <label><input type="radio" name="weather" value="snowy"><span data-ico="snowy"></span>Snow</label>
         </fieldset>
-        <label class="toggle"><input type="checkbox" id="now-home" checked> Only on my planet</label>
-        <label class="toggle"><input type="checkbox" id="now-missing" checked> Only what I haven't caught</label>
-        <label class="toggle"><input type="checkbox" id="now-sets"> Collections first</label>
+        <div class="switches now-switches">
+          <label class="switch"><span>Only on my planet</span><input type="checkbox" id="now-home" role="switch" checked></label>
+          <label class="switch"><span>Only what I haven't caught</span><input type="checkbox" id="now-missing" role="switch" checked></label>
+          <label class="switch"><span>Collections first</span><input type="checkbox" id="now-sets" role="switch"></label>
+        </div>
       </div>
       <h2 class="section-title"><span data-ico="sparkle"></span><span id="now-title">Out there now</span></h2>
       <ul class="rows" id="now-list"></ul>
