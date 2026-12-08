@@ -413,6 +413,62 @@ select:focus, input:focus { outline: none; border-color: var(--gold); }
 .row-sub .ico { width: 15px; height: 15px; }
 .row-sub span { display: inline-flex; align-items: center; gap: 3px; }
 .row-sub .need { color: var(--peach-text); }
+.row-sub .last {
+  color: var(--pill);
+  background: var(--gold);
+  border-radius: 999px;
+  padding: 1px 8px 1px 5px;
+  font-weight: 900;
+}
+
+/* ---------- Collections ---------- */
+.seg {
+  display: flex;
+  width: max-content;
+  margin: -2px auto 12px;
+  background: var(--panel-2);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 2px;
+}
+.seg button {
+  font: inherit;
+  font-weight: 800;
+  font-size: 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 14px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.seg button.active { background: var(--pill); color: var(--gold); }
+.tile-note { font-size: 0.78rem; font-weight: 800; color: var(--muted); line-height: 1.25; }
+.tile-note.reward, .set-info .reward { color: var(--gold-deep); display: inline-flex; align-items: center; gap: 4px; }
+.tile-note .ico, .set-info .ico { width: 14px; height: 14px; }
+.tile.complete { background: linear-gradient(160deg, #fff4cf, #f6dc8a); color: #4a3f35; box-shadow: 0 0 0 3px var(--gold) inset; }
+.tile.complete .tile-note { color: #6b4a00; font-size: 0.85rem; }
+.tile.complete .tile-icon { background: var(--gold); color: var(--pill); }
+.set-info { margin: -4px 4px 10px; font-size: 0.85rem; font-weight: 800; color: var(--muted); display: flex;
+  flex-wrap: wrap; gap: 4px 12px; }
+.sets-line {
+  font: inherit;
+  font-weight: 900;
+  width: 100%;
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 22px;
+  padding: 12px 14px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow, 0 2px 0 rgba(0,0,0,.06));
+  cursor: pointer;
+}
+.sets-line .ico { width: 18px; height: 18px; color: var(--gold-deep); }
+.sets-line .ppill { margin-left: auto; }
 .check {
   flex: none;
   width: 38px;

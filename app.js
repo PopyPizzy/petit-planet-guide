@@ -5,6 +5,7 @@
   const STORE_SETTINGS = "pp.settings.v1";
   const STORE_NOW = "pp.now.v2";
   const STORE_COOK = "pp.cook.v1";
+  const STORE_VIEW = "pp.view.v1";
   const SERVER_UTC_OFFSET = 1; // Europe server (UTC+1)
   const icon = window.ppIcon;
 
@@ -45,6 +46,22 @@
   const CAT_LABEL = { fish: "fish", bugs: "bugs", shore: "shore-dwellers", recipes: "recipes" };
   const SHORE_ICON = { "Crustaceans": "crust", "Shellfish": "shell", "Sea critters": "critters" };
   const ALL = "__all"; // the "All" tile inside a category
+
+  // Omnidex collections (sets): catch every member once to complete one.
+  const SET_CATS = ["fish", "bugs", "shore"];
+  const SETS = {};      // cat -> [{ cat, name, reward, items }]
+  const SET_OF = {};    // "cat:name" -> set
+  SET_CATS.forEach(function (cat) {
+    const byName = {};
+    DATA[cat].forEach(function (it) { byName[it.name] = it; });
+    SETS[cat] = ((D.collections || {})[cat] || []).map(function (row) {
+      const s = { cat: cat, name: row[0], reward: row[2] || null,
+        items: row[1].map(function (n) { return byName[n]; }).filter(Boolean) };
+      s.items.forEach(function (it) { SET_OF[cat + ":" + it.name] = s; it.set = s.name; });
+      return s;
+    });
+  });
+  function setOf(it) { return SET_OF[it.cat + ":" + it.name] || null; }
   const DISH_ORDER = ["Stir-Fry", "Stew", "Grilled Dish", "Soup", "Dessert", "Drink", "Fried Food", "Main Dish",
     "Miracle Feast", "Other"];
   const DISH_TITLE = { Other: "Other dishes" };
@@ -131,6 +148,36 @@
   }
   function available(cat) { return DATA[cat].filter(isAvailable); }
   function isDone(it) { return caught[it.cat].has(it.name); }
+
+  // A set's state. Members you can't reach yet count in the total, but are never named.
+  function setState(s) {
+    const missing = s.items.filter(function (it) { return !isDone(it); });
+    const reach = s.items.filter(isAvailable);
+    return {
+      n: s.items.length - missing.length, total: s.items.length,
+      pct: Math.round(((s.items.length - missing.length) / s.items.length) * 100),
+      complete: missing.length === 0,
+      missing: missing,
+      hiddenMissing: missing.filter(function (it) { return !isAvailable(it); }).length,
+      hiddenTotal: s.items.length - reach.length,
+      visible: reach.length > 0 // a set with nothing reachable yet stays hidden (no spoilers)
+    };
+  }
+  function visibleSets(cat) { return SETS[cat].filter(function (s) { return setState(s).visible; }); }
+  // True when catching this creature finishes its set.
+  function isLastOne(it) {
+    const s = setOf(it);
+    if (!s || isDone(it)) return false;
+    const m = setState(s).missing;
+    return m.length === 1 && m[0] === it;
+  }
+  function setsProgress() {
+    let n = 0, total = 0;
+    SET_CATS.forEach(function (cat) {
+      visibleSets(cat).forEach(function (s) { total++; if (setState(s).complete) n++; });
+    });
+    return { n: n, total: total };
+  }
   function progressOf(cat) {
     const avail = available(cat);
     const n = avail.filter(isDone).length;
@@ -228,6 +275,7 @@
       else item.seasons.forEach(function (s) { sub.appendChild(withIcon("span", null, s, SEASON_TITLE[s] || s)); });
       if (item.weather === "rainy") sub.appendChild(withIcon("span", "need", "rainy", "Rain only"));
       if (item.weather === "snowy") sub.appendChild(withIcon("span", "need", "snowy", "Snow only"));
+      if (isLastOne(item)) sub.appendChild(withIcon("span", "last", "star", "Last one for " + item.set + "!"));
     }
     text.appendChild(sub);
     main.appendChild(text);
@@ -272,6 +320,7 @@
       facts.appendChild(st);
       facts.appendChild(whereFact(item));
       facts.appendChild(withIcon("span", "fact", window.PP_ICONS[item.location] ? item.location : "sparkle", item.location));
+      if (item.set) facts.appendChild(withIcon("span", "fact gold", "sparkle", item.set));
       if (item.unverified) facts.appendChild(el("span", "fact warn", "unverified"));
     }
     details.appendChild(facts);
@@ -306,6 +355,8 @@
       t.addEventListener("click", function () { currentCat = cat; setupCollectionControls(); renderCollection(); showView("collection"); });
       host.appendChild(t);
     });
+    const sp = setsProgress();
+    $("home-sets-count").textContent = sp.n + "/" + sp.total;
     const lv = $("home-levels");
     lv.replaceChildren(
       el("span", "chip-info", (settings.galaxy === "hexia" ? "Hexia" : "Taffeh") + " · Planet Lv. " + settings.luca),
@@ -319,15 +370,21 @@
   let currentCat = "fish";
   let currentSpot = null; // spot (or dish kind) opened from the tiles; null = show the tiles
 
+  // "By spot / By collection" choice per category, remembered between visits.
+  const viewMode = Object.assign({ fish: "spot", bugs: "spot", shore: "spot" }, load(STORE_VIEW, {}));
+  function bySet() { return SET_CATS.indexOf(currentCat) !== -1 && viewMode[currentCat] === "set"; }
+
   // What the tiles (and the "Spot / Dish / Category" filter) split the current category into.
   const RECIPE_TYPES = ["Simple", "Signature", "Banquet", "Secret", "null"];
   function groupKey(it) {
     if (currentCat === "recipes") return String(it.type);
+    if (bySet()) return it.set;
     if (currentCat === "shore") return it.kind;
     return it.location;
   }
   function groupKeys(items) {
     if (currentCat === "recipes") return RECIPE_TYPES.slice();
+    if (bySet()) return visibleSets(currentCat).map(function (s) { return s.name; });
     if (currentCat === "shore") return SHORE_GROUPS.slice();
     return spotsOf(items);
   }
@@ -337,16 +394,38 @@
   }
   function groupIcon(k) {
     if (currentCat === "recipes") return k === "Secret" ? "lock" : k === "null" ? "sparkle" : "recipes";
+    if (bySet()) return currentCat;
     if (currentCat === "shore") return SHORE_ICON[k];
     return k; // spot names are icon names too
   }
-  function groupWord() { return currentCat === "recipes" ? "types" : currentCat === "shore" ? "kinds" : "spots"; }
+  function groupWord() {
+    if (bySet()) return "collections";
+    return currentCat === "recipes" ? "types" : currentCat === "shore" ? "kinds" : "spots";
+  }
+  function setNote(ss) {
+    if (ss.complete) return "Complete! ✓";
+    if (ss.hiddenMissing && ss.hiddenMissing === ss.missing.length)
+      return "Waiting on " + ss.hiddenMissing + " you can't reach yet";
+    if (ss.hiddenMissing) return ss.hiddenMissing + " not reachable yet";
+    return "";
+  }
+  function setByName(name) {
+    return SETS[currentCat].find(function (s) { return s.name === name; });
+  }
 
   function setupCollectionControls() {
     const isRecipe = currentCat === "recipes";
     const grp = $("col-group");
     grp.replaceChildren();
-    $("lbl-group").textContent = isRecipe ? "Type" : currentCat === "shore" ? "Kind" : "Spot";
+    $("lbl-group").textContent = isRecipe ? "Type" : bySet() ? "Collection" : currentCat === "shore" ? "Kind" : "Spot";
+    const sw = $("view-switch");
+    sw.hidden = SET_CATS.indexOf(currentCat) === -1;
+    sw.querySelector('[data-mode="spot"]').textContent = currentCat === "shore" ? "By kind" : "By spot";
+    sw.querySelectorAll("button").forEach(function (b) {
+      const on = b.dataset.mode === viewMode[currentCat];
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
     grp.appendChild(new Option("All " + groupWord(), ""));
     const avail = available(currentCat);
     groupKeys(avail).forEach(function (k) {
@@ -437,12 +516,15 @@
       const tiles = el("div", "tiles spot-tiles");
       [{ key: ALL, title: "All", ico: "all", items: items }].concat(groups).forEach(function (g) {
         if (!g.items.length) return;
-        const n = g.items.filter(isDone).length;
-        const p = { n: n, total: g.items.length, pct: Math.round((n / g.items.length) * 100) };
-        const t = el("button", "tile");
+        const set = bySet() && g.key !== ALL ? setByName(g.key) : null;
+        const ss = set ? setState(set) : null;
+        const n = ss ? ss.n : g.items.filter(isDone).length;
+        const total = ss ? ss.total : g.items.length;
+        const p = { n: n, total: total, pct: Math.round((n / total) * 100) };
+        const t = el("button", "tile" + (ss && ss.complete ? " complete" : ""));
         t.type = "button";
         const ic = el("span", "tile-icon");
-        ic.appendChild(icon(g.ico));
+        ic.appendChild(icon(ss && ss.complete ? "check" : g.ico));
         t.appendChild(ic);
         t.appendChild(el("span", "tile-name", g.title));
         t.appendChild(ppill(p));
@@ -451,7 +533,12 @@
         fillBar.style.width = p.pct + "%";
         bar.appendChild(fillBar);
         t.appendChild(bar);
-        t.setAttribute("aria-label", g.title + ": " + n + " of " + g.items.length);
+        if (ss) {
+          const note = setNote(ss);
+          if (note) t.appendChild(el("span", "tile-note", note));
+          if (set.reward) t.appendChild(withIcon("span", "tile-note reward", "star", set.reward));
+        }
+        t.setAttribute("aria-label", g.title + ": " + n + " of " + total);
         t.addEventListener("click", function () { currentSpot = g.key; renderCollection(); window.scrollTo(0, 0); });
         tiles.appendChild(t);
       });
@@ -470,9 +557,17 @@
       const head = el("h2", "group-head");
       head.appendChild(icon("sparkle"));
       head.appendChild(document.createTextNode(g.title));
-      const n = g.items.filter(isDone).length;
-      head.appendChild(el("span", "count", n + "/" + g.items.length));
+      const set = bySet() ? setByName(g.key) : null;
+      const ss = set ? setState(set) : null;
+      const n = ss ? ss.n : g.items.filter(isDone).length;
+      head.appendChild(el("span", "count", n + "/" + (ss ? ss.total : g.items.length)));
       box.appendChild(head);
+      if (ss && (setNote(ss) || set.reward)) {
+        const info = el("p", "set-info");
+        if (setNote(ss)) info.appendChild(document.createTextNode(setNote(ss)));
+        if (set.reward) info.appendChild(withIcon("span", "reward", "star", " Reward: " + set.reward));
+        box.appendChild(info);
+      }
       const ul = el("ul", "rows");
       g.items.forEach(function (it) { ul.appendChild(renderRow(it)); });
       box.appendChild(ul);
@@ -520,7 +615,9 @@
     const weather = radioValue("weather") || "clear";
     const homeOnly = $("now-home").checked;
     const missingOnly = $("now-missing").checked;
-    save(STORE_NOW, { cat: cat, season: season, time: time, weather: weather, home: homeOnly, missing: missingOnly });
+    const setsFirst = $("now-sets").checked;
+    save(STORE_NOW, { cat: cat, season: season, time: time, weather: weather, home: homeOnly, missing: missingOnly,
+      sets: setsFirst });
     if (time === "auto") time = autoTime();
 
     const cats = cat === "all" ? ["fish", "bugs", "shore"] : [cat];
@@ -533,7 +630,15 @@
       if (homeOnly && !isHome(c)) return false;
       if (missingOnly && caught[c.cat].has(c.name)) return false;
       return true;
-    }).sort(function (a, b) { return b.rarity - a.rarity || a.name.localeCompare(b.name); });
+    }).sort(function (a, b) {
+      if (setsFirst) {
+        // Fewest members still missing in its set first (a "last one" is 1); already-caught ones go last.
+        const ma = isDone(a) ? 999 : setState(setOf(a)).missing.length;
+        const mb = isDone(b) ? 999 : setState(setOf(b)).missing.length;
+        if (ma !== mb) return ma - mb;
+      }
+      return b.rarity - a.rarity || a.name.localeCompare(b.name);
+    });
     $("now-title").textContent = "Out there now · " + items.length;
     fillList($("now-list"), $("now-empty"), items.map(function (c) { return renderRow(c); }));
   }
@@ -553,6 +658,7 @@
     });
     $("now-home").checked = v.home;
     $("now-missing").checked = v.missing;
+    $("now-sets").checked = !!v.sets;
   }
 
   // ---------- What can I cook? ----------
@@ -721,6 +827,23 @@
         setupCollectionControls();
         renderCollection();
       });
+    });
+    document.querySelectorAll("#view-switch button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        viewMode[currentCat] = b.dataset.mode;
+        save(STORE_VIEW, viewMode);
+        setupCollectionControls();
+        renderCollection();
+      });
+    });
+    $("home-sets").addEventListener("click", function () {
+      currentCat = "fish";
+      viewMode.fish = "set";
+      save(STORE_VIEW, viewMode);
+      $("col-search").value = "";
+      setupCollectionControls();
+      renderCollection();
+      showView("collection");
     });
     $("btn-filters").addEventListener("click", function () {
       const f = $("filters");

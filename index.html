@@ -24,6 +24,8 @@
     <section id="view-home" class="view" data-title="My Omnidex">
       <p class="home-greeting">Everything you can reach right now — nothing more. ✦</p>
       <div class="tiles" id="home-tiles"></div>
+      <button type="button" class="sets-line" id="home-sets"><span data-ico="sparkle"></span>Collections complete
+        <span class="ppill" id="home-sets-count"></span><span data-ico="chevron"></span></button>
       <div class="shortcuts">
         <button type="button" class="app-tile" data-go="now"><span class="app-icon c-sky"><span data-ico="net"></span></span>Catch now</button>
         <button type="button" class="app-tile" data-go="cook"><span class="app-icon c-gold"><span data-ico="cook"></span></span>Cook</button>
@@ -41,6 +43,10 @@
         <button type="button" role="tab" data-cat="recipes" aria-label="Recipes"><span data-ico="recipes"></span></button>
       </div>
       <div class="catlabel" id="cat-label">Fish</div>
+      <div class="seg" id="view-switch" role="group" aria-label="Group by">
+        <button type="button" data-mode="spot">By spot</button>
+        <button type="button" data-mode="set">By collection</button>
+      </div>
       <div class="searchrow">
         <label class="searchbox"><span data-ico="search"></span>
           <input type="search" id="col-search" placeholder="Search…" autocomplete="off" aria-label="Search">
@@ -104,6 +110,7 @@
         </fieldset>
         <label class="toggle"><input type="checkbox" id="now-home" checked> Only on my planet</label>
         <label class="toggle"><input type="checkbox" id="now-missing" checked> Only what I haven't caught</label>
+        <label class="toggle"><input type="checkbox" id="now-sets"> Collections first</label>
       </div>
       <h2 class="section-title"><span data-ico="sparkle"></span><span id="now-title">Out there now</span></h2>
       <ul class="rows" id="now-list"></ul>
@@ -177,6 +184,7 @@
   <script src="data/bugs.js"></script>
   <script src="data/shore.js"></script>
   <script src="data/recipes.js"></script>
+  <script src="data/collections.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
