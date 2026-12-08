@@ -203,19 +203,38 @@
         <p class="hint">Anything you can't reach yet stays hidden — no spoilers.</p>
       </div>
 
+      <div class="panel cloud" id="cloud" hidden>
+        <div id="cloud-link">
+          <p class="cloud-title">Use your progress on any device</p>
+          <p class="hint">Saves your checkmarks, quality levels and settings in a hidden folder of your own Google Drive. This app can't see anything else in your Drive.</p>
+          <button type="button" class="btn small">Save to Google Drive</button>
+        </div>
+        <div id="cloud-linked" hidden>
+          <p class="cloud-title">Saved in your Google Drive</p>
+          <p class="hint" id="cloud-state"></p>
+          <div class="cloud-row">
+            <button type="button" class="btn small" id="cloud-sync">Sync now</button>
+            <button type="button" class="btn small light" id="cloud-off">Disconnect</button>
+            <button type="button" class="linkish" id="cloud-delete">Delete Drive save</button>
+          </div>
+        </div>
+        <p class="hint" id="cloud-msg" role="status"></p>
+      </div>
+
       <div class="quiet">
         <div class="quiet-row">
           <span class="quiet-title">Backup</span>
           <button type="button" class="btn small" id="btn-export">Export</button>
           <label class="btn small light">Import<input type="file" id="btn-import" accept="application/json,.json" hidden></label>
         </div>
-        <p class="hint">Your checkmarks and settings are saved on this phone only. Export a backup before clearing your browser data or changing phone.</p>
+        <p class="hint">Your checkmarks and settings are saved on this phone. Export a backup before clearing your browser data or changing phone.</p>
         <p class="hint" id="backup-msg" role="status"></p>
         <details class="about">
           <summary>About this guide</summary>
           <p class="hint">Data last updated: <strong id="data-date"></strong>.<br>
             Free, non-commercial fan-made guide, not affiliated with or endorsed by HoYoverse. Data compiled from community guide sites (meowdb, GameWith).<br>
             Petit Planet content © All rights reserved by COGNOSPHERE. Other properties belong to their respective owners.<br>
+            Privacy: this guide has no server and collects nothing. If you choose “Save to Google Drive”, your progress is stored only in your own Google Drive (a hidden folder just for this app), and Google's sign-in is loaded only then.<br>
             Font: Nunito (SIL Open Font License). “Unverified” entries still need checking; “?” means an ingredient isn't documented yet.</p>
         </details>
       </div>
@@ -240,5 +259,6 @@
   <script src="data/caught-in-game.js"></script>
   <script src="data/quality-in-game.js"></script>
   <script src="app.js"></script>
+  <script src="cloud.js"></script>
 </body>
 </html>

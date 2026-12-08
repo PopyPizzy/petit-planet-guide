@@ -114,7 +114,15 @@
     try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; }
     catch (e) { return fallback; }
   }
-  function save(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
+  // Keys that make up your progress: a change to one of them is what the Google Drive save syncs.
+  const SYNCED_KEYS = new Set(["pp.caught.v1", "pp.settings.v1", "pp.quality.v1", "pp.cook.v1"]);
+  const changeListeners = [];
+  function save(key, value) {
+    const s = JSON.stringify(value);
+    const changed = localStorage.getItem(key) !== s;
+    localStorage.setItem(key, s);
+    if (changed && SYNCED_KEYS.has(key)) changeListeners.forEach(function (f) { f(); });
+  }
 
   const caught = {};
   function readCaught(raw) {
@@ -986,11 +994,28 @@
   }
 
   // ---------- Backup ----------
-  function exportBackup() {
+  // Everything worth keeping, as one object (used by the backup file and the Google Drive save).
+  function snapshot() {
     const c = {};
     CATS.forEach(function (k) { c[k] = Array.from(caught[k]); });
-    const data = { app: "petit-planet-guide", version: 2, exported: new Date().toISOString(),
+    return { app: "petit-planet-guide", version: 2, exported: new Date().toISOString(),
       settings: settings, caught: c, quality: quality, pantry: Array.from(pantry) };
+  }
+  function applySnapshot(data) {
+    if (!data || data.app !== "petit-planet-guide" || !data.caught) throw new Error("bad file");
+    readCaught(data.caught);
+    saveCaught();
+    Object.keys(quality).forEach(function (k) { delete quality[k]; });
+    if (data.quality) Object.assign(quality, data.quality);
+    save(STORE_QUALITY, quality);
+    if (data.settings) { Object.assign(settings, data.settings); saveSettings(); }
+    if (data.pantry) { pantry.clear(); data.pantry.forEach(function (p) { pantry.add(p); }); save(STORE_COOK, data.pantry); }
+    loadSettingsForm();
+    setupCollectionControls();
+    renderAll();
+  }
+  function exportBackup() {
+    const data = snapshot();
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -1005,20 +1030,7 @@
     const reader = new FileReader();
     reader.onload = function () {
       try {
-        const data = JSON.parse(reader.result);
-        if (data.app !== "petit-planet-guide" || !data.caught) throw new Error("bad file");
-        readCaught(data.caught);
-        saveCaught();
-        if (data.quality) {
-          Object.keys(quality).forEach(function (k) { delete quality[k]; });
-          Object.assign(quality, data.quality);
-          save(STORE_QUALITY, quality);
-        }
-        if (data.settings) { Object.assign(settings, data.settings); saveSettings(); }
-        if (data.pantry) { pantry.clear(); data.pantry.forEach(function (p) { pantry.add(p); }); save(STORE_COOK, data.pantry); }
-        loadSettingsForm();
-        setupCollectionControls();
-        renderAll();
+        applySnapshot(JSON.parse(reader.result));
         $("backup-msg").textContent = "Backup imported.";
       } catch (e) {
         $("backup-msg").textContent = "This file is not a Petit Planet Guide backup.";
@@ -1265,4 +1277,12 @@
   }
 
   init();
+  // Small bridge for cloud.js (Google Drive save).
+  window.PPApp = {
+    snapshot: snapshot,
+    apply: applySnapshot,
+    onChange: function (f) { changeListeners.push(f); },
+    count: function () { let n = 0; CATS.forEach(function (k) { n += caught[k].size; }); return n; }
+  };
+  document.dispatchEvent(new Event("ppapp-ready"));
 })();
