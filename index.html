@@ -221,23 +221,29 @@
         <div class="panel">
           <h2><span data-ico="Near Crops"></span>My fields</h2>
           <p class="hint" id="field-free"></p>
-          <div class="tools" id="grow-tools" role="group" aria-label="Paint tool">
-            <button type="button" data-tool="plant" class="active">Plant</button>
-            <button type="button" data-tool="strange">Strange</button>
-            <button type="button" data-tool="plump">Plump</button>
-            <button type="button" data-tool="dream">Dreamcrown</button>
-            <button type="button" data-tool="erase">Erase</button>
-            <button type="button" data-tool="plots">Plots</button>
+          <div class="growbar" id="growbar">
+            <div class="tools" id="grow-tools" role="group" aria-label="Tool">
+              <button type="button" data-tool="plant" class="active">Plant</button>
+              <button type="button" data-tool="mark">Mark</button>
+              <button type="button" data-tool="erase">Erase</button>
+              <button type="button" data-tool="plots">Shape</button>
+            </div>
+            <div id="plant-opts">
+              <div class="crop-strip" id="brush-crops" role="group" aria-label="Crop"></div>
+              <div class="daychips" id="brush-days" role="group" aria-label="Planted">
+                <button type="button" data-day="0" class="active">Today</button><button type="button" data-day="1">Yesterday</button>
+                <button type="button" data-day="2">2 days ago</button><button type="button" data-day="3">3 days</button>
+                <button type="button" data-day="4">4 days</button><button type="button" data-day="5">5 days</button>
+              </div>
+            </div>
+            <div class="markchips" id="mark-opts" role="group" aria-label="Mark" hidden>
+              <button type="button" data-mark="plump" class="active"><span class="badge plump"></span>Plump</button>
+              <button type="button" data-mark="strange"><span class="badge strange"></span>Strange</button>
+              <button type="button" data-mark="dream"><span class="badge dream"></span>Dreamcrown</button>
+              <button type="button" data-mark="radiant"><span class="badge radiant"></span>Radiant</button>
+            </div>
+            <p class="hint" id="tool-hint"></p>
           </div>
-          <div class="field-add" id="plant-opts">
-            <select id="brush-crop" aria-label="Crop"></select>
-            <select id="brush-day" aria-label="Planted">
-              <option value="0">planted today</option><option value="1">yesterday</option><option value="2">2 days ago</option>
-              <option value="3">3 days ago</option><option value="4">4 days ago</option><option value="5">5 days ago</option></select>
-            <select id="brush-bed" aria-label="Bed">
-              <option value="plain">Plain</option><option value="plump">Plump bed</option><option value="strange">Strange bed</option></select>
-          </div>
-          <p class="hint" id="tool-hint"></p>
           <div id="fields"></div>
           <button type="button" class="btn small light" id="field-new">Add a field</button>
         </div>
@@ -386,6 +392,7 @@
   <script src="app.js"></script>
   <script src="cloud.js"></script>
   <script src="sale.js"></script>
+  <script src="crop-icons.js"></script>
   <script src="grow.js"></script>
 </body>
 </html>

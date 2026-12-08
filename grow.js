@@ -32,11 +32,17 @@
   const BAG_CROPS = NAMES.filter(function (n) { return INFO[n][2] === "bag"; });
   const SEEDS_A_DAY = 20;
   const MAX_SIDE = 20;
-  const MARK = { strange: "Strange", plump: "Plump", dream: "Dreamcrown" };
+  const MARK = { plump: "Plump", strange: "Strange", dream: "Dreamcrown", radiant: "Radiant Dreamcrown" };
+  const MARK_LV = { plump: 1, strange: 1, dream: 6, radiant: 12 };
+  // Luca Arbor: farming starts with 35 plots at Lv. 2, then +5 at these levels (in-game level rewards).
+  const PLOT_UP = [3, 6, 8, 11, 16, 18, 21, 22, 26, 27, 29];
+  function plotsAt(l) { return l < 2 ? 0 : 35 + 5 * PLOT_UP.filter(function (x) { return x <= l; }).length; }
+  const CELL = 32;
 
   let A = null, S = null;
   const $ = function (id) { return document.getElementById(id); };
   let tool = "plant";
+  let brushCrop = null, brushDay = 0, markKind = "plump";
   let preview = null;            // the current plan, drawn faded on the grids
   let flash = "";                // a one-off message ("Logged 9 crops…")
 
@@ -71,7 +77,7 @@
     S.options(it, 1, 6).forEach(function (o) { if (o.total != null && o.title !== "Sell at the Greenmarket" && (!best || o.total > best.total)) best = o; });
     return best && best.kind === "cook" ? best.title.replace(/^Cook /, "cook into ") : "sell to Glenn";
   }
-  function isPurple(m) { return m === "strange" || m === "plump" || m === "dream"; }
+  function isPurple(m) { return !!m && m in MARK; }
   // How often crops from a bed of that kind came out purple in your harvests.
   function purpleRate(f, bed) {
     let n = 0, p = 0;
@@ -112,22 +118,53 @@
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (x >= fl.w || y >= fl.h) plots.push(y * w + x);
     fl.w = w; fl.h = h; fl.plots = plots; fl.tiles = tiles;
   }
-  function plant(fl, i, c, d, b, p) {
-    const info = INFO[c];
-    fl.tiles[i] = { c: c, d: d, n: d + info[0], k: 0, b: b, p: p == null ? null : p, m: null, w: false };
+  function plant(fl, i, c, d) {
+    fl.tiles[i] = { c: c, d: d, n: d + INFO[c][0], k: 0, m: null, w: false };
+  }
+  // Beds, read from the layout: a 3×3 block of one crop is a Plump bed; three rows (or columns) alternating
+  // two crops are a Strange bed. Spots are numbered 0-8 with the middle row as 3-5.
+  function detectBeds(fl) {
+    const beds = [], byCell = {}, used = {};
+    const crop = function (x, y) { const t = fl.tiles[y * fl.w + x]; return t ? t.c : null; };
+    for (let y = 0; y + 3 <= fl.h; y++) for (let x = 0; x + 3 <= fl.w; x++) {
+      const g = [];
+      let ok = true;
+      for (let r = 0; r < 3 && ok; r++) { g.push([]); for (let k = 0; k < 3; k++) { const c = crop(x + k, y + r); if (!c || used[(y + r) * fl.w + x + k]) ok = false; g[r].push(c); } }
+      if (!ok) continue;
+      const rowSame = function (r) { return g[r][0] === g[r][1] && g[r][1] === g[r][2]; };
+      const colSame = function (k) { return g[0][k] === g[1][k] && g[1][k] === g[2][k]; };
+      let kind = null, pos = null;
+      if (rowSame(0) && rowSame(1) && rowSame(2)) {
+        if (g[0][0] === g[1][0] && g[1][0] === g[2][0]) { kind = "plump"; pos = function (r, k) { return r * 3 + k; }; }
+        else if (g[0][0] === g[2][0]) { kind = "strange"; pos = function (r, k) { return r * 3 + k; }; }
+      } else if (colSame(0) && colSame(1) && colSame(2) && g[0][0] === g[0][2] && g[0][0] !== g[0][1]) {
+        kind = "strange"; pos = function (r, k) { return k * 3 + r; };     // columns: the middle column counts as the middle row
+      }
+      if (!kind) continue;
+      const cells = [];
+      for (let r = 0; r < 3; r++) for (let k = 0; k < 3; k++) {
+        const i = (y + r) * fl.w + x + k;
+        used[i] = true; cells.push(i);
+        byCell[i] = { b: kind, p: pos(r, k) };
+      }
+      beds.push({ kind: kind, x: x, y: y });
+    }
+    return { beds: beds, byCell: byCell };
   }
   // Pick everything that's ready (logging it) and clear withered plants.
   function harvest(fl) {
     const f = farm();
     const field = f.fields.find(function (x) { return x.id === fl.id; });
     const day = today();
+    const beds = detectBeds(field);
     let picked = 0, purple = 0, cleared = 0;
     Object.keys(field.tiles).forEach(function (i) {
       const t = field.tiles[i];
       const st = stage(t, day);
       if (st === "withered") { delete field.tiles[i]; cleared++; return; }
       if (st !== "ready") return;
-      f.log.push({ t: Date.now(), c: t.c, b: t.b, p: t.p, m: t.m || null });
+      const bed = beds.byCell[i] || { b: "plain", p: null };
+      f.log.push({ t: Date.now(), c: t.c, b: bed.b, p: bed.p, m: t.m || null });
       picked++; if (isPurple(t.m)) purple++;
       const info = INFO[t.c];
       t.k++; t.m = null;
@@ -279,21 +316,39 @@
   }
 
   const TOOL_HINT = {
-    plant: "Tap or drag over plots to plant the crop below.",
-    strange: "Tap the crops that turned Strange in game.",
-    plump: "Tap the crops that turned Plump in game.",
-    dream: "Tap the crops that turned Dreamcrown in game.",
+    plant: "Tap or drag over plots to plant.",
+    mark: "Tap the crops that turned in game.",
     erase: "Tap or drag to clear planted tiles.",
-    plots: "Tap or drag to say which squares are farm plots (dark) and which aren't."
+    plots: "Tap or drag to say which squares are farm plots. Squares that aren't show dashed."
   };
   function renderTools() {
     document.querySelectorAll("#grow-tools button").forEach(function (b) {
-      b.classList.toggle("active", b.dataset.tool === tool);
-      b.setAttribute("aria-pressed", b.dataset.tool === tool ? "true" : "false");
-      if (b.dataset.tool === "dream") b.hidden = lv() < DREAM_LV;
+      const on = b.dataset.tool === tool;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
     });
     $("plant-opts").hidden = tool !== "plant";
-    $("tool-hint").textContent = TOOL_HINT[tool];
+    $("mark-opts").hidden = tool !== "mark";
+    const strip = $("brush-crops");
+    strip.replaceChildren();
+    if (!brushCrop) brushCrop = NAMES.find(function (n) { return INFO[n][2] === "glenn" && INFO[n][3] <= lv(); }) || NAMES[0];
+    NAMES.forEach(function (n) {
+      const b = el("button", "crop-btn" + (n === brushCrop ? " active" : ""));
+      b.type = "button"; b.title = n; b.setAttribute("aria-label", n); b.setAttribute("aria-pressed", n === brushCrop ? "true" : "false");
+      b.appendChild(window.ppCropIcon(n));
+      b.appendChild(el("span", "crop-name", n));
+      b.addEventListener("click", function () { brushCrop = n; renderTools(); });
+      strip.appendChild(b);
+    });
+    document.querySelectorAll("#brush-days button").forEach(function (b) {
+      b.classList.toggle("active", Number(b.dataset.day) === brushDay);
+    });
+    if (MARK_LV[markKind] > lv()) markKind = "plump";
+    document.querySelectorAll("#mark-opts button").forEach(function (b) {
+      b.hidden = MARK_LV[b.dataset.mark] > lv();
+      b.classList.toggle("active", b.dataset.mark === markKind);
+    });
+    $("tool-hint").textContent = TOOL_HINT[tool] + (tool === "plant" ? " " + brushCrop + ", planted " + (brushDay === 0 ? "today" : brushDay === 1 ? "yesterday" : brushDay + " days ago") + "." : tool === "mark" ? " Tap again to remove the mark." : "");
   }
 
   // Draw one tile.
@@ -301,29 +356,36 @@
     const isPlot = fl.plots.indexOf(i) !== -1;
     const t = fl.tiles[i];
     cell.className = "cell" + (isPlot ? " plot" : " ground");
-    cell.textContent = "";
-    cell.style.background = "";
+    cell.replaceChildren();
     cell.removeAttribute("title");
+    cell.style.gridColumn = String(i % fl.w + 1);
+    cell.style.gridRow = String(Math.floor(i / fl.w) + 1);
     if (!isPlot) return;
     if (t) {
-      const info = INFO[t.c];
       const st = stage(t, day);
       cell.classList.add(st);
-      cell.style.background = st === "withered" ? "" : info[5];
-      cell.textContent = st === "withered" ? "✕" : info[4];
-      if (t.m) { const b = el("span", "badge " + t.m); cell.appendChild(b); }
-      if (t.b !== "plain") cell.classList.add("bed-" + t.b);
-      const when = st === "ready" ? "ready" : st === "withered" ? "withered" : "ready " + (t.n - day === 1 ? "tomorrow" : "in " + (t.n - day) + " days");
+      if (st === "withered") cell.textContent = "✕";
+      else {
+        cell.appendChild(window.ppCropIcon(t.c));
+        if (st === "growing") cell.appendChild(el("span", "days", String(t.n - day)));
+      }
+      if (t.m) cell.appendChild(el("span", "badge " + t.m));
+      const when = st === "ready" ? "ready to pick" : st === "withered" ? "withered" : "ready " + (t.n - day === 1 ? "tomorrow" : "in " + (t.n - day) + " days");
       cell.title = t.c + " · " + when + (t.m ? " · " + MARK[t.m] : "");
       return;
     }
     const pv = preview && preview.cells[fl.id + ":" + i];
     if (pv) {
       cell.classList.add("preview");
-      cell.style.background = INFO[pv.c][5];
-      cell.textContent = INFO[pv.c][4];
+      cell.appendChild(window.ppCropIcon(pv.c));
       cell.title = "Suggested: " + pv.c;
     }
+  }
+  function outline(kind, x, y, dashed) {
+    const o = el("div", "bed-outline " + kind + (dashed ? " dashed" : ""));
+    o.style.gridColumn = (x + 1) + " / span 3";
+    o.style.gridRow = (y + 1) + " / span 3";
+    return o;
   }
 
   function renderFields(f) {
@@ -360,17 +422,21 @@
       head.appendChild(del);
       card.appendChild(head);
 
+      const scroller = el("div", "fgrid-scroll");
       const grid = el("div", "fgrid");
-      grid.style.gridTemplateColumns = "repeat(" + fl.w + ", 1fr)";
-      grid.style.maxWidth = (fl.w * 34) + "px";
+      grid.style.gridTemplateColumns = "repeat(" + fl.w + ", " + CELL + "px)";
+      grid.style.gridTemplateRows = "repeat(" + fl.h + ", " + CELL + "px)";
       for (let i = 0; i < fl.w * fl.h; i++) {
         const cell = el("div");
         cell.dataset.i = i;
         paintCell(cell, fl, i, day);
         grid.appendChild(cell);
       }
+      detectBeds(fl).beds.forEach(function (b) { grid.appendChild(outline(b.kind, b.x, b.y, false)); });
+      if (preview) preview.beds.forEach(function (b) { if (b.f === fl.id) grid.appendChild(outline(b.kind, b.i % fl.w, Math.floor(b.i / fl.w), true)); });
       wirePainting(grid, fl.id);
-      card.appendChild(grid);
+      scroller.appendChild(grid);
+      card.appendChild(scroller);
 
       const foot = el("div", "field-foot");
       const free = freeCells(fl).length;
@@ -385,12 +451,22 @@
           (r.cleared ? "; cleared " + r.cleared + " withered" : "") + ".";
         render();
       });
-      foot.appendChild(hv);
+      const clr = el("button", "btn small light", "Clear");
+      clr.type = "button"; clr.disabled = !Object.keys(fl.tiles).length;
+      clr.addEventListener("click", function () {
+        if (!window.confirm("Clear every crop from " + fl.name + "? Nothing is logged.")) return;
+        const g = farm(); const x = g.fields.find(function (z) { return z.id === fl.id; }); x.tiles = {}; saveFarm(g); render();
+      });
+      const btns = el("div", "foot-btns");
+      btns.appendChild(clr); btns.appendChild(hv);
+      foot.appendChild(btns);
       card.appendChild(foot);
       box.appendChild(card);
     });
     const c = counts(f);
-    $("field-free").textContent = flash ? flash : f.fields.length ? c.free + " of " + c.plots + " plots free today." : "Add your first field, then mark where its plots are.";
+    const should = plotsAt(A.settings.luca || 0);
+    const check = should && c.plots !== should ? " Your planet (Lv. " + A.settings.luca + ") has " + should + " plots — your fields show " + c.plots + "." : "";
+    $("field-free").textContent = (flash ? flash : f.fields.length ? c.free + " of " + c.plots + " plots free today." : "Add your first field, then use Shape to mark where its plots are.") + check;
   }
 
   // Tap / drag painting. Changes show at once; they're saved when the finger lifts.
@@ -406,24 +482,24 @@
         if (eraseMark && isPlot) { field.plots = field.plots.filter(function (x) { return x !== i; }); delete field.tiles[i]; }
         if (!eraseMark && !isPlot) field.plots.push(i);
       } else if (!isPlot) return;
-      else if (tool === "plant") plant(field, i, $("brush-crop").value, day - Number($("brush-day").value), $("brush-bed").value, null);
+      else if (tool === "plant") plant(field, i, brushCrop, day - brushDay);
       else if (tool === "erase") delete field.tiles[i];
       else if (field.tiles[i]) {
         const t = field.tiles[i];
-        if (eraseMark == null) eraseMark = t.m === tool;
-        t.m = eraseMark ? null : tool;
+        if (eraseMark == null) eraseMark = t.m === markKind;
+        t.m = eraseMark ? null : markKind;
       }
       paintCell(cell, field, i, day);
     }
     grid.addEventListener("pointerdown", function (e) {
       draft = farm(); field = draft.fields.find(function (z) { return z.id === fid; });
       painting = true; eraseMark = null;
-      grid.setPointerCapture(e.pointerId);
+      try { grid.setPointerCapture(e.pointerId); } catch (err) { /* not a real pointer */ }
       apply(e.target.closest(".cell"));
       e.preventDefault();
     });
     grid.addEventListener("pointermove", function (e) {
-      if (!painting || tool === "strange" || tool === "plump" || tool === "dream") return;
+      if (!painting || tool === "mark") return;
       apply(document.elementFromPoint(e.clientX, e.clientY));
     });
     function end() { if (!painting) return; painting = false; saveFarm(draft); render(); }
@@ -440,8 +516,11 @@
     preview = null;
     if (!f.fields.length) { empty.textContent = "Add a field above to get suggestions."; empty.hidden = false; $("grow-notes").textContent = ""; $("grow-lead").textContent = ""; return; }
     const p = plan(f);
-    preview = { cells: {} };
-    p.list.forEach(function (s) { s.cells.forEach(function (x) { preview.cells[x.f + ":" + x.i] = x; }); });
+    preview = { cells: {}, beds: [] };
+    p.list.forEach(function (s) {
+      s.cells.forEach(function (x) { preview.cells[x.f + ":" + x.i] = x; });
+      if (s.bed !== "plain") preview.beds.push({ kind: s.bed, f: s.cells[0].f, i: s.cells[0].i });
+    });
     $("grow-lead").textContent = p.list.length ? "Shown faded on your fields. Tap “Plant this” once it's in the ground." : "";
     if (!p.list.length) {
       empty.textContent = counts(f).free ? "No seeds to plant today: add seeds from your bag, or raise your Farming Lv. in My planet." : "Every plot is busy today.";
@@ -502,7 +581,7 @@
       s.cells.forEach(function (x) {
         const fl = f.fields.find(function (z) { return z.id === x.f; });
         if (fl && !fl.tiles[x.i]) {
-          plant(fl, x.i, x.c, day, s.bed, x.p);
+          plant(fl, x.i, x.c, day);
           if (INFO[x.c][2] === "bag" && f.bag[x.c]) { f.bag = Object.assign({}, f.bag); f.bag[x.c]--; }   // seeds leave the bag
         }
       });
@@ -563,10 +642,14 @@
 
   function start() {
     A = window.PPApp; S = window.PPSale;
-    const crop = $("brush-crop");
-    NAMES.forEach(function (n) { crop.appendChild(new Option(n, n)); });
     document.querySelectorAll("#grow-tools button").forEach(function (b) {
       b.addEventListener("click", function () { tool = b.dataset.tool; renderTools(); });
+    });
+    document.querySelectorAll("#brush-days button").forEach(function (b) {
+      b.addEventListener("click", function () { brushDay = Number(b.dataset.day); renderTools(); });
+    });
+    document.querySelectorAll("#mark-opts button").forEach(function (b) {
+      b.addEventListener("click", function () { markKind = b.dataset.mark; renderTools(); });
     });
     $("field-new").addEventListener("click", function () { const g = farm(); g.fields = g.fields.concat([newField(g)]); saveFarm(g); render(); });
     $("farm-pertype").addEventListener("change", function () { const g = farm(); const v = parseInt(this.value, 10); g.perType = v > 0 ? v : null; saveFarm(g); render(); });
