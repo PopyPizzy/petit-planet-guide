@@ -82,7 +82,7 @@ window.PP_MASKS = { fish: "icons/cat-fish.png", bugs: "icons/cat-bugs.png", shor
   "Near Crops": "icons/loc-near-crops.png", "Near Flowers": "icons/loc-near-flowers.png", "Grassland": "icons/loc-grassland.png",
   "Mountain Lake": "icons/loc-mountain-lake.png", "Waterfall Downstream": "icons/loc-waterfall-downstream.png",
   "Tree Trunk": "icons/loc-tree-trunk.png", "Shore": "icons/loc-shore.png", "Aerial": "icons/loc-aerial.png",
-  "Near Shrubs": "icons/loc-near-shrubs.png", "Ore": "icons/loc-ore.png", "Near Cliffs": "icons/loc-near-cliffs.png" };
+  "Near Shrubs": "icons/loc-near-shrubs.png", "Near Cliffs": "icons/loc-near-cliffs.png" };
 
 window.ppIcon = function (name, cls) {
   const body = window.PP_ICONS[name] || window.PP_ICONS.sparkle;
