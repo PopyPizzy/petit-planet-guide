@@ -963,4 +963,16 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .sale-amt { flex: none; display: inline-flex; align-items: center; gap: 4px; font-weight: 900; font-size: 1.05rem; }
 .sale-amt .ico { width: 16px; height: 16px; color: var(--gold-deep); }
 .sale-notes { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0 36px; }
-.sale-none { text-align: center; color: var(--muted); font-size: 0.88rem; padding: 10px; }
+.sale-none { text-align: center; color: var(--muted); font-size: 0.88rem; padding: 10px; }#log-add { margin-top: 12px; }
+#log-copy { margin-top: 8px; }
+.log-slot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 0.85rem; font-weight: 700; }
+.log-slot > span { flex: 1; min-width: 0; }
+.log-slot input[type="number"] { width: 70px; flex: none; text-align: center; padding: 5px 6px; }
+.log-slot .log-purple { display: inline-flex; align-items: center; gap: 4px; font-size: 0.78rem; color: var(--muted); flex: none; }
+.log-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.log-list li { background: var(--panel-2); border-radius: 12px; padding: 8px 10px; font-size: 0.82rem; display: flex; gap: 8px; align-items: flex-start; }
+.log-list li > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.log-list b { font-weight: 900; }
+.log-list .ok { color: var(--green-deep); font-weight: 800; }
+.log-list .off { color: var(--warn-text); font-weight: 800; }
+.log-del { flex: none; border: 0; background: transparent; color: var(--muted); font-size: 1.1rem; cursor: pointer; padding: 0 4px; }

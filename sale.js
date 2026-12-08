@@ -136,6 +136,8 @@
   // Proficiency bonus at a hat level: 1 hat is known (+10%); the others you teach the app.
   function bonusOf(hats) {
     if (hats <= 1) return { b: 0.10, known: true };
+    const r = logRange(hats);                       // sales you logged win over a single typed price
+    if (r && r.lo <= r.hi) return { b: Math.round((r.lo + r.hi) / 2 * 1000) / 1000, known: true };
     const t = (A.settings.bonus || {})[hats];
     return t != null ? { b: t, known: true } : { b: 0.10, known: false };
   }
@@ -347,6 +349,137 @@
     s.classList.toggle("warn", old);
   }
 
+  // ---------- Log a sale ----------
+  // Each entry: { d: dish, h: hats, v: [value of each ingredient], p: [purple or better?], s: sold for, t: when }.
+  // Kept in settings so it backs up to Drive with everything else.
+  function saleLog() { return A.settings.saleLog || []; }
+  function keepLog(log) { A.settings.saleLog = log.slice(-100); A.saveSettings(); }
+  function recipeOf(name) { return A.data.recipes.find(function (r) { return r.name === name; }); }
+  // A purple crop in a slot that doesn't ask for one seems to add no bonus: keep those out of the bonus maths.
+  function purpleInPlain(e) {
+    const r = recipeOf(e.d);
+    if (!r) return false;
+    return r.ingredients.some(function (s, i) { return e.p[i] && !A.parseSlot(s).quality; });
+  }
+  function sumOf(e) { return e.v.reduce(function (a, b) { return a + b; }, 0); }
+  // The bonus range every logged sale at this hat level agrees with (prices are rounded, so each sale gives a range).
+  function logRange(hats) {
+    let lo = -1, hi = 9, n = 0;
+    saleLog().forEach(function (e) {
+      const sum = sumOf(e);
+      if (e.h !== hats || !sum || purpleInPlain(e)) return;
+      lo = Math.max(lo, (e.s - 0.5) / sum - 1);
+      hi = Math.min(hi, (e.s + 0.5) / sum - 1);
+      n++;
+    });
+    return n ? { lo: lo, hi: hi, n: n } : null;
+  }
+  function pct(x) { return (Math.round(x * 1000) / 10) + "%"; }
+  function renderLogForm() {
+    const sel = $("log-dish");
+    const keepName = sel.value;
+    sel.replaceChildren();
+    A.learnedRecipes().filter(function (r) { return !r.feast && r.ingredients.length; })
+      .sort(function (a, b) { return a.name.localeCompare(b.name); })
+      .forEach(function (r) { sel.appendChild(new Option(r.name, r.name)); });
+    if (keepName) sel.value = keepName;
+    if (!sel.value && sel.options.length) sel.selectedIndex = 0;
+    renderLogSlots(true);
+  }
+  function renderLogSlots(resetHats) {
+    const r = recipeOf($("log-dish").value);
+    const box = $("log-slots");
+    box.replaceChildren();
+    if (!r) return;
+    if (resetHats) $("log-hats").value = String(A.qualityOf(r) || 1);
+    r.ingredients.forEach(function (s) {
+      const slot = A.parseSlot(s);
+      const row = el("div", "log-slot");
+      row.appendChild(el("span", null, s));
+      const pl = el("label", "log-purple");
+      const cb = document.createElement("input");
+      cb.type = "checkbox"; cb.checked = !!slot.quality;
+      pl.appendChild(cb); pl.appendChild(document.createTextNode("Purple+"));
+      row.appendChild(pl);
+      const inp = document.createElement("input");
+      inp.type = "number"; inp.min = "0"; inp.inputMode = "numeric"; inp.placeholder = "Dough";
+      const sv = slot.unknown ? { v: null } : slotValue(slot);
+      if (sv.v != null && !slot.quality) inp.value = sv.v;
+      inp.setAttribute("aria-label", "What " + s + " sells for");
+      row.appendChild(inp);
+      box.appendChild(row);
+    });
+  }
+  function addLog() {
+    const r = recipeOf($("log-dish").value);
+    if (!r) return;
+    const rows = Array.from($("log-slots").children);
+    const v = rows.map(function (row) { return parseInt(row.querySelector('input[type="number"]').value, 10); });
+    const sold = parseInt($("log-sold").value, 10);
+    const bad = v.findIndex(function (x) { return isNaN(x) || x < 0; });
+    if (bad !== -1) { const i = rows[bad].querySelector('input[type="number"]'); i.setCustomValidity("Type what it sells for"); i.reportValidity(); i.setCustomValidity(""); return; }
+    if (isNaN(sold) || sold <= 0) { $("log-sold").setCustomValidity("Type what the dish sold for"); $("log-sold").reportValidity(); $("log-sold").setCustomValidity(""); return; }
+    const log = saleLog().slice();
+    log.push({ d: r.name, h: parseInt($("log-hats").value, 10), v: v, p: rows.map(function (row) { return row.querySelector('input[type="checkbox"]').checked; }), s: sold, t: Date.now() });
+    keepLog(log);
+    $("log-sold").value = "";
+    renderLog(); render();
+  }
+  // What the formula predicts for a logged sale, with the bonus known from 1 hat or from the other sales.
+  function check(e) {
+    const sum = sumOf(e);
+    const b = bonusOf(e.h);
+    const pred = Math.round(sum * (1 + b.b));
+    return { sum: sum, pred: pred, known: b.known, implied: sum ? e.s / sum - 1 : null };
+  }
+  function entryText(e) {
+    const c = check(e);
+    return e.d + " (" + e.h + (e.h > 1 ? " hats" : " hat") + "): " +
+      e.v.map(function (x, i) { return x + (e.p[i] ? "P" : ""); }).join(" + ") + " = " + c.sum +
+      " → sold " + e.s + " (formula " + c.pred + (c.implied != null ? ", bonus " + pct(c.implied) : "") + ")";
+  }
+  function renderLog() {
+    const list = $("log-list");
+    list.replaceChildren();
+    const log = saleLog();
+    log.slice().reverse().forEach(function (e) {
+      const idx = log.indexOf(e);
+      const c = check(e);
+      const li = el("li");
+      const d = el("div");
+      const head = el("span"); head.appendChild(el("b", null, e.d)); head.appendChild(document.createTextNode(" · " + e.h + (e.h > 1 ? " hats" : " hat")));
+      d.appendChild(head);
+      d.appendChild(el("span", null, e.v.map(function (x, i) { return x + (e.p[i] ? " (purple)" : ""); }).join(" + ") + " = " + c.sum + " → sold for " + e.s));
+      const fits = c.pred === e.s;
+      d.appendChild(el("span", fits ? "ok" : "off",
+        fits ? "Fits the formula ✓" :
+        "Formula says " + c.pred + (c.implied != null ? " — this sale means a bonus of " + pct(c.implied) : "") +
+        (purpleInPlain(e) ? " · purple ingredient in a plain slot" : "")));
+      li.appendChild(d);
+      const del = el("button", "log-del", "×");
+      del.type = "button"; del.setAttribute("aria-label", "Delete this sale");
+      del.addEventListener("click", function () { const l = saleLog().slice(); l.splice(idx, 1); keepLog(l); renderLog(); render(); });
+      li.appendChild(del);
+      list.appendChild(li);
+    });
+    $("log-copy").hidden = !log.length;
+    const parts = [];
+    [2, 3, 4].forEach(function (h) {
+      const r = logRange(h);
+      if (!r) return;
+      parts.push(r.lo <= r.hi
+        ? HAT_NAME[h] + ": bonus between +" + pct(Math.max(r.lo, 0)) + " and +" + pct(r.hi) + " (" + r.n + (r.n > 1 ? " sales" : " sale") + ") — used in Best sale"
+        : HAT_NAME[h] + ": your " + r.n + " sales don't agree on one bonus — check them");
+    });
+    $("log-summary").textContent = log.length ? (parts.length ? parts.join(". ") + "." : "Log a sale at 2 hats or more to work out that level's bonus.") : "No sales logged yet.";
+  }
+  function copyLog() {
+    const text = "Petit Planet Guide — sale log (P = purple or better)\n" + saleLog().map(entryText).join("\n");
+    const done = function () { $("log-copy").textContent = "Copied ✓"; setTimeout(function () { $("log-copy").textContent = "Copy the log"; }, 2000); };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { window.prompt("Copy the log:", text); });
+    else window.prompt("Copy the log:", text);
+  }
+
   // ---------- switching between the two cook tools ----------
   function setMode(mode) {
     document.querySelectorAll("#cook-switch button").forEach(function (b) {
@@ -359,7 +492,7 @@
     const title = mode === "sale" ? "Best sale" : "What can I cook?";
     $("view-cook").dataset.title = title;
     if (!$("view-cook").hidden) $("view-title").textContent = title;
-    if (mode === "sale") { buildItems(); render(); }
+    if (mode === "sale") { buildItems(); renderLogForm(); renderLog(); render(); }
   }
 
   function start() {
@@ -382,7 +515,10 @@
     document.querySelectorAll("#cook-switch button").forEach(function (b) {
       b.addEventListener("click", function () { setMode(b.dataset.cmode); });
     });
-    A.onChange(function () { if (!$("sale-view").hidden) { buildItems(); render(); } });
+    $("log-dish").addEventListener("change", function () { renderLogSlots(true); });
+    $("log-add").addEventListener("click", addLog);
+    $("log-copy").addEventListener("click", copyLog);
+    A.onChange(function () { if (!$("sale-view").hidden) { buildItems(); renderLogForm(); renderLog(); render(); } });
     setInterval(stamp, 60000);
   }
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);

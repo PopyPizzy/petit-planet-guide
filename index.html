@@ -165,6 +165,20 @@
           <div class="market-grid" id="market-grid"></div>
           <button type="button" class="btn small light" id="market-clear">Clear prices</button>
         </details>
+        <details class="panel market" id="sale-log">
+          <summary><span data-ico="recipes"></span>Log a sale</summary>
+          <p class="hint">Sold a dish? Note what each ingredient sells for and what the dish sold for. The app checks it against the formula, and works out the bonus at 2 hats and up.</p>
+          <label class="field">Dish<select id="log-dish"></select></label>
+          <label class="field">Hats<select id="log-hats">
+            <option value="1">1 hat · Beginner</option><option value="2">2 hats · Proficient</option>
+            <option value="3">3 hats · Mastered</option><option value="4">4 hats · Perfect</option></select></label>
+          <div id="log-slots"></div>
+          <label class="field">Sold for<input type="number" id="log-sold" min="1" inputmode="numeric" placeholder="Dough"></label>
+          <button type="button" class="btn small" id="log-add">Save this sale</button>
+          <p class="hint" id="log-summary"></p>
+          <ol class="log-list" id="log-list"></ol>
+          <button type="button" class="btn small light" id="log-copy" hidden>Copy the log</button>
+        </details>
         <h2 class="section-title"><span data-ico="sparkle"></span><span id="sale-title">Best ways to sell</span></h2>
         <ol class="sale-list" id="sale-list"></ol>
         <p class="empty" id="sale-empty">Pick something to sell to see your options.</p>
