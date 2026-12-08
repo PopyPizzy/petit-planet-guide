@@ -6,7 +6,7 @@
 
   // OAuth client ID from Google Cloud (Web application; authorised origin https://popypizzy.github.io).
   // Leave empty to hide the feature.
-  const GOOGLE_CLIENT_ID = "";
+  const GOOGLE_CLIENT_ID = "178701031855-m6uf4a94idio7bddg0jhm5f3kpulvnu6.apps.googleusercontent.com";
 
   const SCOPE = "https://www.googleapis.com/auth/drive.appdata";
   const FILE = "pp-save.json";
@@ -49,7 +49,11 @@
             tokenUntil = Date.now() + (Number(r.expires_in) || 3600) * 1000;
             ok(token);
           },
-          error_callback: function () { fail(new Error("Google sign-in was closed.")); }
+          error_callback: function (err) {
+            fail(new Error(err && err.type === "popup_failed_to_open"
+              ? "The Google sign-in window was blocked. Tap the button again (or allow pop-ups for this site)."
+              : "Google sign-in was closed."));
+          }
         });
         tokenClient.requestAccessToken({ prompt: firstTime ? "consent" : "" });
       });
