@@ -1,6 +1,7 @@
-﻿// Offline support: cache the app files, serve from cache, refresh in the background.
-// Bump VERSION whenever app files or data change so phones pick up the update.
-const VERSION = "pp-guide-v5";
+﻿// Offline support. Network first, so a new version shows up as soon as the phone is online;
+// the cache is only used when there's no connection.
+// Bump VERSION whenever app files or data change.
+const VERSION = "pp-guide-v6";
 const FILES = [
   "./",
   "index.html",
@@ -19,7 +20,12 @@ const FILES = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: "reload" skips the browser's HTTP cache, so the new cache never holds old files.
+  event.waitUntil(
+    caches.open(VERSION)
+      .then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener("activate", (event) => {
@@ -31,15 +37,13 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
+  const req = event.request;
+  if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
   event.respondWith(
     caches.open(VERSION).then((cache) =>
-      cache.match(event.request, { ignoreSearch: true }).then((hit) => {
-        const network = fetch(event.request)
-          .then((res) => { if (res.ok) cache.put(event.request, res.clone()); return res; })
-          .catch(() => hit);
-        return hit || network;
-      })
+      fetch(req, { cache: "no-cache" })
+        .then((res) => { if (res.ok) cache.put(req, res.clone()); return res; })
+        .catch(() => cache.match(req, { ignoreSearch: true }).then((hit) => hit || Response.error()))
     )
   );
 });
