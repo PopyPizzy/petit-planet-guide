@@ -158,6 +158,8 @@
   const NOT_RELEASED = [];
   function isAvailable(item) {
     if (NOT_RELEASED.indexOf(item.where) !== -1) return false;
+    // Anything already caught or learned is reachable by definition, whatever the settings say.
+    if (caught[item.cat] && caught[item.cat].has(item.name)) return true;
     if (item.cat === "recipes") {
       if (item.type === "Secret") return settings.secrets.indexOf(item.name) !== -1;
       // A Miracle Feast can only turn up once you can cook a dish of its kind.
