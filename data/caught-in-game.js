@@ -23,5 +23,15 @@ window.PP_DATA.caughtInGame = {
     "Tuxedo Sea Urchin", "Pearl Oyster", "Moon Crab", "Banded Coral Shrimp", "Thorny Oyster", "Scalloped Spiny Lobster",
     "Bubble-Tip Anemone", "Sally Lightfoot Crab", "Purple Reef Lobster", "Strawberry Crab", "Blue Crab", "Langoustine",
     "Sea Pineapple", "Three-Spot Swimming Crab", "Brown Crab", "Red Spiny Lobster", "Milky Fiddler Crab",
-    "Spear Lobster"]
+    "Spear Lobster"],
+  // Dishes cooked at least once (coloured in the in-game Dishes list) = recipes learned.
+  recipes: ["Veggie Stir-Fry", "Crab & Clam Stir-Fry", "Tomato Braised Fish", "Fruity Seafood Laksa", "Steamed Seafood",
+    "Fruit-Infused Fish Stew", "Fruit-Crusted Baked Fish", "Grilled Fish & Veggies", "Sizzling Mixed Fruit Skewers",
+    "Mushroom, Fruit & Veggie Skewers", "Catch of the Day Soup", "Tomato Lobster Bisque", "Full Sail Shrimp & Fish Soup",
+    "Mushroom & Fish Broth", "Simmered Fish and Bamboo Soup", "Mushroom Soup", "Sea Urchin Lobster Bisque",
+    "Steamed Eggs with Meat Patty", "Wheat Cake", "Baked Rice Pudding", "Blissful Floral & Fruit Tea", "Aromatic Fruit Tea",
+    "Dazzling Juice", "Tranquil Fruity Rice Brew", "Fruit & Veggie Juice", "Hexian Rice & Wheat Milk", "Veggie Rice Yogurt",
+    "Floral Fruit Claypot Milk", "Shrimp & Fish Tempura", "Grain Porridge", "Country-Style Congee", "Shellfish Congee",
+    "Seafood Congee", "Rainbow Fruit Rice Bowl", "Forager's Salad", "Fried Fish & Tomato Pizza", "Fish Baked Clay Pot Rice",
+    "Seafood Clay Pot Rice", "Miracle Feast Claypot Soup"]
 };
