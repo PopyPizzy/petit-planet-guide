@@ -596,6 +596,40 @@ select:focus, input:focus { outline: none; border-color: var(--gold); }
 .btn.light { background: var(--panel-2); color: var(--text); }
 .btn.small { padding: 7px 14px; font-size: 0.88rem; }
 
+/* ---------- Cook: ingredient picker ---------- */
+.basket { background: var(--panel-2); border-radius: 16px; padding: 8px 10px 10px; margin: 10px 0 4px; }
+.basket-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.basket-title { font-weight: 900; font-size: 0.9rem; }
+.basket-items { display: flex; flex-wrap: wrap; gap: 6px; }
+.basket-chip {
+  font: inherit; font-size: 0.85rem; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 4px;
+  border: 0; border-radius: 999px; padding: 5px 8px 5px 12px;
+  background: var(--pill); color: var(--pill-text);
+}
+.basket-chip .ico { width: 12px; height: 12px; opacity: .8; }
+.ing-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 6px; margin: 12px 0 10px; }
+.ing-tab {
+  font: inherit; font-size: 0.75rem; font-weight: 900; line-height: 1.15; cursor: pointer;
+  position: relative; display: grid; justify-items: center; gap: 4px;
+  border: 0; border-radius: 16px; padding: 8px 4px;
+  background: var(--panel-2); color: var(--text);
+}
+.ing-bub {
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--bubble); color: var(--bubble-ink); --icon-eye: var(--bubble-eye); box-shadow: var(--bubble-edge);
+}
+.ing-bub .ico { width: 22px; height: 22px; }
+.ing-tab.active { background: var(--pill); color: var(--pill-text); }
+.ing-tab.active .ing-bub { box-shadow: 0 0 0 2px var(--gold); }
+.ing-tab .badge {
+  position: absolute; top: 4px; right: 6px; min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 999px; background: var(--gold); color: #3f3833; font-size: 0.7rem; display: grid; place-items: center;
+}
+#cook-ingredients fieldset.chips legend { font-size: 0.78rem; }
+.btn.jump { width: 100%; justify-content: center; margin-top: 4px; background: var(--gold); color: #3f3833; font-weight: 900; }
+.btn.jump:disabled { background: var(--panel-2); color: var(--muted); }
+
 /* ---------- My planet: player profile ---------- */
 .profile {
   display: grid;

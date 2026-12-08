@@ -122,9 +122,15 @@
     <section id="view-cook" class="view" data-title="What can I cook?" hidden>
       <div class="panel">
         <h2><span data-ico="sparkle"></span>My ingredients</h2>
-        <p class="hint">Uses the recipes you've learned (cooked once). Pick the most precise kind you know — “Freshwater Fish” also counts as “Fish”.</p>
+        <p class="hint">Tick what you have. Only ingredients your learned recipes use are listed.</p>
+        <div class="basket" id="cook-basket">
+          <div class="basket-head"><span class="basket-title">In my basket</span>
+            <button type="button" class="btn small light" id="cook-clear">Clear all</button></div>
+          <div class="basket-items" id="cook-basket-items"></div>
+        </div>
+        <div class="ing-tabs" id="ing-tabs" role="tablist" aria-label="Ingredient group"></div>
         <div id="cook-ingredients"></div>
-        <div class="buttons"><button type="button" class="btn light" id="cook-clear">Clear all</button></div>
+        <button type="button" class="btn jump" id="cook-jump"></button>
       </div>
       <h2 class="section-title"><span data-ico="sparkle"></span>You can cook</h2>
       <ul class="rows" id="cook-can"></ul>

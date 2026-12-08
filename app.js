@@ -750,37 +750,87 @@
     return slots.filter(function (s) { return !s.options.some(have); });
   }
 
-  function renderCookIngredients() {
+  // One ingredient group at a time (tabs), general kinds apart from specific ones,
+  // and a basket of what's ticked so far that you can empty one tap at a time.
+  const STORE_COOK_TAB = "pp.cooktab.v1";
+  let ingTab = load(STORE_COOK_TAB, null);
+  const GENERAL = new Set();
+  Object.keys(PARENTS).forEach(function (k) { PARENTS[k].forEach(function (p) { GENERAL.add(p); }); });
+  function setPantry(k, on) {
+    if (on) pantry.add(k); else pantry.delete(k);
+    save(STORE_COOK, Array.from(pantry));
+    renderCookIngredients();
+    renderCook();
+  }
+  function cookGroups() {
     const used = new Set();
     learnedRecipes().forEach(function (r) {
       r.ingredients.map(parseSlot).forEach(function (s) { if (!s.unknown) s.options.forEach(function (o) { used.add(o); }); });
     });
+    return INGREDIENT_GROUPS.map(function (g) {
+      return { icon: g[0], label: g[1], kinds: g[2].filter(function (k) {
+        return used.has(k) || (PARENTS[k] || []).some(function (p) { return used.has(p); });
+      }) };
+    }).filter(function (g) { return g.kinds.length; });
+  }
+  function chip(k) {
+    const lab = el("label");
+    const inp = document.createElement("input");
+    inp.type = "checkbox";
+    inp.value = k;
+    inp.checked = pantry.has(k);
+    inp.addEventListener("change", function () { setPantry(k, inp.checked); });
+    lab.appendChild(inp);
+    lab.appendChild(document.createTextNode(k));
+    return lab;
+  }
+  function renderCookIngredients() {
+    const groups = cookGroups();
+    // basket
+    const items = Array.from(pantry).sort();
+    $("cook-basket").hidden = items.length === 0;
+    const bi = $("cook-basket-items");
+    bi.replaceChildren();
+    items.forEach(function (k) {
+      const b = el("button", "basket-chip");
+      b.type = "button";
+      b.setAttribute("aria-label", "Remove " + k);
+      b.appendChild(document.createTextNode(k));
+      b.appendChild(icon("close"));
+      b.addEventListener("click", function () { setPantry(k, false); });
+      bi.appendChild(b);
+    });
+    // tabs
+    if (!groups.some(function (g) { return g.label === ingTab; })) ingTab = groups.length ? groups[0].label : null;
+    const tabs = $("ing-tabs");
+    tabs.replaceChildren();
+    groups.forEach(function (g) {
+      const b = el("button", "ing-tab");
+      b.type = "button";
+      b.setAttribute("role", "tab");
+      const on = g.label === ingTab;
+      b.setAttribute("aria-selected", on ? "true" : "false");
+      b.classList.toggle("active", on);
+      const bub = el("span", "ing-bub");
+      bub.appendChild(icon(g.icon));
+      b.appendChild(bub);
+      b.appendChild(el("span", "ing-tab-name", g.label));
+      const n = g.kinds.filter(function (k) { return pantry.has(k); }).length;
+      if (n) b.appendChild(el("span", "badge", String(n)));
+      b.addEventListener("click", function () { ingTab = g.label; save(STORE_COOK_TAB, ingTab); renderCookIngredients(); });
+      tabs.appendChild(b);
+    });
+    // chips of the open group: "any kind" first, then specific ingredients
     const host = $("cook-ingredients");
     host.replaceChildren();
-    INGREDIENT_GROUPS.forEach(function (g) {
-      const kinds = g[2].filter(function (k) {
-        return used.has(k) || (PARENTS[k] || []).some(function (p) { return used.has(p); });
-      });
-      if (!kinds.length) return;
+    const g = groups.filter(function (x) { return x.label === ingTab; })[0];
+    if (!g) return;
+    [["Any kind", g.kinds.filter(function (k) { return GENERAL.has(k); })],
+     ["Specific", g.kinds.filter(function (k) { return !GENERAL.has(k); })]].forEach(function (part) {
+      if (!part[1].length) return;
       const fs = el("fieldset", "chips");
-      const lg = el("legend");
-      lg.appendChild(document.createTextNode(g[1]));
-      fs.appendChild(lg);
-      kinds.forEach(function (k) {
-        const lab = el("label");
-        const inp = document.createElement("input");
-        inp.type = "checkbox";
-        inp.value = k;
-        inp.checked = pantry.has(k);
-        inp.addEventListener("change", function () {
-          if (inp.checked) pantry.add(k); else pantry.delete(k);
-          save(STORE_COOK, Array.from(pantry));
-          renderCook();
-        });
-        lab.appendChild(inp);
-        lab.appendChild(document.createTextNode(k));
-        fs.appendChild(lab);
-      });
+      fs.appendChild(el("legend", null, part[0] === "Any kind" ? "Any kind — covers everything in it" : "Specific"));
+      part[1].forEach(function (k) { fs.appendChild(chip(k)); });
       host.appendChild(fs);
     });
   }
@@ -803,6 +853,12 @@
       : pantry.size ? "Nothing yet with these ingredients." : "Tick some ingredients to see what you can cook.";
     fillList($("cook-almost"), null, almost.map(function (a) { return renderRow(a.r, { open: true, missing: a.note }); }));
     $("cook-almost-title").hidden = almost.length === 0;
+    const jump = $("cook-jump");
+    jump.hidden = !pantry.size;
+    jump.textContent = can.length
+      ? "See the " + can.length + (can.length === 1 ? " dish" : " dishes") + " I can cook ↓"
+      : almost.length ? "See " + almost.length + " almost there ↓" : "Nothing to cook yet — add more";
+    jump.disabled = !can.length && !almost.length;
   }
 
   // ---------- Navigation ----------
@@ -1023,6 +1079,10 @@
     document.querySelectorAll("#view-now input").forEach(function (i) { i.addEventListener("change", renderNow); });
     $("cook-clear").addEventListener("click", function () {
       pantry.clear(); save(STORE_COOK, []); renderCookIngredients(); renderCook();
+    });
+    $("cook-jump").addEventListener("click", function () {
+      const target = $("cook-can").children.length ? $("cook-can").previousElementSibling : $("cook-almost-title");
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
     });
     document.querySelectorAll(".tabbar button").forEach(function (b) {
       b.addEventListener("click", function () { showView(b.dataset.view); });
