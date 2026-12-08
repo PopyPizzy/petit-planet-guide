@@ -434,7 +434,7 @@
     return k;
   }
   function groupIcon(k) {
-    if (currentCat === "recipes") return k === "Secret" ? "lock" : k === "null" ? "sparkle" : "recipes";
+    if (currentCat === "recipes") return k === "null" ? "sparkle" : "type-" + k.toLowerCase();
     if (bySet()) return currentCat;
     if (currentCat === "shore") return SHORE_ICON[k];
     return k; // spot names are icon names too

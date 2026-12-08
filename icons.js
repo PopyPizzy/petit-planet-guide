@@ -72,7 +72,9 @@ window.PP_ICONS = {
 // Returns an <svg> element for an icon name.
 // Official category symbols from the game's Omnidex top bar (© COGNOSPHERE), used as colour masks so
 // they follow the app's colours like the drawn icons.
-window.PP_MASKS = { fish: "icons/cat-fish.png", bugs: "icons/cat-bugs.png", shore: "icons/cat-shore.png", recipes: "icons/cat-recipes.png" };
+window.PP_MASKS = { fish: "icons/cat-fish.png", bugs: "icons/cat-bugs.png", shore: "icons/cat-shore.png", recipes: "icons/cat-recipes.png",
+  "type-simple": "icons/type-simple.png", "type-signature": "icons/type-signature.png",
+  "type-banquet": "icons/type-banquet.png", "type-secret": "icons/type-secret.png" };
 
 window.ppIcon = function (name, cls) {
   const body = window.PP_ICONS[name] || window.PP_ICONS.sparkle;
