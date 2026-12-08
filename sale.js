@@ -128,6 +128,9 @@
   function fits(it, q, slot) {
     if (!slot.options.some(function (o) { return it.kinds.indexOf(o) !== -1; })) return false;
     if (it.type === "crop" && slot.quality && q < NEED_Q[slot.quality]) return false;
+    // A purple (or better) crop only pays in a slot that asks for that quality: in a plain slot it adds
+    // no bonus (a purple fruit + a 20 mushroom made a Forager's Salad worth 70, not 77).
+    if (it.type === "crop" && q >= 3 && !slot.quality) return false;
     return true;
   }
   // Proficiency bonus at a hat level: 1 hat is known (+10%); the others you teach the app.
@@ -300,7 +303,9 @@
     opts.forEach(function (o) { list.appendChild(card(o, o.total == null ? -1 : rank, null, rawBest)); if (o.total != null) rank++; });
     if (it.cat === "bugs") list.appendChild(el("li", "sale-none", "Bugs aren't cooked: selling is the only way."));
     else if (!opts.some(function (o) { return o.kind === "cook"; }))
-      list.appendChild(el("li", "sale-none", "None of the recipes you've learned uses it" + (it.type === "crop" ? " at this quality." : ".")));
+      list.appendChild(el("li", "sale-none", it.type === "crop" && state.q >= 3
+        ? "A purple crop only adds to a dish whose recipe asks for one, and none of the recipes you've learned does."
+        : "None of the recipes you've learned uses it" + (it.type === "crop" ? " at this quality." : ".")));
   }
 
   // ---------- Greenmarket ----------
