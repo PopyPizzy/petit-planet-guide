@@ -16,20 +16,22 @@
     };
   }
   const D = window.PP_DATA;
-  // Shore-dwellers are split in three: crustaceans, shellfish (seashell animals), and the other sea critters.
+  // Shore-dwellers all live on the shore, so they're grouped by kind instead of by spot.
+  const SHORE_GROUPS = ["Crustaceans", "Shellfish", "Sea critters"];
   function shoreGroup(name) {
-    if (/Crab|Lobster|Shrimp|Prawn|Langoustine|Isopod/.test(name)) return "crust";
-    if (/Abalone|Cockle|Oyster|Scallop|Clam|Melo Melo/.test(name)) return "shell";
-    return "critters";
+    if (/Crab|Lobster|Shrimp|Prawn|Langoustine|Isopod/.test(name)) return "Crustaceans";
+    if (/Abalone|Cockle|Oyster|Scallop|Clam|Melo Melo/.test(name)) return "Shellfish";
+    return "Sea critters";
   }
-  const shore = (D.shore || []).map(function (r) { return creature(shoreGroup(r[0]))(r); });
   const dishKind = D.dishKind || {};
   const DATA = {
     fish: (D.fish || []).map(creature("fish")),
     bugs: (D.bugs || []).map(creature("bugs")),
-    crust: shore.filter(function (c) { return c.cat === "crust"; }),
-    shell: shore.filter(function (c) { return c.cat === "shell"; }),
-    critters: shore.filter(function (c) { return c.cat === "critters"; }),
+    shore: (D.shore || []).map(function (r) {
+      const c = creature("shore")(r);
+      c.kind = shoreGroup(c.name);
+      return c;
+    }),
     recipes: (D.recipes || []).map(function (r) {
       const feast = r[1] === "Miracle Feast";
       return { cat: "recipes", name: r[0], type: feast ? null : r[1], level: r[2], from: r[3],
@@ -38,13 +40,11 @@
         dish: feast ? "Miracle Feast" : (dishKind[r[0]] || "Other") };
     })
   };
-  const CATS = ["fish", "bugs", "crust", "shell", "critters", "recipes"];
-  const SHORE_CATS = ["crust", "shell", "critters"];
-  const CREATURE_CATS = ["fish", "bugs", "crust", "shell", "critters"];
-  const CAT_TITLE = { all: "Everything", fish: "Fish", bugs: "Bugs", crust: "Crustaceans", shell: "Shellfish",
-    critters: "Sea critters", recipes: "Recipes" };
-  const CAT_LABEL = { all: "everything", fish: "fish", bugs: "bugs", crust: "crustaceans", shell: "shellfish",
-    critters: "sea critters", recipes: "recipes" };
+  const CATS = ["fish", "bugs", "shore", "recipes"];
+  const CAT_TITLE = { fish: "Fish", bugs: "Bugs", shore: "Shore", recipes: "Recipes" };
+  const CAT_LABEL = { fish: "fish", bugs: "bugs", shore: "shore-dwellers", recipes: "recipes" };
+  const SHORE_ICON = { "Crustaceans": "crust", "Shellfish": "shell", "Sea critters": "critters" };
+  const ALL = "__all"; // the "All" tile inside a category
   const DISH_ORDER = ["Stir-Fry", "Stew", "Grilled Dish", "Soup", "Dessert", "Drink", "Fried Food", "Main Dish",
     "Miracle Feast", "Other"];
   const DISH_TITLE = { Other: "Other dishes" };
@@ -96,10 +96,12 @@
   function save(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
 
   const caught = {};
-  // Older saves and backups keep all shore-dwellers under "shore": sort them into the three new groups.
   function readCaught(raw) {
     CATS.forEach(function (k) { caught[k] = new Set(raw[k] || []); });
-    (raw.shore || []).forEach(function (name) { caught[shoreGroup(name)].add(name); });
+    // One version briefly saved shore-dwellers in three lists: fold them back in.
+    ["crust", "shell", "critters"].forEach(function (k) {
+      (raw[k] || []).forEach(function (name) { caught.shore.add(name); });
+    });
   }
   readCaught(load(STORE_CAUGHT, {}));
   const settings = Object.assign(
@@ -109,7 +111,6 @@
   function saveCaught() {
     const out = {};
     CATS.forEach(function (k) { out[k] = Array.from(caught[k]); });
-    out.shore = [].concat(out.crust, out.shell, out.critters); // kept so older versions still read it
     save(STORE_CAUGHT, out);
   }
   function saveSettings() { save(STORE_SETTINGS, settings); }
@@ -128,10 +129,7 @@
     if (item.where === "hexia" || item.where === "taffeh") return !!settings.friends;
     return !!settings.voyage; // islets
   }
-  function available(cat) {
-    if (cat === "all") return [].concat.apply([], CATS.map(available));
-    return DATA[cat].filter(isAvailable);
-  }
+  function available(cat) { return DATA[cat].filter(isAvailable); }
   function isDone(it) { return caught[it.cat].has(it.name); }
   function progressOf(cat) {
     const avail = available(cat);
@@ -210,7 +208,8 @@
     main.type = "button";
     main.setAttribute("aria-expanded", open ? "true" : "false");
     const ped = el("span", "ped");
-    ped.appendChild(icon(isRecipe ? dishIcon(item.dish) : (window.PP_ICONS[item.location] ? item.location : item.cat)));
+    ped.appendChild(icon(isRecipe ? dishIcon(item.dish) : item.kind ? SHORE_ICON[item.kind] :
+      (window.PP_ICONS[item.location] ? item.location : item.cat)));
     main.appendChild(ped);
     const text = el("span", "row-text");
     text.appendChild(el("span", "row-name", item.name));
@@ -322,32 +321,32 @@
 
   // What the tiles (and the "Spot / Dish / Category" filter) split the current category into.
   function groupKey(it) {
-    if (currentCat === "all") return it.cat;
     if (currentCat === "recipes") return it.dish;
+    if (currentCat === "shore") return it.kind;
     return it.location;
   }
   function groupKeys(items) {
-    if (currentCat === "all") return CATS.slice();
     if (currentCat === "recipes") return DISH_ORDER.slice();
+    if (currentCat === "shore") return SHORE_GROUPS.slice();
     return spotsOf(items);
   }
   function groupTitle(k) {
-    if (currentCat === "all") return CAT_TITLE[k];
     if (currentCat === "recipes") return DISH_TITLE[k] || k;
     return k;
   }
   function groupIcon(k) {
     if (currentCat === "recipes") return dishIcon(k);
-    return k; // category names and spot names are icon names too
+    if (currentCat === "shore") return SHORE_ICON[k];
+    return k; // spot names are icon names too
   }
+  function groupWord() { return currentCat === "recipes" ? "dishes" : currentCat === "shore" ? "kinds" : "spots"; }
 
   function setupCollectionControls() {
     const isRecipe = currentCat === "recipes";
-    const isAll = currentCat === "all";
     const grp = $("col-group");
     grp.replaceChildren();
-    $("lbl-group").textContent = isAll ? "Category" : isRecipe ? "Dish" : "Spot";
-    grp.appendChild(new Option(isAll ? "All categories" : isRecipe ? "All dishes" : "All spots", ""));
+    $("lbl-group").textContent = isRecipe ? "Dish" : currentCat === "shore" ? "Kind" : "Spot";
+    grp.appendChild(new Option("All " + groupWord(), ""));
     const avail = available(currentCat);
     groupKeys(avail).forEach(function (k) {
       if (avail.some(function (it) { return groupKey(it) === k; })) grp.appendChild(new Option(groupTitle(k), k));
@@ -360,8 +359,8 @@
     ["Simple", "Signature", "Banquet", "Secret"].forEach(function (t) { ty.appendChild(new Option(t, t)); });
     const st = $("col-status");
     st.replaceChildren(new Option("All", ""),
-      new Option(isRecipe ? "Not learned yet" : isAll ? "Not done yet" : "Not caught", "missing"),
-      new Option(isRecipe ? "Learned" : isAll ? "Done" : "Caught", "done"));
+      new Option(isRecipe ? "Not learned yet" : "Not caught", "missing"),
+      new Option(isRecipe ? "Learned" : "Caught", "done"));
     const so = $("col-sort");
     so.replaceChildren(new Option("A → Z", "name"), new Option("Price ↓", "price"));
     so.appendChild(isRecipe ? new Option("Level ↑", "level") : new Option("Rarity ↓", "rarity"));
@@ -401,7 +400,6 @@
     const sort = $("col-sort").value;
     const type = $("col-type").value;
     const isRecipe = currentCat === "recipes";
-    const isAll = currentCat === "all";
 
     const active = [grp, isRecipe ? "" : where, isRecipe ? type : "", status, sort !== "name" ? sort : ""]
       .filter(Boolean).length;
@@ -428,15 +426,15 @@
     const host = $("col-groups");
     host.replaceChildren();
     const browsing = !q && active === 0;
-    // With only one spot (e.g. shore-dwellers), skip the tiles and show the list.
+    // With only one spot, skip the tiles and show the list.
     const useTiles = browsing && filled.length > 1;
-    if (useTiles && !filled.some(function (g) { return g.key === currentSpot; })) currentSpot = null;
+    if (useTiles && currentSpot !== ALL && !filled.some(function (g) { return g.key === currentSpot; })) currentSpot = null;
     $("secret-box").hidden = !(isRecipe && browsing && currentSpot === null);
 
-    // Browsing with nothing picked: a tile per spot (or dish kind), like the home screen.
+    // Browsing with nothing picked: an "All" tile, then a tile per spot (or kind, or dish), like the home screen.
     if (useTiles && currentSpot === null) {
       const tiles = el("div", "tiles spot-tiles");
-      groups.forEach(function (g) {
+      [{ key: ALL, title: "All", ico: "all", items: items }].concat(groups).forEach(function (g) {
         if (!g.items.length) return;
         const n = g.items.filter(isDone).length;
         const p = { n: n, total: g.items.length, pct: Math.round((n / g.items.length) * 100) };
@@ -453,17 +451,12 @@
         bar.appendChild(fillBar);
         t.appendChild(bar);
         t.setAttribute("aria-label", g.title + ": " + n + " of " + g.items.length);
-        t.addEventListener("click", function () {
-          if (isAll) { currentCat = g.key; setupCollectionControls(); } // "All": a tile opens that category
-          else currentSpot = g.key;
-          renderCollection();
-          window.scrollTo(0, 0);
-        });
+        t.addEventListener("click", function () { currentSpot = g.key; renderCollection(); window.scrollTo(0, 0); });
         tiles.appendChild(t);
       });
       host.appendChild(tiles);
     } else if (useTiles) {
-      const back = withIcon("button", "back-btn", "chevron", isRecipe ? "All dishes" : "All spots");
+      const back = withIcon("button", "back-btn", "chevron", "Back to " + groupWord());
       back.type = "button";
       back.addEventListener("click", function () { currentSpot = null; renderCollection(); window.scrollTo(0, 0); });
       host.appendChild(back);
@@ -471,7 +464,7 @@
 
     groups.forEach(function (g) {
       if (!g.items.length) return;
-      if (useTiles && g.key !== currentSpot) return;
+      if (useTiles && currentSpot !== ALL && g.key !== currentSpot) return;
       const box = el("section", "group");
       const head = el("h2", "group-head");
       head.appendChild(icon("sparkle"));
@@ -529,7 +522,7 @@
     save(STORE_NOW, { cat: cat, season: season, time: time, weather: weather, home: homeOnly, missing: missingOnly });
     if (time === "auto") time = autoTime();
 
-    const cats = cat === "all" ? CREATURE_CATS : cat === "shore" ? SHORE_CATS : [cat];
+    const cats = cat === "all" ? ["fish", "bugs", "shore"] : [cat];
     let items = [];
     cats.forEach(function (k) { items = items.concat(available(k)); });
     items = items.filter(function (c) {
@@ -659,7 +652,6 @@
   function exportBackup() {
     const c = {};
     CATS.forEach(function (k) { c[k] = Array.from(caught[k]); });
-    c.shore = [].concat(c.crust, c.shell, c.critters);
     const data = { app: "petit-planet-guide", version: 2, exported: new Date().toISOString(),
       settings: settings, caught: c, pantry: Array.from(pantry) };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });

@@ -261,8 +261,8 @@ main { padding: 0 14px calc(110px + env(safe-area-inset-bottom)); max-width: 720
   max-width: 100%;
 }
 .catbar button {
-  width: 42px;
-  height: 42px;
+  width: 46px;
+  height: 46px;
   flex-shrink: 1;
   min-width: 0;
   border-radius: 50%;
