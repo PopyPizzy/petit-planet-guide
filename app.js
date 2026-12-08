@@ -147,7 +147,7 @@
   }
   readCaught(load(STORE_CAUGHT, {}));
   const settings = Object.assign(
-    { galaxy: "hexia", luca: 0, chef: 1, voyage: false, friends: false, secrets: [], name: "", avatar: "character" },
+    { galaxy: "hexia", luca: 0, chef: 1, farming: 1, voyage: false, friends: false, secrets: [], name: "", avatar: "character" },
     load(STORE_SETTINGS, {})
   );
   function saveCaught() {
@@ -532,7 +532,8 @@
     const lv = $("home-levels");
     lv.replaceChildren(
       el("span", "chip-info", (settings.galaxy === "hexia" ? "Hexia" : "Taffeh") + " · Planet Lv. " + settings.luca),
-      el("span", "chip-info", "Cooking Lv. " + settings.chef)
+      el("span", "chip-info", "Cooking Lv. " + settings.chef),
+      el("span", "chip-info", "Farming Lv. " + settings.farming)
     );
     if (settings.voyage) lv.appendChild(el("span", "chip-info", "Islets ✓"));
     if (settings.friends) lv.appendChild(el("span", "chip-info", "Friends ✓"));
@@ -1087,7 +1088,7 @@
   }
 
   // ---------- My planet: player profile ----------
-  const LEVEL_RANGE = { luca: [0, 40], chef: [1, 10] };
+  const LEVEL_RANGE = { luca: [0, 40], chef: [1, 10], farming: [1, 20] };
   const UNLOCKS = { 1: "Coastal Waters & shore-dwellers", 13: "Highland (Mountain Lake, Waterfall, cliffs)" };
   // Avatar ids: "character", "outfit", "planet", or "art:<cat>:<name>" (any creature/dish picture you've ticked).
   function avatarSrc(id) {
@@ -1194,6 +1195,7 @@
     });
     $("luca-val").textContent = settings.luca;
     $("chef-val").textContent = settings.chef;
+    $("farming-val").textContent = settings.farming;
     document.querySelectorAll("[data-step]").forEach(function (b) {
       const k = b.dataset.step, d = Number(b.dataset.d), r = LEVEL_RANGE[k];
       b.disabled = d < 0 ? settings[k] <= r[0] : settings[k] >= r[1];

@@ -993,3 +993,36 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 #field-add { flex: none; }
 #grow-back { margin-top: 2px; }
 #grow-notes { margin: 10px 4px 0; }
+/* ---------- Field grids ---------- */
+.tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tools button { font: inherit; font-weight: 800; font-size: 0.82rem; border: 0; border-radius: 999px; padding: 6px 12px; background: var(--panel-2); color: var(--muted); cursor: pointer; }
+.tools button.active { background: var(--pill); color: var(--gold); }
+#tool-hint { margin-top: 6px; }
+.fieldcard { margin-top: 12px; padding-top: 10px; border-top: 2px dashed var(--panel-2); }
+.field-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.field-head .field-name { flex: 1; min-width: 0; font-weight: 900; }
+.field-head .field-side { width: 52px !important; flex: none; text-align: center; padding: 6px 4px; }
+.field-head .times { color: var(--muted); font-weight: 800; }
+.fgrid { display: grid; gap: 2px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.cell { aspect-ratio: 1; border-radius: 5px; display: grid; place-items: center; font-size: 0.62rem; font-weight: 900; color: #3f3833; position: relative; }
+.cell.ground { background: transparent; outline: 1px dashed var(--panel-2); outline-offset: -1px; }
+.cell.plot { background: #b48a5e; }
+.cell.plot:not(.growing):not(.ready):not(.withered):not(.preview) { background: #9a7048; }
+.cell.ready { box-shadow: 0 0 0 2px var(--gold) inset; }
+.cell.withered { background: #8c8478 !important; color: #eee; }
+.cell.preview { opacity: 0.45; outline: 2px dashed #3f3833; outline-offset: -2px; }
+.cell.bed-plump::after, .cell.bed-strange::after { content: ""; position: absolute; left: 2px; bottom: 2px; width: 4px; height: 4px; border-radius: 50%; background: #3f3833; opacity: 0.5; }
+.cell .badge { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #fff; }
+.cell .badge.strange, .cell .badge.plump { background: #9b59d0; }
+.cell .badge.dream { background: #f2c230; }
+.field-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.field-foot .hint { margin: 0; }
+#field-new { margin-top: 12px; }
+.grow-lead { margin: -4px 4px 8px; }
+#plant-all { margin-top: 10px; }
+.sale-notes .btn { margin-left: auto; }
+.heat-wrap { margin-top: 10px; display: grid; gap: 6px; }
+.heat { display: grid; grid-template-columns: repeat(3, 54px); gap: 3px; }
+.heat-cell { height: 40px; border-radius: 8px; display: grid; place-items: center; font-size: 0.78rem; font-weight: 800; background: rgba(155, 89, 208, var(--a, 0.08)); }
+#hl-copy { margin-top: 10px; }
+.btn:disabled { opacity: 0.45; cursor: default; }

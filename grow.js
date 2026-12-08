@@ -1,10 +1,13 @@
-// What to grow: which crops to plant today, and how many, for the most Dough.
+// What to grow: your fields as grids, and which crops to plant today, where, for the most Dough.
 //
 // Crop facts (from the in-game crop list, Dec 2026):
-//   1D crops are ready the next day and give 1 harvest. 2D crops take 2 days per harvest, 3 harvests (6 days),
+//   1D crops are ready the next day and give 1 harvest. 2D crops take 2 days per harvest, 3 harvests,
 //   then wither. One crop per plot per harvest.
 //   Glenn sells seeds for 2 Dough, at most 20 a day (a second batch at another planet's Glenn).
 //   Dragon Fruit, Blueberry and Garlic seeds come from islet chests; Passion Fruit from Yunguo's garden.
+// Farming skill (in-game Farming Skill book): Lv. 1 Strange and Plump crops; Lv. 2 Wheat and Tomato seeds,
+//   YieldBoost; Lv. 3 Potato, Carrot, Pineapple, QualityPro; Lv. 4 Melon, Corn; Lv. 5 Cabbage, Eggplant, FastGro;
+//   Lv. 6 Dreamcrown, Cucumber, Strawberry; Lv. 12 Radiant Dreamcrown.
 // Quality comes from the layout: a 3×3 block of one crop can turn Plump, rows alternating two crops can turn
 // Strange (the middle row, its centre most of all, turns Strange most often). Both are purple.
 // The value of a crop is the best of selling it to Glenn and cooking it (the same numbers as Best sale).
@@ -12,36 +15,48 @@
 (function () {
   "use strict";
 
+  // name: [days per harvest, harvests, where the seeds come from, Glenn's Farming Lv., initials, colour]
   const INFO = {
-    Rice: [1, 1, "glenn"], Wheat: [1, 1, "glenn"], Corn: [2, 3, "glenn"],
-    "Dragon Fruit": [1, 1, "bag"], Blueberry: [2, 3, "bag"], Strawberry: [2, 3, "glenn"], Melon: [2, 3, "glenn"],
-    Pineapple: [2, 3, "glenn"], "Passion Fruit": [2, 3, "bag"],
-    Pepper: [1, 1, "glenn"], Tomato: [2, 3, "glenn"], Cabbage: [2, 3, "glenn"], Cucumber: [2, 3, "glenn"],
-    Carrot: [2, 3, "glenn"], Garlic: [1, 1, "bag"], Eggplant: [2, 3, "glenn"], Potato: [2, 3, "glenn"]
+    Rice: [1, 1, "glenn", 1, "Ri", "#efe3b8"], Wheat: [1, 1, "glenn", 2, "Wh", "#f1cf6b"], Corn: [2, 3, "glenn", 4, "Co", "#f5d23c"],
+    "Dragon Fruit": [1, 1, "bag", 0, "DF", "#f07aa8"], Blueberry: [2, 3, "bag", 0, "Bb", "#7c8ff0"],
+    Strawberry: [2, 3, "glenn", 6, "St", "#f2707a"], Melon: [2, 3, "glenn", 4, "Me", "#9fd77e"],
+    Pineapple: [2, 3, "glenn", 3, "Pi", "#f6b64a"], "Passion Fruit": [2, 3, "bag", 0, "PF", "#b77bd6"],
+    Pepper: [1, 1, "glenn", 1, "Pe", "#e9574a"], Tomato: [2, 3, "glenn", 2, "To", "#f0644f"],
+    Cabbage: [2, 3, "glenn", 5, "Cb", "#8fd08a"], Cucumber: [2, 3, "glenn", 6, "Cu", "#5fb56a"],
+    Carrot: [2, 3, "glenn", 3, "Ca", "#f39a3d"], Garlic: [1, 1, "bag", 0, "Ga", "#ece5d8"],
+    Eggplant: [2, 3, "glenn", 5, "Eg", "#9b6bc7"], Potato: [2, 3, "glenn", 3, "Po", "#caa16b"]
   };
+  const FERT_LV = { YieldBoost: 2, QualityPro: 3, FastGro: 5 };
+  const DREAM_LV = 6;
   const NAMES = Object.keys(INFO);
-  const GLENN_CROPS = NAMES.filter(function (n) { return INFO[n][2] === "glenn"; });
   const BAG_CROPS = NAMES.filter(function (n) { return INFO[n][2] === "bag"; });
   const SEEDS_A_DAY = 20;
-  const BED = { plain: "Plain", plump: "Plump bed", strange: "Strange bed" };
-  const PERMANENT = "Permanent (anything)";
+  const MAX_SIDE = 20;
+  const MARK = { strange: "Strange", plump: "Plump", dream: "Dreamcrown" };
 
   let A = null, S = null;
   const $ = function (id) { return document.getElementById(id); };
+  let tool = "plant";
+  let preview = null;            // the current plan, drawn faded on the grids
+  let flash = "";                // a one-off message ("Logged 9 crops…")
 
   // ---------- stored state (in settings, so it backs up to Drive) ----------
+  // farm.fields: [{ id, name, w, h, plots: [cell index…], tiles: { index: { c, d, n, k, b, p, m, w } } }]
+  //   c crop, d day planted, n day the next harvest is due, k harvests done, b bed (plain/plump/strange),
+  //   p position in its 3×3 bed (0-8, when planted from a suggestion), m mark (strange/plump/dream), w withered.
+  // farm.log: one entry per crop you harvested: { t, c, b, p, m }.
   function farm() {
     const f = A.settings.farm || {};
     return {
-      plots: f.plots || 0, glenn: f.glenn || GLENN_CROPS.slice(), perType: f.perType || null,
-      second: !!f.second, bag: f.bag || {}, field: f.field || [], back: f.back || 1, harvests: f.harvests || []
+      fields: f.fields || [], perType: f.perType || null, second: !!f.second, bag: f.bag || {},
+      back: f.back || 1, log: f.log || []
     };
   }
   function saveFarm(f) { A.settings.farm = f; A.saveSettings(); }
   function today() { return Math.floor((Date.now() + A.serverOffset * 3600000) / 86400000); }
+  function lv() { return A.settings.farming || 1; }
 
   // ---------- values ----------
-  // Dough one crop brings at quality q: the best of Glenn and cooking it (Best sale's numbers, per crop).
   function unitValue(name, q) {
     const it = S.byName(name);
     if (!it) return 0;
@@ -54,52 +69,99 @@
     const it = S.byName(name);
     let best = null;
     S.options(it, 1, 6).forEach(function (o) { if (o.total != null && o.title !== "Sell at the Greenmarket" && (!best || o.total > best.total)) best = o; });
-    return best ? (best.kind === "cook" ? best.title.replace(/^Cook /, "cook into ") : "sell to Glenn") : "sell to Glenn";
+    return best && best.kind === "cook" ? best.title.replace(/^Cook /, "cook into ") : "sell to Glenn";
   }
-  // How often a bed of that kind turned purple in your harvests (0 until you log some).
+  function isPurple(m) { return m === "strange" || m === "plump" || m === "dream"; }
+  // How often crops from a bed of that kind came out purple in your harvests.
   function purpleRate(f, bed) {
     let n = 0, p = 0;
-    f.harvests.forEach(function (h) { if (h.b === bed) { n += h.n; p += h.p; } });
-    return n ? { r: p / n, n: n } : { r: 0, n: 0 };
+    f.log.forEach(function (e) { if (e.b === bed) { n++; if (isPurple(e.m)) p++; } });
+    return { r: n ? p / n : 0, n: n };
   }
 
-  // ---------- the field ----------
-  function stage(row, t) {
-    if (row.c === PERMANENT) return { busy: true, text: "Stays planted" };
-    const info = INFO[row.c];
-    const age = t - row.d;
-    const life = info[0] * info[1];
-    if (age >= life) return { busy: false, text: info[1] > 1 ? "All " + info[1] + " harvests done — withered, clear it" : "Done — harvest it, the plots are free" };
-    const next = Math.floor(age / info[0]) + 1;           // the harvest that comes next
-    const inDays = next * info[0] - age;
-    const ready = age > 0 && age % info[0] === 0;
-    const k = ready ? age / info[0] : next;
-    const label = info[1] > 1 ? "Harvest " + k + " of " + info[1] : "Harvest";
-    return { busy: true, text: ready ? label + " ready today" : label + (inDays === 1 ? " tomorrow" : " in " + inDays + " days") };
+  // ---------- the fields ----------
+  function stage(t, day) {
+    if (t.w) return "withered";
+    return day >= t.n ? "ready" : "growing";
   }
-  function freePlots(f) {
-    const t = today();
-    let used = 0;
-    f.field.forEach(function (r) { if (stage(r, t).busy) used += r.n; });
-    return { free: Math.max(0, f.plots - used), used: used };
+  function plotSet(fl) { const s = {}; fl.plots.forEach(function (i) { s[i] = true; }); return s; }
+  function freeCells(fl) {
+    const ps = plotSet(fl);
+    return fl.plots.filter(function (i) { return !fl.tiles[i]; }).filter(function (i) { return ps[i]; });
+  }
+  function counts(f) {
+    let plots = 0, free = 0, ready = 0;
+    const day = today();
+    f.fields.forEach(function (fl) {
+      plots += fl.plots.length;
+      free += freeCells(fl).length;
+      Object.keys(fl.tiles).forEach(function (i) { if (stage(fl.tiles[i], day) !== "growing") ready++; });
+    });
+    return { plots: plots, free: free, ready: ready };
+  }
+  function newField(f) {
+    const w = 9, h = 6, plots = [];
+    for (let i = 0; i < w * h; i++) plots.push(i);
+    return { id: Date.now().toString(36), name: "Field " + (f.fields.length + 1), w: w, h: h, plots: plots, tiles: {} };
+  }
+  function resize(fl, w, h) {
+    const plots = [], tiles = {};
+    fl.plots.forEach(function (i) { const x = i % fl.w, y = Math.floor(i / fl.w); if (x < w && y < h) plots.push(y * w + x); });
+    Object.keys(fl.tiles).forEach(function (i) { const x = i % fl.w, y = Math.floor(i / fl.w); if (x < w && y < h) tiles[y * w + x] = fl.tiles[i]; });
+    // new cells become plots
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (x >= fl.w || y >= fl.h) plots.push(y * w + x);
+    fl.w = w; fl.h = h; fl.plots = plots; fl.tiles = tiles;
+  }
+  function plant(fl, i, c, d, b, p) {
+    const info = INFO[c];
+    fl.tiles[i] = { c: c, d: d, n: d + info[0], k: 0, b: b, p: p == null ? null : p, m: null, w: false };
+  }
+  // Pick everything that's ready (logging it) and clear withered plants.
+  function harvest(fl) {
+    const f = farm();
+    const field = f.fields.find(function (x) { return x.id === fl.id; });
+    const day = today();
+    let picked = 0, purple = 0, cleared = 0;
+    Object.keys(field.tiles).forEach(function (i) {
+      const t = field.tiles[i];
+      const st = stage(t, day);
+      if (st === "withered") { delete field.tiles[i]; cleared++; return; }
+      if (st !== "ready") return;
+      f.log.push({ t: Date.now(), c: t.c, b: t.b, p: t.p, m: t.m || null });
+      picked++; if (isPurple(t.m)) purple++;
+      const info = INFO[t.c];
+      t.k++; t.m = null;
+      if (t.k >= info[1]) { if (info[1] > 1) t.w = true; else delete field.tiles[i]; }
+      else t.n = day + info[0];
+    });
+    f.log = f.log.slice(-3000);
+    saveFarm(f);
+    return { picked: picked, purple: purple, cleared: cleared };
   }
 
-  // ---------- suggestions ----------
+  // ---------- planning ----------
   function seedsLeft(f) {
     const mult = f.second ? 2 : 1;
     const left = { total: SEEDS_A_DAY * mult };
     NAMES.forEach(function (n) {
-      if (INFO[n][2] === "glenn") left[n] = f.glenn.indexOf(n) === -1 ? 0 : (f.perType ? f.perType * mult : Infinity);
+      const info = INFO[n];
+      if (info[2] === "glenn") left[n] = info[3] > lv() ? 0 : (f.perType ? f.perType * mult : Infinity);
       else left[n] = f.bag[n] || 0;
     });
+    // Glenn seeds already planted today count against today's limit.
+    const day = today();
+    f.fields.forEach(function (fl) {
+      Object.keys(fl.tiles).forEach(function (i) {
+        const t = fl.tiles[i];
+        if (t.d === day && t.k === 0 && INFO[t.c][2] === "glenn") take(left, t.c, 1);
+      });
+    });
+    NAMES.forEach(function (n) { if (left[n] < 0) left[n] = 0; });
+    if (left.total < 0) left.total = 0;
     return left;
   }
-  function canTake(left, name, k) {
-    if (INFO[name][2] === "glenn") return Math.min(left[name], left.total) >= k;
-    return left[name] >= k;
-  }
-  function take(left, name, k) { left[name] -= k; if (INFO[name][2] === "glenn") left.total -= k; }
-  function available(left, name) { return INFO[name][2] === "glenn" ? Math.min(left[name], left.total) : left[name]; }
+  function avail(left, n) { return INFO[n][2] === "glenn" ? Math.min(left[n], left.total) : left[n]; }
+  function take(left, n, k) { left[n] -= k; if (INFO[n][2] === "glenn") left.total -= k; }
 
   function candidates(f) {
     const week = S.weekCrops();
@@ -108,82 +170,96 @@
       const info = INFO[n];
       const plain = unitValue(n, 1), purple = unitValue(n, 3);
       return {
-        name: n, days: info[0], harvests: info[1], week: week.indexOf(n) !== -1,
-        plain: plain, purple: purple,
-        perDay: { plain: plain / info[0], plump: ((1 - plump) * plain + plump * purple) / info[0], strange: ((1 - strange) * plain + strange * purple) / info[0] }
+        name: n, days: info[0], harvests: info[1], week: week.indexOf(n) !== -1, plain: plain, purple: purple,
+        unit: { plain: plain, plump: (1 - plump) * plain + plump * purple, strange: (1 - strange) * plain + strange * purple }
       };
-    }).sort(function (a, b) { return (b.week - a.week) || (b.perDay.plain - a.perDay.plain) || (a.days - b.days); });
+    }).sort(function (a, b) { return (b.week - a.week) || (b.unit.plain / b.days - a.unit.plain / a.days) || (a.days - b.days); });
+  }
+
+  // Where full 3×3 beds fit on free plots, field by field.
+  function bedSlots(f) {
+    const slots = [];
+    f.fields.forEach(function (fl) {
+      const free = {}; freeCells(fl).forEach(function (i) { free[i] = true; });
+      for (let y = 0; y + 3 <= fl.h; y++) for (let x = 0; x + 3 <= fl.w; x++) {
+        const cells = [];
+        for (let dy = 0; dy < 3; dy++) for (let dx = 0; dx < 3; dx++) cells.push((y + dy) * fl.w + x + dx);
+        if (cells.every(function (i) { return free[i]; })) { cells.forEach(function (i) { free[i] = false; }); slots.push({ f: fl.id, cells: cells }); }
+      }
+    });
+    return slots;
   }
 
   function plan(f) {
     const left = seedsLeft(f);
-    let free = freePlots(f).free;
     const cands = candidates(f);
+    const slots = bedSlots(f);
     const out = [];
-    function have(c) { return available(left, c.name) > 0; }
-    const used = {};                                       // spread beds over this week's crops
-    // 3×3 beds first, while there are 9 free plots and 9 seeds.
-    while (free >= 9) {
-      const pool = cands.filter(function (c) { return available(left, c.name) >= 3; })
+    const used = {};
+    const takenCells = {};
+    function bump(n) { used[n] = (used[n] || 0) + 1; }
+    let s = 0;
+    while (s < slots.length) {
+      const pool = cands.filter(function (c) { return avail(left, c.name) >= 3; })
         .sort(function (a, b) { return (b.week - a.week) || ((used[a.name] || 0) - (used[b.name] || 0)) || (cands.indexOf(a) - cands.indexOf(b)); });
       if (!pool.length) break;
       const top = pool[0];
-      // A Strange bed: two of this week's crops that grow at the same pace, the pricier one in the middle row.
+      const slot = slots[s];
       const mate = top.week && pool.find(function (c) { return c !== top && c.week && c.days === top.days; });
+      let item = null;
       if (mate) {
         const mid = top.purple >= mate.purple ? top : mate, outer = mid === top ? mate : top;
-        if (canTake(left, outer.name, 6) && canTake(left, mid.name, 3) && (INFO[outer.name][2] !== "glenn" || INFO[mid.name][2] !== "glenn" || left.total >= 9)) {
-          take(left, outer.name, 6); take(left, mid.name, 3); free -= 9;
-          used[outer.name] = (used[outer.name] || 0) + 1; used[mid.name] = (used[mid.name] || 0) + 1;
-          out.push({ bed: "strange", parts: [[outer, 6, "top and bottom rows"], [mid, 3, "middle row"]], days: top.days });
-          continue;
+        const bothGlenn = INFO[outer.name][2] === "glenn" && INFO[mid.name][2] === "glenn";
+        if (avail(left, outer.name) >= 6 && avail(left, mid.name) >= 3 && (!bothGlenn || left.total >= 9)) {
+          take(left, outer.name, 6); take(left, mid.name, 3); bump(outer.name); bump(mid.name);
+          item = { bed: "strange", days: top.days, parts: [[outer, 6, "top and bottom rows"], [mid, 3, "middle row"]],
+            cells: slot.cells.map(function (i, p) { return { f: slot.f, i: i, p: p, c: (p >= 3 && p <= 5 ? mid : outer).name }; }) };
         }
       }
-      if (canTake(left, top.name, 9)) {
-        take(left, top.name, 9); free -= 9; used[top.name] = (used[top.name] || 0) + 1;
-        out.push({ bed: "plump", parts: [[top, 9, "a solid 3×3 block"]], days: top.days });
-        continue;
+      if (!item) {
+        const one = pool.find(function (c) { return avail(left, c.name) >= 9; });
+        if (!one) break;
+        take(left, one.name, 9); bump(one.name);
+        item = { bed: "plump", days: one.days, parts: [[one, 9, "a solid 3×3 block"]],
+          cells: slot.cells.map(function (i, p) { return { f: slot.f, i: i, p: p, c: one.name }; }) };
       }
-      // not enough of the top crop for a full block: try the next crop for a block
-      const other = pool.find(function (c) { return canTake(left, c.name, 9); });
-      if (!other) break;
-      take(left, other.name, 9); free -= 9;
-      out.push({ bed: "plump", parts: [[other, 9, "a solid 3×3 block"]], days: other.days });
+      item.cells.forEach(function (x) { takenCells[x.f + ":" + x.i] = true; });
+      out.push(item);
+      s++;
     }
-    // Leftover plots: single plain crops, best first.
+    // Leftover free plots: plain crops, best first.
+    const rest = [];
+    f.fields.forEach(function (fl) { freeCells(fl).forEach(function (i) { if (!takenCells[fl.id + ":" + i]) rest.push({ f: fl.id, i: i }); }); });
+    let r = 0;
     cands.forEach(function (c) {
-      if (free <= 0 || !have(c)) return;
-      const k = Math.min(free, available(left, c.name));
+      if (r >= rest.length) return;
+      const k = Math.min(rest.length - r, avail(left, c.name));
       if (k <= 0) return;
-      take(left, c.name, k); free -= k;
-      out.push({ bed: "plain", parts: [[c, k, null]], days: c.days });
+      take(left, c.name, k);
+      out.push({ bed: "plain", days: c.days, parts: [[c, k, null]],
+        cells: rest.slice(r, r + k).map(function (x) { return { f: x.f, i: x.i, p: null, c: c.name }; }) });
+      r += k;
     });
-    // merge plain rows of the same crop
-    return { list: out, freeLeft: free, seedsLeft: left.total };
+    return { list: out, emptyLeft: rest.length - r, seedsLeft: left.total };
+  }
+
+  function fertilizer(s) {
+    const L = lv();
+    const ok = function (n) { return L >= FERT_LV[n]; };
+    if (s.days > 1 && ok("FastGro")) return "FastGro";
+    if (s.bed !== "plain" && ok("QualityPro")) return "QualityPro";
+    if (ok("YieldBoost")) return "YieldBoost";
+    return null;
   }
 
   // ---------- rendering ----------
   function el(tag, cls, text) { return S.el(tag, cls, text); }
-  function opt(sel, value, text) { sel.appendChild(new Option(text, value)); }
 
-  function renderFarm(f) {
-    $("farm-plots").value = f.plots || "";
+  function renderSeeds(f) {
+    const unlocked = NAMES.filter(function (n) { return INFO[n][2] === "glenn" && INFO[n][3] <= lv(); });
+    $("farm-lv-note").textContent = "Farming Lv. " + lv() + " (change it in My planet): Glenn sells you " + unlocked.join(", ") + ".";
     $("farm-pertype").value = f.perType || "";
     $("farm-second").checked = f.second;
-    const fs = $("farm-glenn");
-    fs.querySelectorAll("label").forEach(function (l) { l.remove(); });
-    GLENN_CROPS.forEach(function (n) {
-      const lab = el("label");
-      const inp = document.createElement("input");
-      inp.type = "checkbox"; inp.checked = f.glenn.indexOf(n) !== -1;
-      inp.addEventListener("change", function () {
-        const g = farm();
-        g.glenn = inp.checked ? g.glenn.concat([n]) : g.glenn.filter(function (x) { return x !== n; });
-        saveFarm(g); render();
-      });
-      lab.appendChild(inp); lab.appendChild(document.createTextNode(n));
-      fs.appendChild(lab);
-    });
     const bag = $("farm-bag");
     bag.replaceChildren();
     BAG_CROPS.forEach(function (n) {
@@ -202,36 +278,157 @@
     });
   }
 
-  function renderField(f) {
-    const t = today();
-    const list = $("field-list");
-    list.replaceChildren();
-    f.field.forEach(function (r, i) {
-      const st = stage(r, t);
-      const li = el("li", st.busy ? "" : "done");
-      const d = el("div");
-      const head = el("span");
-      head.appendChild(el("b", null, r.n + " × " + r.c));
-      if (r.c !== PERMANENT) head.appendChild(document.createTextNode(" · " + BED[r.b] + " · planted " + (t - r.d === 0 ? "today" : t - r.d === 1 ? "yesterday" : (t - r.d) + " days ago")));
-      d.appendChild(head);
-      d.appendChild(el("span", st.busy ? "" : "ok", st.text));
-      li.appendChild(d);
-      const del = el("button", "log-del", "×");
-      del.type = "button"; del.setAttribute("aria-label", st.busy ? "Remove this row" : "Cleared: remove this row");
-      del.addEventListener("click", function () { const g = farm(); g.field = g.field.slice(); g.field.splice(i, 1); saveFarm(g); render(); });
-      li.appendChild(del);
-      list.appendChild(li);
+  const TOOL_HINT = {
+    plant: "Tap or drag over plots to plant the crop below.",
+    strange: "Tap the crops that turned Strange in game.",
+    plump: "Tap the crops that turned Plump in game.",
+    dream: "Tap the crops that turned Dreamcrown in game.",
+    erase: "Tap or drag to clear planted tiles.",
+    plots: "Tap or drag to say which squares are farm plots (dark) and which aren't."
+  };
+  function renderTools() {
+    document.querySelectorAll("#grow-tools button").forEach(function (b) {
+      b.classList.toggle("active", b.dataset.tool === tool);
+      b.setAttribute("aria-pressed", b.dataset.tool === tool ? "true" : "false");
+      if (b.dataset.tool === "dream") b.hidden = lv() < DREAM_LV;
     });
-    const fp = freePlots(f);
-    $("field-free").textContent = f.plots
-      ? fp.free + " of " + f.plots + " plots free today" + (fp.used ? " (" + fp.used + " in use)." : ".")
-      : "Set how many plots you have in My farm above.";
+    $("plant-opts").hidden = tool !== "plant";
+    $("tool-hint").textContent = TOOL_HINT[tool];
   }
 
-  function fertilizer(s) {
-    if (s.days > 1) return "FastGro";
-    if (s.bed !== "plain") return "QualityPro";
-    return "YieldBoost";
+  // Draw one tile.
+  function paintCell(cell, fl, i, day) {
+    const isPlot = fl.plots.indexOf(i) !== -1;
+    const t = fl.tiles[i];
+    cell.className = "cell" + (isPlot ? " plot" : " ground");
+    cell.textContent = "";
+    cell.style.background = "";
+    cell.removeAttribute("title");
+    if (!isPlot) return;
+    if (t) {
+      const info = INFO[t.c];
+      const st = stage(t, day);
+      cell.classList.add(st);
+      cell.style.background = st === "withered" ? "" : info[5];
+      cell.textContent = st === "withered" ? "✕" : info[4];
+      if (t.m) { const b = el("span", "badge " + t.m); cell.appendChild(b); }
+      if (t.b !== "plain") cell.classList.add("bed-" + t.b);
+      const when = st === "ready" ? "ready" : st === "withered" ? "withered" : "ready " + (t.n - day === 1 ? "tomorrow" : "in " + (t.n - day) + " days");
+      cell.title = t.c + " · " + when + (t.m ? " · " + MARK[t.m] : "");
+      return;
+    }
+    const pv = preview && preview.cells[fl.id + ":" + i];
+    if (pv) {
+      cell.classList.add("preview");
+      cell.style.background = INFO[pv.c][5];
+      cell.textContent = INFO[pv.c][4];
+      cell.title = "Suggested: " + pv.c;
+    }
+  }
+
+  function renderFields(f) {
+    const box = $("fields");
+    box.replaceChildren();
+    const day = today();
+    f.fields.forEach(function (fl) {
+      const card = el("div", "fieldcard");
+      const head = el("div", "field-head");
+      const name = document.createElement("input");
+      name.type = "text"; name.value = fl.name; name.className = "field-name"; name.setAttribute("aria-label", "Field name");
+      name.addEventListener("change", function () { const g = farm(); const x = g.fields.find(function (z) { return z.id === fl.id; }); x.name = name.value.trim() || x.name; saveFarm(g); });
+      head.appendChild(name);
+      function side(val, label, apply) {
+        const inp = document.createElement("input");
+        inp.type = "number"; inp.min = "1"; inp.max = String(MAX_SIDE); inp.value = val; inp.inputMode = "numeric";
+        inp.className = "field-side"; inp.setAttribute("aria-label", label);
+        inp.addEventListener("change", function () {
+          const v = Math.max(1, Math.min(MAX_SIDE, parseInt(inp.value, 10) || val));
+          const g = farm(); const x = g.fields.find(function (z) { return z.id === fl.id; });
+          apply(x, v); saveFarm(g); render();
+        });
+        return inp;
+      }
+      head.appendChild(side(fl.w, "Width", function (x, v) { resize(x, v, x.h); }));
+      head.appendChild(el("span", "times", "×"));
+      head.appendChild(side(fl.h, "Height", function (x, v) { resize(x, x.w, v); }));
+      const del = el("button", "log-del", "×");
+      del.type = "button"; del.setAttribute("aria-label", "Delete this field");
+      del.addEventListener("click", function () {
+        if (!window.confirm("Delete " + fl.name + " and what's planted on it?")) return;
+        const g = farm(); g.fields = g.fields.filter(function (z) { return z.id !== fl.id; }); saveFarm(g); render();
+      });
+      head.appendChild(del);
+      card.appendChild(head);
+
+      const grid = el("div", "fgrid");
+      grid.style.gridTemplateColumns = "repeat(" + fl.w + ", 1fr)";
+      grid.style.maxWidth = (fl.w * 34) + "px";
+      for (let i = 0; i < fl.w * fl.h; i++) {
+        const cell = el("div");
+        cell.dataset.i = i;
+        paintCell(cell, fl, i, day);
+        grid.appendChild(cell);
+      }
+      wirePainting(grid, fl.id);
+      card.appendChild(grid);
+
+      const foot = el("div", "field-foot");
+      const free = freeCells(fl).length;
+      let ready = 0;
+      Object.keys(fl.tiles).forEach(function (i) { if (stage(fl.tiles[i], day) !== "growing") ready++; });
+      foot.appendChild(el("span", "hint", fl.plots.length + " plots · " + free + " free" + (ready ? " · " + ready + " to pick or clear" : "")));
+      const hv = el("button", "btn small", "Harvested");
+      hv.type = "button"; hv.disabled = !ready;
+      hv.addEventListener("click", function () {
+        const r = harvest(fl);
+        flash = "Logged " + r.picked + " crops from " + fl.name + (r.purple ? ", " + r.purple + " purple" : "") +
+          (r.cleared ? "; cleared " + r.cleared + " withered" : "") + ".";
+        render();
+      });
+      foot.appendChild(hv);
+      card.appendChild(foot);
+      box.appendChild(card);
+    });
+    const c = counts(f);
+    $("field-free").textContent = flash ? flash : f.fields.length ? c.free + " of " + c.plots + " plots free today." : "Add your first field, then mark where its plots are.";
+  }
+
+  // Tap / drag painting. Changes show at once; they're saved when the finger lifts.
+  function wirePainting(grid, fid) {
+    let draft = null, field = null, painting = false, eraseMark = null;
+    function apply(cell) {
+      if (!cell || cell.dataset.i == null) return;
+      const i = Number(cell.dataset.i);
+      const day = today();
+      const isPlot = field.plots.indexOf(i) !== -1;
+      if (tool === "plots") {
+        if (eraseMark == null) eraseMark = isPlot;              // first square decides: add or remove
+        if (eraseMark && isPlot) { field.plots = field.plots.filter(function (x) { return x !== i; }); delete field.tiles[i]; }
+        if (!eraseMark && !isPlot) field.plots.push(i);
+      } else if (!isPlot) return;
+      else if (tool === "plant") plant(field, i, $("brush-crop").value, day - Number($("brush-day").value), $("brush-bed").value, null);
+      else if (tool === "erase") delete field.tiles[i];
+      else if (field.tiles[i]) {
+        const t = field.tiles[i];
+        if (eraseMark == null) eraseMark = t.m === tool;
+        t.m = eraseMark ? null : tool;
+      }
+      paintCell(cell, field, i, day);
+    }
+    grid.addEventListener("pointerdown", function (e) {
+      draft = farm(); field = draft.fields.find(function (z) { return z.id === fid; });
+      painting = true; eraseMark = null;
+      grid.setPointerCapture(e.pointerId);
+      apply(e.target.closest(".cell"));
+      e.preventDefault();
+    });
+    grid.addEventListener("pointermove", function (e) {
+      if (!painting || tool === "strange" || tool === "plump" || tool === "dream") return;
+      apply(document.elementFromPoint(e.clientX, e.clientY));
+    });
+    function end() { if (!painting) return; painting = false; saveFarm(draft); render(); }
+    grid.addEventListener("pointerup", end);
+    grid.addEventListener("pointercancel", end);
   }
 
   function renderPlan(f) {
@@ -239,37 +436,34 @@
     list.replaceChildren();
     const empty = $("grow-empty");
     empty.hidden = true;
-    if (!f.plots) { empty.textContent = "Tell the app how many plots you have (My farm) to get suggestions."; empty.hidden = false; $("grow-notes").textContent = ""; return; }
+    $("plant-all").hidden = true;
+    preview = null;
+    if (!f.fields.length) { empty.textContent = "Add a field above to get suggestions."; empty.hidden = false; $("grow-notes").textContent = ""; $("grow-lead").textContent = ""; return; }
     const p = plan(f);
-    const back = f.back;
+    preview = { cells: {} };
+    p.list.forEach(function (s) { s.cells.forEach(function (x) { preview.cells[x.f + ":" + x.i] = x; }); });
+    $("grow-lead").textContent = p.list.length ? "Shown faded on your fields. Tap “Plant this” once it's in the ground." : "";
     if (!p.list.length) {
-      empty.textContent = freePlots(f).free ? "No seeds to plant: tick the seeds Glenn sells you, or add seeds from your bag." : "Every plot is busy today.";
+      empty.textContent = counts(f).free ? "No seeds to plant today: add seeds from your bag, or raise your Farming Lv. in My planet." : "Every plot is busy today.";
       empty.hidden = false;
     }
-    let rank = 0;
-    p.list.forEach(function (s) {
-      const li = el("li", "sale-opt" + (rank === 0 ? " best" : ""));
+    const back = f.back;
+    p.list.forEach(function (s, idx) {
+      const li = el("li", "sale-opt" + (idx === 0 ? " best" : ""));
       const head = el("div", "sale-head");
-      head.appendChild(el("span", "sale-rank", String(++rank)));
+      head.appendChild(el("span", "sale-rank", String(idx + 1)));
       const t = el("div", "sale-text");
-      const title = s.parts.map(function (x) { return x[1] + " " + x[0].name; }).join(" + ");
-      t.appendChild(el("span", "sale-name", title));
-      const how = s.bed === "plain" ? "Plain plots" :
-        s.bed === "plump" ? "Plump bed: " + s.parts[0][2] :
+      t.appendChild(el("span", "sale-name", s.parts.map(function (x) { return x[1] + " " + x[0].name; }).join(" + ")));
+      const fieldNames = Array.from(new Set(s.cells.map(function (x) { return (f.fields.find(function (z) { return z.id === x.f; }) || {}).name; })));
+      const how = s.bed === "plain" ? "Plain plots" : s.bed === "plump" ? "Plump bed: " + s.parts[0][2] :
         "Strange bed: " + s.parts.map(function (x) { return x[0].name + " in the " + x[2]; }).join(", ");
-      t.appendChild(el("span", "sale-line", how));
+      t.appendChild(el("span", "sale-line", how + " · " + fieldNames.join(", ")));
       head.appendChild(t);
-      // expected Dough over the crops' whole life
-      let total = 0, est = false;
-      s.parts.forEach(function (x) {
-        const c = x[0];
-        const per = s.bed === "plain" ? c.plain : (s.bed === "plump" ? c.perDay.plump : c.perDay.strange) * c.days;
-        total += per * x[1] * c.harvests;
-        if (s.bed !== "plain") est = true;
-      });
+      let total = 0;
+      s.parts.forEach(function (x) { total += x[0].unit[s.bed] * x[1] * x[0].harvests; });
       const amt = el("span", "sale-amt");
       amt.appendChild(A.icon("coin"));
-      amt.appendChild(document.createTextNode((est ? "≈ " : "") + Math.round(total)));
+      amt.appendChild(document.createTextNode((s.bed !== "plain" ? "≈ " : "") + Math.round(total)));
       head.appendChild(amt);
       li.appendChild(head);
       const notes = el("div", "sale-notes");
@@ -278,92 +472,107 @@
         (c0.harvests > 1 ? " · " + c0.harvests + " harvests over " + s.days * c0.harvests + " days" : "")));
       notes.appendChild(el("span", "fact " + (s.days <= back ? "home" : "away"), s.days <= back ? "Ready when you're back" : "Not ready when you're back"));
       if (s.parts.some(function (x) { return x[0].week; })) notes.appendChild(el("span", "fact gold", "Greenmarket buys it this week"));
-      notes.appendChild(el("span", "fact", "Fertilizer: " + fertilizer(s)));
+      const fz = fertilizer(s);
+      notes.appendChild(el("span", "fact", fz ? "Fertilizer: " + fz : "No fertilizer yet (Farming Lv. 2)"));
       s.parts.forEach(function (x) { notes.appendChild(el("span", "fact", x[0].name + ": best to " + bestUse(x[0].name))); });
+      const go = el("button", "btn small", "Plant this");
+      go.type = "button";
+      go.addEventListener("click", function () { plantPlan([s]); });
+      notes.appendChild(go);
       li.appendChild(notes);
       list.appendChild(li);
     });
+    if (p.list.length > 1) {
+      $("plant-all").hidden = false;
+      $("plant-all").onclick = function () { plantPlan(p.list); };
+    }
     const notes = [];
     const pr = purpleRate(f, "plump"), sr = purpleRate(f, "strange");
     if (p.list.some(function (s) { return s.bed !== "plain"; }))
-      notes.push(pr.n || sr.n ? "Beds use your logged purple rates (Plump " + Math.round(pr.r * 100) + "% of " + pr.n + ", Strange " + Math.round(sr.r * 100) + "% of " + sr.n + ")." :
-        "Bed crops are counted as plain until you log a few harvests below.");
-    if (p.freeLeft > 0 && p.list.length) notes.push(p.freeLeft + (p.freeLeft === 1 ? " plot stays" : " plots stay") + " empty: not enough seeds today" + (p.seedsLeft <= 0 ? " (Glenn's 20 are used up)." : "."));
+      notes.push(pr.n || sr.n ? "Beds use your harvests: Plump beds " + Math.round(pr.r * 100) + "% purple (" + pr.n + " crops), Strange beds " + Math.round(sr.r * 100) + "% (" + sr.n + ")." :
+        "Bed crops count as plain until you mark Strange / Plump crops and press Harvested.");
+    if (p.emptyLeft > 0 && p.list.length) notes.push(p.emptyLeft + (p.emptyLeft === 1 ? " plot stays" : " plots stay") + " empty: not enough seeds today" + (p.seedsLeft <= 0 ? " (Glenn's " + (f.second ? 40 : 20) + " are used up)." : "."));
     notes.push("Dough figures don't count seed costs, fertilizer or Greenmarket prices on later days.");
     $("grow-notes").textContent = notes.join(" ");
   }
-
-  function renderHarvest(f) {
-    const sel = $("hl-crop");
-    const keepV = sel.value;
-    if (!sel.options.length) NAMES.forEach(function (n) { opt(sel, n, n); });
-    if (keepV) sel.value = keepV;
-    const list = $("hl-list");
-    list.replaceChildren();
-    f.harvests.slice().reverse().forEach(function (h) {
-      const idx = f.harvests.indexOf(h);
-      const li = el("li");
-      const d = el("div");
-      const head = el("span"); head.appendChild(el("b", null, h.c)); head.appendChild(document.createTextNode(" · " + BED[h.b]));
-      d.appendChild(head);
-      d.appendChild(el("span", null, h.p + " purple out of " + h.n + " (" + Math.round(h.p / h.n * 100) + "%)"));
-      li.appendChild(d);
-      const del = el("button", "log-del", "×");
-      del.type = "button"; del.setAttribute("aria-label", "Delete this harvest");
-      del.addEventListener("click", function () { const g = farm(); g.harvests = g.harvests.slice(); g.harvests.splice(idx, 1); saveFarm(g); render(); });
-      li.appendChild(del);
-      list.appendChild(li);
+  function plantPlan(items) {
+    const f = farm();
+    const day = today();
+    items.forEach(function (s) {
+      s.cells.forEach(function (x) {
+        const fl = f.fields.find(function (z) { return z.id === x.f; });
+        if (fl && !fl.tiles[x.i]) {
+          plant(fl, x.i, x.c, day, s.bed, x.p);
+          if (INFO[x.c][2] === "bag" && f.bag[x.c]) { f.bag = Object.assign({}, f.bag); f.bag[x.c]--; }   // seeds leave the bag
+        }
+      });
     });
+    saveFarm(f); render();
+  }
+
+  // What the harvests say: purple rates per bed, and per spot in a Strange bed.
+  function renderStats(f) {
     const pr = purpleRate(f, "plump"), sr = purpleRate(f, "strange");
-    $("hl-summary").textContent = f.harvests.length
-      ? "Plump beds: " + (pr.n ? Math.round(pr.r * 100) + "% purple (" + pr.n + " crops)" : "no harvest yet") +
-        ". Strange beds: " + (sr.n ? Math.round(sr.r * 100) + "% purple (" + sr.n + " crops)" : "no harvest yet") + "."
-      : "No harvests logged yet.";
+    $("hl-summary").textContent = f.log.length
+      ? f.log.length + " crops logged. Plump beds: " + (pr.n ? Math.round(pr.r * 100) + "% purple of " + pr.n : "none yet") +
+        ". Strange beds: " + (sr.n ? Math.round(sr.r * 100) + "% purple of " + sr.n : "none yet") + "."
+      : "Mark Strange / Plump crops on your fields, then press Harvested: the app keeps count here.";
+    const heat = $("hl-heat");
+    heat.replaceChildren();
+    ["strange", "plump"].forEach(function (bed) {
+      const n = [], p = [];
+      for (let k = 0; k < 9; k++) { n.push(0); p.push(0); }
+      f.log.forEach(function (e) { if (e.b === bed && e.p != null) { n[e.p]++; if (isPurple(e.m)) p[e.p]++; } });
+      if (!n.some(function (x) { return x; })) return;
+      const wrap = el("div", "heat-wrap");
+      wrap.appendChild(el("span", "hint", (bed === "strange" ? "Strange" : "Plump") + " beds, by spot (purple / picked):"));
+      const g = el("div", "heat");
+      for (let k = 0; k < 9; k++) {
+        const c = el("div", "heat-cell", n[k] ? p[k] + "/" + n[k] : "–");
+        if (n[k]) c.style.setProperty("--a", String(0.15 + 0.85 * p[k] / n[k]));
+        g.appendChild(c);
+      }
+      wrap.appendChild(g);
+      heat.appendChild(wrap);
+    });
+    $("hl-copy").hidden = !f.log.length;
+  }
+  function copyStats() {
+    const f = farm();
+    const rows = f.log.map(function (e) {
+      return new Date(e.t).toISOString().slice(0, 10) + "\t" + e.c + "\t" + e.b + "\t" + (e.p == null ? "" : e.p) + "\t" + (e.m || "plain");
+    });
+    const text = "date\tcrop\tbed\tspot(0-8)\tresult\n" + rows.join("\n");
+    const btn = $("hl-copy");
+    const done = function () { btn.textContent = "Copied ✓"; setTimeout(function () { btn.textContent = "Copy the harvest data"; }, 2000); };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { window.prompt("Copy:", text); });
+    else window.prompt("Copy:", text);
   }
 
   function render() {
     if (!A || !S || $("grow-view").hidden) return;
     const f = farm();
-    renderFarm(f);
-    renderField(f);
+    renderSeeds(f);
+    renderTools();
+    renderPlan(f);          // first: the preview it builds is drawn on the grids
+    renderFields(f);
     $("grow-back").value = String(f.back);
-    renderPlan(f);
-    renderHarvest(f);
+    renderStats(f);
+    flash = "";
   }
 
   function start() {
     A = window.PPApp; S = window.PPSale;
-    const crop = $("field-crop");
-    NAMES.forEach(function (n) { opt(crop, n, n); });
-    opt(crop, PERMANENT, PERMANENT);
-    function num(id, fn) {
-      $(id).addEventListener("change", function () {
-        const v = parseInt(this.value, 10);
-        const g = farm(); fn(g, isNaN(v) || v <= 0 ? 0 : v); saveFarm(g); render();
-      });
-    }
-    num("farm-plots", function (g, v) { g.plots = Math.min(v, 200); });
-    num("farm-pertype", function (g, v) { g.perType = v || null; });
+    const crop = $("brush-crop");
+    NAMES.forEach(function (n) { crop.appendChild(new Option(n, n)); });
+    document.querySelectorAll("#grow-tools button").forEach(function (b) {
+      b.addEventListener("click", function () { tool = b.dataset.tool; renderTools(); });
+    });
+    $("field-new").addEventListener("click", function () { const g = farm(); g.fields = g.fields.concat([newField(g)]); saveFarm(g); render(); });
+    $("farm-pertype").addEventListener("change", function () { const g = farm(); const v = parseInt(this.value, 10); g.perType = v > 0 ? v : null; saveFarm(g); render(); });
     $("farm-second").addEventListener("change", function () { const g = farm(); g.second = this.checked; saveFarm(g); render(); });
     $("grow-back").addEventListener("change", function () { const g = farm(); g.back = parseInt(this.value, 10) || 1; saveFarm(g); render(); });
-    $("field-crop").addEventListener("change", function () { $("field-bed").disabled = this.value === PERMANENT; });
-    $("field-add").addEventListener("click", function () {
-      const n = parseInt($("field-n").value, 10);
-      if (isNaN(n) || n <= 0) { $("field-n").reportValidity(); return; }
-      const g = farm();
-      g.field = g.field.concat([{ c: crop.value, n: n, d: today() - parseInt($("field-day").value, 10), b: $("field-bed").value }]);
-      saveFarm(g); render();
-    });
-    $("hl-add").addEventListener("click", function () {
-      const n = parseInt($("hl-n").value, 10), p = parseInt($("hl-p").value, 10) || 0;
-      if (isNaN(n) || n <= 0) { $("hl-n").setCustomValidity("How many did you pick?"); $("hl-n").reportValidity(); $("hl-n").setCustomValidity(""); return; }
-      if (p > n) { $("hl-p").setCustomValidity("More than you picked"); $("hl-p").reportValidity(); $("hl-p").setCustomValidity(""); return; }
-      const g = farm();
-      g.harvests = g.harvests.concat([{ c: $("hl-crop").value, b: $("hl-bed").value, n: n, p: p, t: Date.now() }]).slice(-200);
-      saveFarm(g);
-      $("hl-n").value = ""; $("hl-p").value = "";
-      render();
-    });
+    $("hl-copy").addEventListener("click", copyStats);
     S.onChange(render);
     render();
   }

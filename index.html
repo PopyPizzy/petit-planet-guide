@@ -211,28 +211,35 @@
       </div>
       <div id="grow-view" hidden>
         <details class="panel market" id="farm-panel">
-          <summary><span data-ico="Near Crops"></span>My farm</summary>
-          <label class="field">Plots on my farm<input type="number" id="farm-plots" min="0" max="200" inputmode="numeric" placeholder="e.g. 30"></label>
-          <fieldset class="chips" id="farm-glenn"><legend>Seeds Glenn sells me</legend></fieldset>
+          <summary><span data-ico="Near Crops"></span>Seeds</summary>
+          <p class="hint" id="farm-lv-note"></p>
           <label class="field">Seeds of one type per day at Glenn's (if you know it)<input type="number" id="farm-pertype" min="1" max="20" inputmode="numeric" placeholder="Not known — only the 20 a day counts"></label>
           <div class="switches"><label class="switch"><span>I'll visit another Glenn too<small>Another planet's Glenn sells a second batch of seeds.</small></span><input type="checkbox" id="farm-second"></label></div>
           <p class="field">Seeds in my bag <span class="hint">(from islet chests and Yunguo's garden)</span></p>
           <div class="market-grid" id="farm-bag"></div>
         </details>
         <div class="panel">
-          <h2><span data-ico="Near Crops"></span>What's planted</h2>
+          <h2><span data-ico="Near Crops"></span>My fields</h2>
           <p class="hint" id="field-free"></p>
-          <ul class="field-list" id="field-list"></ul>
-          <div class="field-add">
-            <select id="field-crop" aria-label="Crop"></select>
-            <input type="number" id="field-n" min="1" max="200" value="9" inputmode="numeric" aria-label="Plots">
-            <select id="field-day" aria-label="Planted">
-              <option value="0">today</option><option value="1">yesterday</option><option value="2">2 days ago</option>
-              <option value="3">3 days ago</option><option value="4">4 days ago</option><option value="5">5 days ago</option></select>
-            <select id="field-bed" aria-label="Bed">
-              <option value="plain">Plain</option><option value="plump">Plump bed</option><option value="strange">Strange bed</option></select>
-            <button type="button" class="btn small" id="field-add">Add</button>
+          <div class="tools" id="grow-tools" role="group" aria-label="Paint tool">
+            <button type="button" data-tool="plant" class="active">Plant</button>
+            <button type="button" data-tool="strange">Strange</button>
+            <button type="button" data-tool="plump">Plump</button>
+            <button type="button" data-tool="dream">Dreamcrown</button>
+            <button type="button" data-tool="erase">Erase</button>
+            <button type="button" data-tool="plots">Plots</button>
           </div>
+          <div class="field-add" id="plant-opts">
+            <select id="brush-crop" aria-label="Crop"></select>
+            <select id="brush-day" aria-label="Planted">
+              <option value="0">planted today</option><option value="1">yesterday</option><option value="2">2 days ago</option>
+              <option value="3">3 days ago</option><option value="4">4 days ago</option><option value="5">5 days ago</option></select>
+            <select id="brush-bed" aria-label="Bed">
+              <option value="plain">Plain</option><option value="plump">Plump bed</option><option value="strange">Strange bed</option></select>
+          </div>
+          <p class="hint" id="tool-hint"></p>
+          <div id="fields"></div>
+          <button type="button" class="btn small light" id="field-new">Add a field</button>
         </div>
         <div class="panel">
           <h2><span data-ico="sparkle"></span>When will you be back?</h2>
@@ -241,21 +248,16 @@
             <option value="4">In 4 days</option><option value="6">In 6 days</option></select>
         </div>
         <h2 class="section-title"><span data-ico="sparkle"></span><span id="grow-title">Plant today</span></h2>
+        <p class="hint grow-lead" id="grow-lead"></p>
         <ol class="sale-list" id="grow-list"></ol>
+        <button type="button" class="btn small" id="plant-all" hidden>Plant all of these</button>
         <p class="empty" id="grow-empty" hidden></p>
         <p class="hint" id="grow-notes"></p>
-        <details class="panel market" id="harvest-log">
-          <summary><span data-ico="recipes"></span>Log a harvest</summary>
-          <p class="hint">After picking a bed, note how many came out purple. The app then uses your real rate instead of counting every crop as plain.</p>
-          <div class="field-add">
-            <select id="hl-crop" aria-label="Crop"></select>
-            <select id="hl-bed" aria-label="Bed"><option value="plump">Plump bed</option><option value="strange">Strange bed</option><option value="plain">Plain</option></select>
-          </div>
-          <label class="field">Picked<input type="number" id="hl-n" min="1" inputmode="numeric" placeholder="How many crops"></label>
-          <label class="field">Purple (Plump or Strange)<input type="number" id="hl-p" min="0" inputmode="numeric" placeholder="How many of them"></label>
-          <button type="button" class="btn small" id="hl-add">Save this harvest</button>
+        <details class="panel market" id="harvest-stats">
+          <summary><span data-ico="recipes"></span>What your harvests show</summary>
           <p class="hint" id="hl-summary"></p>
-          <ol class="log-list" id="hl-list"></ol>
+          <div id="hl-heat"></div>
+          <button type="button" class="btn small light" id="hl-copy" hidden>Copy the harvest data</button>
         </details>
       </div>
     </section>
@@ -293,6 +295,14 @@
             <div class="stepper">
               <button type="button" data-step="chef" data-d="-1" aria-label="Cooking level down">−</button>
               <button type="button" data-step="chef" data-d="1" aria-label="Cooking level up">+</button>
+            </div>
+          </div>
+          <div class="lv-badge">
+            <img src="icons/nav-dough.png" alt="">
+            <div class="lv-text"><span class="lv-label">Farming</span><span class="lv-num">Lv. <b id="farming-val"></b></span></div>
+            <div class="stepper">
+              <button type="button" data-step="farming" data-d="-1" aria-label="Farming level down">−</button>
+              <button type="button" data-step="farming" data-d="1" aria-label="Farming level up">+</button>
             </div>
           </div>
         </div>
