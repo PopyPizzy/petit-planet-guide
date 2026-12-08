@@ -35,11 +35,13 @@
       return c;
     }),
     recipes: (D.recipes || []).map(function (r) {
-      const feast = r[1] === "Miracle Feast";
+      // Chance dishes have no recipe: Miracle Feasts come from a dish kind, Mysterious dishes from a cookware.
+      const mystery = r[1] === "Mysterious";
+      const feast = r[1] === "Miracle Feast" || mystery;
       return { cat: "recipes", name: r[0], type: feast ? null : r[1], level: r[2], from: r[3],
         ingredients: r[4], cookware: r[5], price: r[6],
-        feast: feast, feastOf: feast ? dishKind[r[0]] : null,
-        dish: feast ? "Miracle Feast" : (dishKind[r[0]] || "Other") };
+        feast: feast, mystery: mystery, feastOf: mystery ? r[5] : feast ? dishKind[r[0]] : null,
+        dish: mystery ? "Mysterious" : feast ? "Miracle Feast" : (dishKind[r[0]] || "Other") };
     })
   };
   const CATS = ["fish", "bugs", "shore", "recipes"];
@@ -64,9 +66,18 @@
   });
   function setOf(it) { return SET_OF[it.cat + ":" + it.name] || null; }
   const DISH_ORDER = ["Stir-Fry", "Stew", "Grilled Dish", "Soup", "Dessert", "Drink", "Fried Food", "Main Dish",
-    "Miracle Feast", "Other"];
-  const DISH_TITLE = { Other: "Other dishes" };
-  const DISH_ICON = { "Miracle Feast": "star", Other: "recipes" };
+    "Miracle Feast", "Mysterious", "Other"];
+  const DISH_TITLE = { Other: "Other dishes", Mysterious: "Mysterious dishes" };
+  const DISH_ICON = { "Miracle Feast": "star", Mysterious: "recipes", Other: "recipes" };
+  // Dishes the app used to call by another name (renamed to petitplanet.wiki's names, Dec 2026).
+  const RENAMED = {
+    "Hearty Mixed Stew": "Braised Hodgepodge", "Seabreeze Lobster Stew": "Dreamy Seabreeze Lobster Stew",
+    "Chromabloom Melon Tea": "Floral Melon Tea", "Dreamy Grilled Shrimp with Fruit": "Grilled Shrimp & Lobster Fruit Platter",
+    "Garden Fresh Pizza": "Rustic Veggie Pizza", "Ocean Breeze Pizza": "Sea Breeze Pizza",
+    "Tomato & Bamboo Shoot Borscht": "Tomato & Shoot Borscht"
+  };
+  // "Produce" in a recipe = any crop: fruit, vegetable, grain and the like.
+  const PRODUCE = ["Fruit", "Vegetable", "Grain", "Corn", "Pepper", "Garlic", "Mushroom", "Bamboo Shoot"];
 
   // Planet (Luca Arbor) level needed for each spot. Unlisted spots count as level 0.
   const AREA_LEVEL = {
@@ -96,13 +107,14 @@
     "Carrot": ["Vegetable"], "Tomato": ["Vegetable"], "Cabbage": ["Vegetable"], "Cucumber": ["Vegetable"],
     "Potato": ["Vegetable"], "Eggplant": ["Vegetable"],
     "Rice": ["Grain"], "Wheat": ["Grain"],
-    "Shrimp": ["Seafood"], "Crab": ["Seafood"], "Shellfish": ["Seafood"], "Lobster": ["Seafood"], "Sea Urchin": ["Seafood"]
+    "Shrimp": ["Seafood"], "Crab": ["Seafood"], "Shellfish": ["Seafood"], "Lobster": ["Seafood"], "Sea Urchin": ["Seafood"],
+    "Crayfish": ["Seafood"]
   };
   // [tab icon, tab name, kinds, options]. "specificOnly": you always hold a specific fruit or vegetable,
   // so the umbrella kind ("Fruit", "Vegetable") isn't offered as a chip; any fruit you tick still counts as Fruit.
   const INGREDIENT_GROUPS = [
-    ["fish", "Fish & seafood", ["Fish", "Freshwater Fish", "Saltwater Fish", "Seafood", "Shrimp", "Crab", "Shellfish", "Lobster", "Sea Urchin"],
-      { sections: [["Fish", ["Fish", "Freshwater Fish", "Saltwater Fish"]], ["Seafood", ["Seafood", "Shrimp", "Crab", "Shellfish", "Lobster", "Sea Urchin"]]] }],
+    ["fish", "Fish & seafood", ["Fish", "Freshwater Fish", "Saltwater Fish", "Seafood", "Shrimp", "Crab", "Shellfish", "Lobster", "Sea Urchin", "Crayfish"],
+      { sections: [["Fish", ["Fish", "Freshwater Fish", "Saltwater Fish"]], ["Seafood", ["Seafood", "Shrimp", "Crab", "Shellfish", "Lobster", "Sea Urchin", "Crayfish"]]] }],
     ["spring", "Fruit", ["Fruit", "Red Fruit", "Yellow Fruit", "Green Fruit", "Blue Fruit", "Apple", "Plum", "Melon", "Mango", "Avocado", "Strawberry", "Blueberry", "Dragon Fruit", "Pineapple", "Passion Fruit", "Cactus Fruit"], { specificOnly: true }],
     ["Near Crops", "Vegetables", ["Vegetable", "Green Vegetable", "Red Vegetable", "Yellow Vegetable", "Carrot", "Tomato", "Cabbage", "Cucumber", "Potato", "Eggplant", "Pepper", "Garlic", "Corn", "Bamboo Shoot", "Mushroom"], { specificOnly: true }],
     ["Grassland", "Grain & more", ["Grain", "Rice", "Wheat", "Milk", "Egg", "Meat", "Flower"],
@@ -127,6 +139,7 @@
   const caught = {};
   function readCaught(raw) {
     CATS.forEach(function (k) { caught[k] = new Set(raw[k] || []); });
+    caught.recipes = new Set(Array.from(caught.recipes).map(function (n) { return RENAMED[n] || n; }));
     // One version briefly saved shore-dwellers in three lists: fold them back in.
     ["crust", "shell", "critters"].forEach(function (k) {
       (raw[k] || []).forEach(function (name) { caught.shore.add(name); });
@@ -166,6 +179,13 @@
 
   // ---------- Quality (best quality caught / dish proficiency) ----------
   const quality = load(STORE_QUALITY, {});
+  function renameQuality() {
+    Object.keys(RENAMED).forEach(function (o) {
+      const k = "recipes:" + o;
+      if (k in quality) { quality["recipes:" + RENAMED[o]] = quality[k]; delete quality[k]; }
+    });
+  }
+  renameQuality();
   const Q_MAX = 4;
   function hasQuality(item) { return !item.feast; }
   function qualityOf(item) {
@@ -256,6 +276,8 @@
     if (item.cat === "recipes") {
       if (item.type === "Secret") return settings.secrets.indexOf(item.name) !== -1;
       // A Miracle Feast can only turn up once you can cook a dish of its kind.
+      // A Mysterious dish, once you can cook anything with its cookware.
+      if (item.mystery) return DATA.recipes.some(function (r) { return !r.feast && r.cookware === item.cookware && isAvailable(r); });
       if (item.feast) return DATA.recipes.some(function (r) { return !r.feast && r.dish === item.feastOf && isAvailable(r); });
       const need = item.level == null ? FREESTYLE_LEVEL : item.level;
       return settings.chef >= need;
@@ -404,7 +426,9 @@
     const text = el("span", "row-text");
     text.appendChild(el("span", "row-name", item.name));
     const sub = el("span", "row-sub");
-    if (item.feast) {
+    if (item.mystery) {
+      sub.appendChild(withIcon("span", null, "recipes", "Chance with the " + item.cookware));
+    } else if (item.feast) {
       sub.appendChild(withIcon("span", null, "star", "Lucky " + item.feastOf));
     } else if (isRecipe) {
       if (item.type === "Secret") sub.appendChild(el("span", null, "Secret" + (item.from ? " · " + item.from : "")));
@@ -435,7 +459,10 @@
     const details = el("div", "row-details");
     const facts = el("div", "facts");
     if (item.price != null) facts.appendChild(withIcon("span", "fact gold", "coin", item.price + " Dough"));
-    if (item.feast) {
+    if (item.mystery) {
+      facts.appendChild(withIcon("span", "fact", "recipes",
+        "Can turn up by chance when cooking anything with the " + item.cookware));
+    } else if (item.feast) {
       facts.appendChild(withIcon("span", "fact", "star",
         "Can appear by luck when cooking a dish of this kind: " + item.feastOf));
     } else if (isRecipe) {
@@ -618,8 +645,10 @@
       new Option(isRecipe ? "Not learned yet" : "Not caught", "missing"),
       new Option(isRecipe ? "Learned" : "Caught", "done"));
     const so = $("col-sort");
-    so.replaceChildren(new Option("A → Z", "name"), new Option("Price ↓", "price"));
-    so.appendChild(isRecipe ? new Option("Level ↑", "level") : new Option("Rarity ↓", "rarity"));
+    // A dish has no fixed price (it depends on its ingredients), so recipes sort by name or level only.
+    so.replaceChildren(new Option("Name", "name"));
+    if (isRecipe) so.appendChild(new Option("Level", "level"));
+    else { so.appendChild(new Option("Price", "price")); so.appendChild(new Option("Rarity", "rarity")); }
     currentSpot = null;
     $("col-search").placeholder = "Search " + CAT_LABEL[currentCat] + "…";
     $("cat-label").textContent = CAT_TITLE[currentCat];
@@ -636,15 +665,26 @@
     });
   }
 
-  function sorter(sort) {
+  // Sort direction per sort, remembered: 1 = A→Z / low→high, -1 = Z→A / high→low.
+  const STORE_SORTDIR = "pp.sortdir.v1";
+  const sortDir = load(STORE_SORTDIR, {});
+  const DEFAULT_DIR = { name: 1, price: -1, rarity: -1, level: 1 };
+  function dirOf(sort) { return sortDir[sort] || DEFAULT_DIR[sort] || 1; }
+  function showSortDir() {
+    const sort = $("col-sort").value, d = dirOf(sort), b = $("col-sortdir");
+    b.textContent = sort === "name" ? (d === 1 ? "↓ A to Z" : "↑ Z to A") : (d === 1 ? "↑ Low to high" : "↓ High to low");
+    b.setAttribute("aria-label", "Sort order: " + b.textContent.slice(2) + ". Tap to flip.");
+  }
+  function sorter(sort, dir) {
+    dir = dir || 1;
     return function (a, b) {
-      if (sort === "price") return (b.price || 0) - (a.price || 0) || a.name.localeCompare(b.name);
-      if (sort === "rarity") return b.rarity - a.rarity || a.name.localeCompare(b.name);
-      if (sort === "level") {
-        const la = a.level == null ? FREESTYLE_LEVEL : a.level, lb = b.level == null ? FREESTYLE_LEVEL : b.level;
-        return la - lb || a.name.localeCompare(b.name);
-      }
-      return a.name.localeCompare(b.name);
+      let d;
+      if (sort === "price") d = (a.price || 0) - (b.price || 0);
+      else if (sort === "rarity") d = a.rarity - b.rarity;
+      else if (sort === "level") {
+        d = (a.level == null ? FREESTYLE_LEVEL : a.level) - (b.level == null ? FREESTYLE_LEVEL : b.level);
+      } else d = a.name.localeCompare(b.name);
+      return d * dir || a.name.localeCompare(b.name);
     };
   }
 
@@ -671,7 +711,8 @@
       if (status === "done" && !isDone(it)) return false;
       if (status === "missing" && isDone(it)) return false;
       return true;
-    }).sort(sorter(sort));
+    }).sort(sorter(sort, dirOf(sort)));
+    showSortDir();
 
     const groups = groupKeys(items).map(function (k) {
       return { key: k, title: groupTitle(k), ico: groupIcon(k),
@@ -802,8 +843,11 @@
     cats.forEach(function (k) { items = items.concat(available(k)); });
     items = items.filter(function (c) {
       if (season && c.seasons.indexOf("all") === -1 && c.seasons.indexOf(season) === -1) return false;
-      if (c.time !== "all" && c.time !== time) return false;
-      if (c.weather !== "any" && c.weather !== weather) return false;
+      // "Day only" / "Rain only": just the creatures that never show up at another time / in other weather.
+      if (time === "dayonly" || time === "nightonly") { if (c.time !== time.replace("only", "")) return false; }
+      else if (c.time !== "all" && c.time !== time) return false;
+      if (weather === "rainonly" || weather === "snowonly") { if (c.weather !== weather.replace("only", "y")) return false; }
+      else if (c.weather !== "any" && c.weather !== weather) return false;
       if (homeOnly && !isHome(c)) return false;
       if (missingOnly && caught[c.cat].has(c.name)) return false;
       return true;
@@ -846,6 +890,7 @@
   }
   function have(kind) {
     if (pantry.has(kind)) return true;
+    if (kind === "Produce") return PRODUCE.some(have);
     return Array.from(pantry).some(function (p) { return (PARENTS[p] || []).indexOf(kind) !== -1; });
   }
   function missingSlots(r) {
@@ -871,6 +916,7 @@
     learnedRecipes().forEach(function (r) {
       r.ingredients.map(parseSlot).forEach(function (s) { if (!s.unknown) s.options.forEach(function (o) { used.add(o); }); });
     });
+    if (used.has("Produce")) PRODUCE.forEach(function (k) { used.add(k); });
     return INGREDIENT_GROUPS.map(function (g) {
       return { icon: g[0], label: g[1], specificOnly: !!(g[3] && g[3].specificOnly), sections: g[3] && g[3].sections, kinds: g[2].filter(function (k) {
         return used.has(k) || (PARENTS[k] || []).some(function (p) { return used.has(p); });
@@ -1007,6 +1053,7 @@
     saveCaught();
     Object.keys(quality).forEach(function (k) { delete quality[k]; });
     if (data.quality) Object.assign(quality, data.quality);
+    renameQuality();
     save(STORE_QUALITY, quality);
     if (data.settings) { Object.assign(settings, data.settings); saveSettings(); }
     if (data.pantry) { pantry.clear(); data.pantry.forEach(function (p) { pantry.add(p); }); save(STORE_COOK, data.pantry); }
@@ -1202,6 +1249,12 @@
     ["col-group", "col-where", "col-type", "col-status", "col-sort"].forEach(function (id) {
       $(id).addEventListener("change", renderCollection);
     });
+    $("col-sortdir").addEventListener("click", function () {
+      const s = $("col-sort").value;
+      sortDir[s] = -dirOf(s);
+      save(STORE_SORTDIR, sortDir);
+      renderCollection();
+    });
     $("secret-add").addEventListener("click", addSecret);
     $("secret-input").addEventListener("keydown", function (e) { if (e.key === "Enter") addSecret(); });
 
@@ -1277,12 +1330,23 @@
   }
 
   init();
-  // Small bridge for cloud.js (Google Drive save).
+  // Small bridge for cloud.js (Google Drive save) and sale.js (Best sale).
   window.PPApp = {
     snapshot: snapshot,
     apply: applySnapshot,
     onChange: function (f) { changeListeners.push(f); },
-    count: function () { let n = 0; CATS.forEach(function (k) { n += caught[k].size; }); return n; }
+    count: function () { let n = 0; CATS.forEach(function (k) { n += caught[k].size; }); return n; },
+    data: DATA,
+    available: available,
+    learnedRecipes: learnedRecipes,
+    qualityOf: qualityOf,
+    parseSlot: parseSlot,
+    parents: PARENTS,
+    produce: PRODUCE,
+    settings: settings,
+    saveSettings: saveSettings,
+    serverOffset: SERVER_UTC_OFFSET,
+    icon: icon
   };
   document.dispatchEvent(new Event("ppapp-ready"));
 })();

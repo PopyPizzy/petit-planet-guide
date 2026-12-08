@@ -384,6 +384,14 @@ main { padding: 0 14px calc(110px + env(safe-area-inset-bottom)); max-width: 720
   box-shadow: var(--shadow);
 }
 .filters label { display: grid; gap: 4px; font-size: 0.78rem; color: var(--muted); }
+.sortwrap { grid-column: 1 / -1; display: grid; gap: 4px; }
+.sortrow { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.sortdir {
+  font: inherit; font-size: 0.85rem; font-weight: 800; white-space: nowrap;
+  border: none; border-radius: 12px; padding: 8px 14px; cursor: pointer;
+  background: var(--pill); color: var(--pill-text);
+}
+.sortdir:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 select, input[type="text"], input[type="number"] {
   font: inherit;
   color: var(--text);
@@ -921,3 +929,38 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .tabbar button.active { color: var(--gold); }
 .tabbar button.active .ring { border-color: var(--gold); }
 .tabbar button.active .nav-img { transform: translateY(-2px) scale(1.1); }
+
+/* ---------- Best sale ---------- */
+.cook-seg { margin-top: 2px; }
+.sale-search { margin: 4px 0 4px; }
+#sale-q { margin-top: 10px; }
+.sale-count { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-weight: 800; font-size: 0.9rem; color: var(--muted); }
+.stepper { display: flex; align-items: center; gap: 6px; }
+.stepper button { font: inherit; font-weight: 900; font-size: 1.1rem; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--panel-2); color: var(--text); cursor: pointer; }
+.stepper input[type="number"] { width: 64px; text-align: center; padding: 6px 4px; }
+.sale-realrow, .sale-teach { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 0.85rem; color: var(--muted); font-weight: 700; }
+.sale-realrow input, .sale-teach input { width: 90px !important; flex: none; }
+.sale-teach { width: 100%; margin-top: 2px; }
+.market summary { font-weight: 900; cursor: pointer; display: flex; align-items: center; gap: 6px; list-style: none; }
+.market summary::-webkit-details-marker { display: none; }
+.market summary::after { content: "▾"; margin-left: auto; color: var(--muted); }
+.market[open] summary::after { content: "▴"; }
+.market summary .ico { width: 16px; height: 16px; color: var(--ink); }
+#market-stamp.warn { color: var(--warn-text); background: var(--warn); border-radius: 10px; padding: 6px 10px; }
+.market-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px 10px; margin: 10px 0; }
+.market-cell { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.88rem; font-weight: 700; }
+.market-cell input[type="number"] { width: 64px; flex: none; padding: 5px 6px; text-align: center; }
+.sale-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sale-opt { background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px; }
+.sale-opt.best { box-shadow: 0 0 0 2px var(--gold) inset, var(--shadow); }
+.sale-opt.na { opacity: 0.7; }
+.sale-head { display: flex; align-items: center; gap: 10px; }
+.sale-rank { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 0.85rem; background: var(--panel-2); color: var(--muted); }
+.sale-opt.best .sale-rank { background: var(--gold); color: var(--pill); }
+.sale-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.sale-name { font-weight: 900; }
+.sale-line { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+.sale-amt { flex: none; display: inline-flex; align-items: center; gap: 4px; font-weight: 900; font-size: 1.05rem; }
+.sale-amt .ico { width: 16px; height: 16px; color: var(--gold-deep); }
+.sale-notes { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0 36px; }
+.sale-none { text-align: center; color: var(--muted); font-size: 0.88rem; padding: 10px; }

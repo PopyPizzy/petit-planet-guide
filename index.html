@@ -74,7 +74,8 @@
         </select></label>
         <label id="wrap-type" hidden>Dish<select id="col-type"></select></label>
         <label>Status<select id="col-status"></select></label>
-        <label>Sort<select id="col-sort"></select></label>
+        <div class="sortwrap"><label for="col-sort">Sort</label>
+          <div class="sortrow"><select id="col-sort"></select><button type="button" class="sortdir" id="col-sortdir"></button></div></div>
       </div>
       <div id="col-groups"></div>
       <p class="empty" id="col-empty" hidden>Nothing matches these filters.</p>
@@ -111,12 +112,16 @@
           <label><input type="radio" name="time" value="auto"><span data-ico="allday"></span>Auto</label>
           <label><input type="radio" name="time" value="day"><span data-ico="day"></span>Day</label>
           <label><input type="radio" name="time" value="night"><span data-ico="night"></span>Night</label>
+          <label><input type="radio" name="time" value="dayonly"><span data-ico="day"></span>Day only</label>
+          <label><input type="radio" name="time" value="nightonly"><span data-ico="night"></span>Night only</label>
         </fieldset>
         <fieldset class="chips">
           <legend>Weather</legend>
           <label><input type="radio" name="weather" value="clear"><span data-ico="clear"></span>Clear</label>
           <label><input type="radio" name="weather" value="rainy"><span data-ico="rainy"></span>Rain</label>
           <label><input type="radio" name="weather" value="snowy"><span data-ico="snowy"></span>Snow</label>
+          <label><input type="radio" name="weather" value="rainonly"><span data-ico="rainy"></span>Rain only</label>
+          <label><input type="radio" name="weather" value="snowonly"><span data-ico="snowy"></span>Snow only</label>
         </fieldset>
         <div class="switches now-switches">
           <label class="switch"><span>Only on my planet</span><input type="checkbox" id="now-home" role="switch" checked></label>
@@ -131,6 +136,40 @@
 
     <!-- Cook -->
     <section id="view-cook" class="view" data-title="What can I cook?" hidden>
+      <div class="seg cook-seg" id="cook-switch" role="group" aria-label="Cook tools">
+        <button type="button" data-cmode="cook" class="active" aria-pressed="true">What can I cook?</button>
+        <button type="button" data-cmode="sale" aria-pressed="false">Best sale</button>
+      </div>
+      <div id="sale-view" hidden>
+        <div class="panel">
+          <h2><span data-ico="coin"></span>What are you selling?</h2>
+          <label class="searchbox sale-search"><span data-ico="search"></span>
+            <input type="search" id="sale-item" list="sale-items" autocomplete="off" placeholder="A fish, bug, shore-dweller or crop…" aria-label="Item to sell">
+          </label>
+          <datalist id="sale-items"></datalist>
+          <fieldset class="chips" id="sale-q" hidden><legend>Quality</legend></fieldset>
+          <div class="sale-count" id="sale-count-row" hidden>
+            <span>How many</span>
+            <div class="stepper">
+              <button type="button" id="sale-minus" aria-label="One less">−</button>
+              <input type="number" id="sale-n" min="1" max="999" value="1" inputmode="numeric" aria-label="How many">
+              <button type="button" id="sale-plus" aria-label="One more">+</button>
+            </div>
+          </div>
+          <div id="sale-real"></div>
+        </div>
+        <details class="panel market" id="sale-market">
+          <summary><span data-ico="Near Crops"></span>Today's Greenmarket prices</summary>
+          <p class="hint">Type the price on the board for the crops your market (or a market you can visit) is buying. Leave the others empty.</p>
+          <p class="hint" id="market-stamp"></p>
+          <div class="market-grid" id="market-grid"></div>
+          <button type="button" class="btn small light" id="market-clear">Clear prices</button>
+        </details>
+        <h2 class="section-title"><span data-ico="sparkle"></span><span id="sale-title">Best ways to sell</span></h2>
+        <ol class="sale-list" id="sale-list"></ol>
+        <p class="empty" id="sale-empty">Pick something to sell to see your options.</p>
+      </div>
+      <div id="cook-view">
       <div class="panel">
         <h2><span data-ico="sparkle"></span>My ingredients</h2>
         <p class="hint">Tick what you have. Only ingredients your learned recipes use are listed.</p>
@@ -148,6 +187,7 @@
       <p class="empty" id="cook-can-empty" hidden></p>
       <h2 class="section-title" id="cook-almost-title"><span data-ico="sparkle"></span>Missing just one ingredient</h2>
       <ul class="rows" id="cook-almost"></ul>
+      </div>
     </section>
 
     <!-- Settings -->
@@ -235,6 +275,7 @@
           <summary>About this guide</summary>
           <p class="hint">Data last updated: <strong id="data-date"></strong>.<br>
             Free, non-commercial fan-made guide, not affiliated with or endorsed by HoYoverse. Data compiled from community guide sites (meowdb, GameWith).<br>
+            Dish recipes updated from <a href="https://petitplanet.wiki/Dish" target="_blank" rel="noopener">petitplanet.wiki</a>, used under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>; the adapted recipe data is shared under the same licence.<br>
             Petit Planet content © All rights reserved by COGNOSPHERE. Other properties belong to their respective owners.<br>
             Privacy: this guide has no server and collects nothing. If you choose “Save to Google Drive”, your progress is stored only in your own Google Drive (a hidden folder just for this app), and Google's sign-in is loaded only then.<br>
             Font: Nunito (SIL Open Font License). “Unverified” entries still need checking; “?” means an ingredient isn't documented yet.</p>
@@ -262,5 +303,6 @@
   <script src="data/quality-in-game.js"></script>
   <script src="app.js"></script>
   <script src="cloud.js"></script>
+  <script src="sale.js"></script>
 </body>
 </html>
