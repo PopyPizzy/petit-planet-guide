@@ -1,6 +1,6 @@
 // Google Drive save: keeps one file (pp-save.json) in the hidden app folder of the player's own Google Drive.
 // The app can only see that folder, never the rest of the Drive. Nothing goes to any other server.
-// Google's sign-in script is only loaded when the player taps "Save to Google Drive" or "Sync now".
+// Google's sign-in script is only loaded once the player has chosen "Save to Google Drive".
 (function () {
   "use strict";
 
@@ -19,7 +19,7 @@
   let st = load();
   function keep() { localStorage.setItem(STORE, JSON.stringify(st)); }
 
-  let token = null, tokenUntil = 0, tokenClient = null, gisLoading = null, busy = false, pushTimer = null, applying = false;
+  let token = null, tokenUntil = 0, tokenClient = null, gisLoading = null, busy = false, pushTimer = null, applying = false, armed = false;
 
   function haveToken() { return token && Date.now() < tokenUntil - 60000; }
   function loadGis() {
@@ -51,7 +51,7 @@
           },
           error_callback: function (err) {
             fail(new Error(err && err.type === "popup_failed_to_open"
-              ? "The Google sign-in window was blocked. Tap the button again (or allow pop-ups for this site)."
+              ? "The Google sign-in window was blocked. Try again, or allow pop-ups for this site."
               : "Google sign-in was closed."));
           }
         });
@@ -63,7 +63,7 @@
     opts = opts || {};
     opts.headers = Object.assign({ Authorization: "Bearer " + token }, opts.headers || {});
     return fetch(url, opts).then(function (r) {
-      if (r.status === 401) { token = null; throw new Error("Google sign-in expired. Tap Sync now."); }
+      if (r.status === 401) { token = null; armFirstTap(); throw new Error("Google sign-in expired. It renews at your next tap."); }
       if (!r.ok) throw new Error("Google Drive error (" + r.status + ").");
       return r.status === 204 ? null : r.json();
     });
@@ -155,7 +155,7 @@
   function onLocalChange() {
     if (!st.linked || applying) return;
     st.dirty = true; st.localAt = Date.now(); keep();
-    if (!haveToken()) { render(); return; }
+    if (!haveToken()) { render(); armFirstTap(); return; }
     clearTimeout(pushTimer);
     pushTimer = setTimeout(function () { sync(false); }, 4000);
   }
@@ -174,6 +174,19 @@
     document.querySelectorAll("#cloud button").forEach(function (b) { b.disabled = busy; });
   }
 
+  // Google only renews the sign-in from a tap, so the first tap anywhere after opening the app does it
+  // (its window flashes for a moment, nothing to type), then syncs. The tap still does what you tapped.
+  function armFirstTap() {
+    if (armed || !st.linked) return;
+    armed = true;
+    loadGis().catch(function () {});   // ready before the tap, so the sign-in window isn't blocked
+    document.addEventListener("click", function onTap() {
+      armed = false;
+      document.removeEventListener("click", onTap, true);
+      if (st.linked && !haveToken()) sync(false);
+    }, true);
+  }
+
   function start() {
     if (!GOOGLE_CLIENT_ID || !$("cloud")) return;
     $("cloud").hidden = false;
@@ -182,11 +195,13 @@
     $("cloud-off").addEventListener("click", disconnect);
     $("cloud-delete").addEventListener("click", removeCloud);
     window.PPApp.onChange(onLocalChange);
-    // Coming back to the app while signed in: pick up changes made on another device.
+    // Coming back to the app: pick up changes made on another device (or wait for the next tap if signed out).
     document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState === "visible" && st.linked && haveToken()) sync(false);
+      if (document.visibilityState !== "visible" || !st.linked) return;
+      if (haveToken()) sync(false); else armFirstTap();
     });
-    render(st.linked ? "Tap Sync now to sign in and sync." : "");
+    if (st.linked) armFirstTap();
+    render(st.linked ? "Your progress syncs at your first tap." : "");
   }
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);
 })();
