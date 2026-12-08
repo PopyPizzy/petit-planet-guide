@@ -1073,3 +1073,12 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .crop-btn .crop-ico svg { width: 24px; height: 24px; }
 .growbar #tool-hint { margin: 4px 0 0; font-size: 0.78rem; }
 .cell.preview { box-shadow: 0 0 0 1px rgba(255,255,255,.7) inset; }
+/* Fertiliser tint on a planted plot: QualityPro purple, YieldBoost yellow, FastGro blue */
+:root { --fz-quality: rgba(154, 111, 240, 0.55); --fz-yield: rgba(242, 194, 48, 0.55); --fz-fast: rgba(80, 160, 235, 0.55); }
+.cell .fert { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0; }
+.cell .crop-ico, .cell .days { z-index: 1; }
+.cell .crop-ico { position: relative; }
+.cell .fert.quality, .fert-dot.quality { background: var(--fz-quality); }
+.cell .fert.yield, .fert-dot.yield { background: var(--fz-yield); }
+.cell .fert.fast, .fert-dot.fast { background: var(--fz-fast); }
+.fert-dot { width: 12px; height: 12px; border-radius: 3px; border: 2px solid #fff; }

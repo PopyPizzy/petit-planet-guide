@@ -34,6 +34,8 @@
   const MAX_SIDE = 20;
   const MARK = { plump: "Plump", strange: "Strange", dream: "Dreamcrown", radiant: "Radiant Dreamcrown" };
   const MARK_LV = { plump: 1, strange: 1, dream: 6, radiant: 12 };
+  // Fertiliser logged on a tile (tile.f), shown as a see-through tint.
+  const FERT = { quality: "QualityPro", yield: "YieldBoost", fast: "FastGro" };
   // Luca Arbor: farming starts with 35 plots at Lv. 2, then +5 at these levels (in-game level rewards).
   const PLOT_UP = [3, 6, 8, 11, 16, 18, 21, 22, 26, 27, 29];
   function plotsAt(l) { return l < 2 ? 0 : 35 + 5 * PLOT_UP.filter(function (x) { return x <= l; }).length; }
@@ -42,7 +44,7 @@
   let A = null, S = null;
   const $ = function (id) { return document.getElementById(id); };
   let tool = "plant";
-  let brushCrop = null, brushDay = 0, markKind = "plump";
+  let brushCrop = null, brushDay = 0, markKind = "plump", fertKind = "quality";
   let preview = null;            // the current plan, drawn faded on the grids
   let flash = "";                // a one-off message ("Logged 9 crops…")
 
@@ -178,10 +180,10 @@
       if (st === "withered") { delete field.tiles[i]; cleared++; return; }
       if (st !== "ready") return;
       const bed = beds.byCell[i] || { b: "plain", p: null };
-      f.log.push({ t: Date.now(), c: t.c, b: bed.b, p: bed.p, m: t.m || null });
+      f.log.push({ t: Date.now(), c: t.c, b: bed.b, p: bed.p, m: t.m || null, f: t.f || null });
       picked++; if (isPurple(t.m)) purple++;
       const info = INFO[t.c];
-      t.k++; t.m = null;
+      t.k++; t.m = null; delete t.f;
       if (t.k >= info[1]) { if (info[1] > 1) t.w = true; else delete field.tiles[i]; }
       else t.n = day + info[0];
     });
@@ -333,6 +335,7 @@
     plant: "Tap or drag over plots to plant.",
     mark: "Tap the crops that turned in game.",
     erase: "Tap or drag to clear planted tiles.",
+    fert: "Tap or drag over planted crops to log the fertiliser you used. Tap again to remove it. It clears when you press Harvested.",
     plots: "Tap or drag to say which squares are farm plots. Squares that aren't show dashed."
   };
   function renderTools() {
@@ -343,6 +346,7 @@
     });
     $("plant-opts").hidden = tool !== "plant";
     $("mark-opts").hidden = tool !== "mark";
+    $("fert-opts").hidden = tool !== "fert";
     const strip = $("brush-crops");
     strip.replaceChildren();
     if (!brushCrop) brushCrop = NAMES.find(function (n) { return INFO[n][2] === "glenn" && INFO[n][3] <= lv(); }) || NAMES[0];
@@ -357,6 +361,15 @@
     document.querySelectorAll("#brush-days button").forEach(function (b) {
       b.classList.toggle("active", Number(b.dataset.day) === brushDay);
     });
+    const fertOk = function (k) { return FERT_LV[FERT[k]] <= lv(); };
+    if (!fertOk(fertKind)) fertKind = Object.keys(FERT).find(fertOk) || fertKind;
+    document.querySelectorAll("#fert-opts button").forEach(function (b) {
+      b.hidden = !fertOk(b.dataset.fert);
+      b.classList.toggle("active", b.dataset.fert === fertKind);
+    });
+    const fertBtn = document.querySelector('#grow-tools [data-tool="fert"]');
+    fertBtn.hidden = !Object.keys(FERT).some(fertOk);
+    if (fertBtn.hidden && tool === "fert") { tool = "plant"; return renderTools(); }
     if (MARK_LV[markKind] > lv()) markKind = "plump";
     document.querySelectorAll("#mark-opts button").forEach(function (b) {
       b.hidden = MARK_LV[b.dataset.mark] > lv();
@@ -383,9 +396,10 @@
         cell.appendChild(window.ppCropIcon(t.c));
         if (st === "growing") cell.appendChild(el("span", "days", String(t.n - day)));
       }
+      if (t.f) cell.appendChild(el("span", "fert " + t.f));
       if (t.m) cell.appendChild(el("span", "badge " + t.m));
       const when = st === "ready" ? "ready to pick" : st === "withered" ? "withered" : "ready " + (t.n - day === 1 ? "tomorrow" : "in " + (t.n - day) + " days");
-      cell.title = t.c + " · " + when + (t.m ? " · " + MARK[t.m] : "");
+      cell.title = t.c + " · " + when + (t.f ? " · " + FERT[t.f] : "") + (t.m ? " · " + MARK[t.m] : "");
       return;
     }
     const pv = preview && preview.cells[fl.id + ":" + i];
@@ -498,6 +512,12 @@
       } else if (!isPlot) return;
       else if (tool === "plant") plant(field, i, brushCrop, day - brushDay);
       else if (tool === "erase") delete field.tiles[i];
+      else if (tool === "fert") {
+        const t = field.tiles[i];
+        if (!t || t.w) return;
+        if (eraseMark == null) eraseMark = t.f === fertKind;           // first tile decides: add or remove
+        if (eraseMark) delete t.f; else t.f = fertKind;
+      }
       else if (field.tiles[i]) {
         const t = field.tiles[i];
         if (eraseMark == null) eraseMark = t.m === markKind;
@@ -604,11 +624,20 @@
   }
 
   // What the harvests say: purple rates per bed, and per spot in a Strange bed.
+  function fertLine(f) {
+    const out = [];
+    Object.keys(FERT).forEach(function (k) {
+      let n = 0, p = 0;
+      f.log.forEach(function (e) { if (e.f === k) { n++; if (isPurple(e.m)) p++; } });
+      if (n) out.push(FERT[k] + ": " + n + " picked, " + Math.round(p / n * 100) + "% purple");
+    });
+    return out.length ? " With fertiliser — " + out.join("; ") + "." : "";
+  }
   function renderStats(f) {
     const pr = purpleRate(f, "plump"), sr = purpleRate(f, "strange");
     $("hl-summary").textContent = f.log.length
       ? f.log.length + " crops logged. Plump beds: " + (pr.n ? Math.round(pr.r * 100) + "% purple of " + pr.n : "none yet") +
-        ". Strange beds: " + (sr.n ? Math.round(sr.r * 100) + "% purple of " + sr.n : "none yet") + "."
+        ". Strange beds: " + (sr.n ? Math.round(sr.r * 100) + "% purple of " + sr.n : "none yet") + "." + fertLine(f)
       : "Mark Strange / Plump crops on your fields, then press Harvested: the app keeps count here.";
     const heat = $("hl-heat");
     heat.replaceChildren();
@@ -633,9 +662,9 @@
   function copyStats() {
     const f = farm();
     const rows = f.log.map(function (e) {
-      return new Date(e.t).toISOString().slice(0, 10) + "\t" + e.c + "\t" + e.b + "\t" + (e.p == null ? "" : e.p) + "\t" + (e.m || "plain");
+      return new Date(e.t).toISOString().slice(0, 10) + "\t" + e.c + "\t" + e.b + "\t" + (e.p == null ? "" : e.p) + "\t" + (e.m || "plain") + "\t" + (e.f ? FERT[e.f] : "");
     });
-    const text = "date\tcrop\tbed\tspot(0-8)\tresult\n" + rows.join("\n");
+    const text = "date\tcrop\tbed\tspot(0-8)\tresult\tfertiliser\n" + rows.join("\n");
     const btn = $("hl-copy");
     const done = function () { btn.textContent = "Copied ✓"; setTimeout(function () { btn.textContent = "Copy the harvest data"; }, 2000); };
     if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { window.prompt("Copy:", text); });
@@ -664,6 +693,9 @@
     });
     document.querySelectorAll("#mark-opts button").forEach(function (b) {
       b.addEventListener("click", function () { markKind = b.dataset.mark; renderTools(); });
+    });
+    document.querySelectorAll("#fert-opts button").forEach(function (b) {
+      b.addEventListener("click", function () { fertKind = b.dataset.fert; renderTools(); });
     });
     $("field-new").addEventListener("click", function () { const g = farm(); g.fields = g.fields.concat([newField(g)]); saveFarm(g); render(); });
     $("farm-pertype").addEventListener("change", function () { const g = farm(); const v = parseInt(this.value, 10); g.perType = v > 0 ? v : null; saveFarm(g); render(); });
