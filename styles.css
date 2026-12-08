@@ -33,6 +33,14 @@
   --ped-todo: #e9e4d3;
   --ico-todo: #bdb5a1;
   --icon-eye: #fbf8ee;
+  /* Icon system: one glyph colour (the game's warm brown; warm cream in dark mode). Gold = active/done only.
+     Cream bubbles with brown ink (like the game's tool bubbles) look the same in both modes. */
+  --ink: #6b4a2e;
+  --bubble: radial-gradient(circle at 40% 30%, #fffbec 0%, #f4ecd2 55%, #e8dcb8 100%);
+  --bubble-ink: #6b4a2e;
+  --bubble-ink-todo: #c4b28e;
+  --bubble-eye: #f6eed6;
+  --bubble-edge: inset 0 -2px 0 rgba(107, 74, 46, 0.12), 0 1px 2px rgba(74, 63, 53, 0.12);
   --shadow: 0 2px 0 rgba(74, 63, 53, 0.08), 0 6px 16px rgba(74, 63, 53, 0.06);
   --radius: 20px;
   color-scheme: light;
@@ -65,6 +73,8 @@
     --ped-todo: #243a70;
     --ico-todo: #5b6f9e;
     --icon-eye: #1b2d5c;
+    --ink: #f3e3bd;
+    --bubble-edge: inset 0 -2px 0 rgba(107, 74, 46, 0.14), 0 2px 6px rgba(0, 0, 0, 0.3);
     --shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
     color-scheme: dark;
   }
@@ -147,7 +157,7 @@ body::before {
   flex: 1;
   min-width: 0;
 }
-.topbar h1 .ico { color: var(--text); width: 1em; height: 1em; }
+.topbar h1 .ico { color: var(--ink); width: 1em; height: 1em; }
 .topbar.scrolled { background: var(--band); box-shadow: 0 2px 10px rgba(0,0,0,.08); }
 @media (prefers-color-scheme: dark) { .topbar.scrolled { background: rgba(11, 22, 54, 0.92); } }
 
@@ -190,11 +200,13 @@ main { padding: 0 14px calc(110px + env(safe-area-inset-bottom)); max-width: 720
 .tile .tile-icon {
   width: 56px;
   height: 56px;
-  border-radius: 50% 50% 46% 54% / 55% 48% 52% 45%;
+  border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--ped-done);
-  color: var(--green-deep);
+  background: var(--bubble);
+  box-shadow: var(--bubble-edge);
+  color: var(--bubble-ink);
+  --icon-eye: var(--bubble-eye);
 }
 .tile .tile-icon .ico { width: 32px; height: 32px; }
 .tile .tile-name { font-size: 1.2rem; font-weight: 900; }
@@ -242,7 +254,7 @@ main { padding: 0 14px calc(110px + env(safe-area-inset-bottom)); max-width: 720
 }
 .app-tile .app-icon .ico { width: 36px; height: 36px; }
 .app-tile .app-icon.art { background: none; box-shadow: none; }
-.app-tile .app-icon.art img { width: 68px; height: 68px; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .18)); }
+.app-tile .app-icon.art img { width: 68px; height: 68px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .22)); }
 .app-icon.c-green { background: linear-gradient(160deg, #b9d66c, #7fae3a); }
 .app-icon.c-gold { background: linear-gradient(160deg, #f8d778, #e2a93a); }
 .app-icon.c-sky { background: linear-gradient(160deg, #9fd0e6, #5e9fc8); }
@@ -300,6 +312,7 @@ main { padding: 0 14px calc(110px + env(safe-area-inset-bottom)); max-width: 720
   box-shadow: var(--shadow);
   color: var(--muted);
 }
+.searchbox .ico { color: var(--ink); }
 .searchbox input {
   flex: 1;
   min-width: 0;
@@ -363,7 +376,7 @@ select:focus, input:focus { outline: none; border-color: var(--gold); }
   font-size: 1.05rem;
   margin: 14px 4px 6px;
 }
-.group-head .ico { width: 18px; height: 18px; color: var(--gold-deep); }
+.group-head .ico { width: 18px; height: 18px; color: var(--ink); }
 .group-head .count { color: var(--muted); font-size: 0.9rem; }
 .group-head::after {
   content: "";
@@ -395,22 +408,25 @@ select:focus, input:focus { outline: none; border-color: var(--gold); }
   color: inherit;
   text-align: left;
 }
+/* Row picture: official art, or a glyph on the same cream card (pale ink = not caught yet). */
 .ped {
   flex: none;
-  width: 48px;
-  height: 48px;
-  border-radius: 50% 50% 46% 54% / 55% 48% 52% 45%;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
   display: grid;
   place-items: center;
-  background: var(--ped-todo);
-  color: var(--ico-todo);
+  background: var(--bubble);
+  box-shadow: var(--bubble-edge);
+  color: var(--bubble-ink-todo);
+  --icon-eye: var(--bubble-eye);
 }
-.ped .ico { width: 28px; height: 28px; }
+.ped .ico { width: 30px; height: 30px; }
 /* Official art thumbnail (cropped from the game's Omnidex, cream background baked in) */
 .ped.art { width: 56px; height: 56px; border-radius: 16px; overflow: hidden; background: #f3f1e3; }
 .ped.art img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .row.done .ped.art { background: #f3f1e3; box-shadow: 0 0 0 2px var(--green-deep); }
-.row.done .ped { background: var(--ped-done); color: var(--green-deep); }
+.row.done .ped { color: var(--bubble-ink); box-shadow: 0 0 0 2px var(--green-deep); }
 .row-text { flex: 1; min-width: 0; }
 .row-name { font-weight: 900; font-size: 1.02rem; line-height: 1.2; }
 .row-sub {
@@ -422,7 +438,7 @@ select:focus, input:focus { outline: none; border-color: var(--gold); }
   font-size: 0.8rem;
   margin-top: 2px;
 }
-.row-sub .ico { width: 15px; height: 15px; }
+.row-sub .ico { width: 15px; height: 15px; color: var(--ink); }
 .row-sub span { display: inline-flex; align-items: center; gap: 3px; }
 .row-sub .need { color: var(--peach-text); }
 .row-sub .last {
@@ -466,7 +482,7 @@ select:focus, input:focus { outline: none; border-color: var(--gold); }
 .milestones { padding: 12px 16px 10px; margin-bottom: 12px; }
 .ms-head { display: flex; align-items: center; justify-content: space-between; font-weight: 900; }
 .ms-title { display: inline-flex; align-items: center; gap: 6px; }
-.ms-title .ico { width: 16px; height: 16px; color: var(--gold-deep); }
+.ms-title .ico { width: 16px; height: 16px; color: var(--ink); }
 .ms-track { position: relative; height: 10px; border-radius: 999px; background: var(--panel-2);
   margin: 16px 14px 32px; }
 .ms-fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px;
@@ -494,7 +510,7 @@ select:focus, input:focus { outline: none; border-color: var(--gold); }
   box-shadow: var(--shadow, 0 2px 0 rgba(0,0,0,.06));
   cursor: pointer;
 }
-.sets-line .ico { width: 18px; height: 18px; color: var(--gold-deep); }
+.sets-line .ico { width: 18px; height: 18px; color: var(--ink); }
 .sets-line .ppill { margin-left: auto; }
 .check {
   flex: none;
@@ -529,7 +545,8 @@ select:focus, input:focus { outline: none; border-color: var(--gold); }
   border-radius: 999px;
   background: var(--panel-2);
 }
-.fact .ico { width: 14px; height: 14px; }
+.fact .ico { width: 14px; height: 14px; color: var(--ink); }
+.fact.home .ico { color: inherit; }
 .fact.home { background: var(--green-soft); color: var(--green-deep); }
 .fact.away { background: var(--peach); color: var(--peach-text); }
 .fact.warn { background: var(--warn); color: var(--warn-text); }
@@ -557,7 +574,7 @@ select:focus, input:focus { outline: none; border-color: var(--gold); }
   align-items: center;
   gap: 6px;
 }
-.panel h2 .ico { width: 16px; height: 16px; color: var(--gold-deep); }
+.panel h2 .ico { width: 16px; height: 16px; color: var(--ink); }
 .field { display: grid; gap: 4px; font-size: 0.85rem; color: var(--muted); margin-top: 10px; }
 .inline { display: flex; gap: 8px; margin-top: 6px; }
 .inline input { flex: 1; min-width: 0; }
@@ -591,7 +608,8 @@ fieldset.chips label {
   font-size: 0.88rem;
   cursor: pointer;
 }
-fieldset.chips label .ico { width: 16px; height: 16px; }
+fieldset.chips label .ico { width: 16px; height: 16px; color: var(--ink); }
+fieldset.chips label:has(input:checked) .ico { color: inherit; }
 fieldset.chips input { position: absolute; opacity: 0; pointer-events: none; }
 fieldset.chips label:has(input:checked) { background: var(--pill); color: var(--pill-text); }
 fieldset.chips label:has(input:checked)::after {
@@ -610,7 +628,7 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
   align-items: center;
   gap: 8px;
 }
-.section-title .ico { width: 18px; height: 18px; color: var(--gold-deep); }
+.section-title .ico { width: 18px; height: 18px; color: var(--ink); }
 .server-clock { font-size: 0.8rem; color: var(--muted); font-weight: 700; }
 
 /* ---------- Bottom nav (dark pill, like the in-game phone) ---------- */
@@ -633,7 +651,6 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
   background: none;
   border: none;
   color: var(--pill-text);
-  opacity: .75;
   font: inherit;
   font-size: 0.68rem;
   display: grid;
@@ -651,6 +668,12 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
   border: 3px solid transparent;
 }
 .tabbar button .ico { width: 24px; height: 24px; }
-.tabbar button .nav-img { width: 30px; height: 30px; object-fit: contain; }
-.tabbar button.active { opacity: 1; color: var(--gold); }
+/* Game art: always full colour, same size and shadow; the active tab gets the gold ring, gold label and a small lift. */
+.tabbar button .nav-img {
+  width: 30px; height: 30px; object-fit: contain;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .22));
+  transition: transform .15s ease;
+}
+.tabbar button.active { color: var(--gold); }
 .tabbar button.active .ring { border-color: var(--gold); }
+.tabbar button.active .nav-img { transform: translateY(-2px) scale(1.1); }
