@@ -102,6 +102,9 @@ input[type="search"]:focus, select:focus { outline: 2px solid var(--accent); out
 .meta { color: var(--muted); font-size: 0.8rem; margin-top: 3px; }
 .meta.missing { color: var(--peach-text); }
 .tag.ing { background: var(--mint); color: var(--mint-text); }
+.tag.locked { background: var(--surface-2); color: var(--muted); }
+.card.learned { background: var(--surface); }
+.card.learned .name { color: var(--text); }
 
 .segmented {
   display: grid;

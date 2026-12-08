@@ -140,7 +140,7 @@
     btn.type = "button";
     const done = set.has(item.name);
     btn.setAttribute("aria-pressed", done ? "true" : "false");
-    btn.setAttribute("aria-label", (item.cat === "recipes" ? "Mark as cooked: " : "Mark as caught: ") + item.name);
+    btn.setAttribute("aria-label", (item.cat === "recipes" ? "Mark as learned (cooked once): " : "Mark as caught: ") + item.name);
     btn.addEventListener("click", function () {
       if (set.has(item.name)) set.delete(item.name); else set.add(item.name);
       saveCaught();
@@ -171,8 +171,10 @@
     return li;
   }
 
+  // Recipe status: hidden (not available) → available (name only) → learned (cooked once: everything shown).
   function renderRecipe(r, missingNote) {
-    const li = el("li", "card" + (caught.recipes.has(r.name) ? " done" : ""));
+    const learned = caught.recipes.has(r.name);
+    const li = el("li", "card" + (learned ? " done learned" : ""));
     const info = el("div", "info");
     const row = el("div", "name-row");
     row.appendChild(el("span", "name", r.name));
@@ -182,9 +184,16 @@
     if (r.type) meta.push(r.type);
     if (r.type === "Secret") meta.push(r.from ? "from " + r.from : "secret");
     else meta.push(r.level == null ? "Freestyle" : "Cooking Lv. " + r.level);
-    if (r.cookware) meta.push(r.cookware);
+    if (learned && r.cookware) meta.push(r.cookware);
     info.appendChild(el("div", "meta", meta.join(" · ")));
     const tags = el("div", "tags");
+    if (!learned) {
+      tags.appendChild(el("span", "tag locked", "🔒 Cook it once to reveal the ingredients"));
+      info.appendChild(tags);
+      li.appendChild(checkButton(r));
+      li.appendChild(info);
+      return li;
+    }
     r.ingredients.map(parseSlot).forEach(function (s) {
       if (s.unknown) { tags.appendChild(el("span", "tag warn", "? unknown")); return; }
       const t = el("span", "tag ing", s.options.join(" / ") + (s.quality ? (s.quality === "Stellar" ? " 🌟" : " ⭐") : ""));
@@ -221,8 +230,8 @@
     $("col-where").hidden = isRecipe;
     const st = $("col-status");
     st.replaceChildren(new Option("All", ""),
-      new Option(isRecipe ? "Not cooked yet" : "Not caught", "missing"),
-      new Option(isRecipe ? "Cooked" : "Caught", "done"));
+      new Option(isRecipe ? "Not learned yet" : "Not caught", "missing"),
+      new Option(isRecipe ? "Learned" : "Caught", "done"));
     const so = $("col-sort");
     so.replaceChildren(new Option("A → Z", "name"), new Option("Price ↓", "price"));
     so.appendChild(isRecipe ? new Option("Level ↑", "level") : new Option("Rarity ↓", "rarity"));
@@ -267,7 +276,7 @@
 
     const avail = available(currentCat);
     const n = avail.filter(function (it) { return set.has(it.name); }).length;
-    $("progress").textContent = n + " / " + avail.length + " " + CAT_LABEL[currentCat] + (isRecipe ? " cooked" : " caught");
+    $("progress").textContent = n + " / " + avail.length + " " + CAT_LABEL[currentCat] + (isRecipe ? " learned" : " caught");
   }
 
   function addSecret() {
@@ -352,10 +361,15 @@
     return slots.filter(function (s) { return !s.options.some(have); });
   }
 
+  // Only learned recipes (cooked once) count: you don't know the others' ingredients yet.
+  function learnedRecipes() {
+    return available("recipes").filter(function (r) { return caught.recipes.has(r.name); });
+  }
+
   function renderCookIngredients() {
-    // Only show kinds used by recipes you can already cook (no spoilers).
+    // Only show kinds used by recipes you've learned (no spoilers).
     const used = new Set();
-    available("recipes").forEach(function (r) {
+    learnedRecipes().forEach(function (r) {
       r.ingredients.map(parseSlot).forEach(function (s) { if (!s.unknown) s.options.forEach(function (o) { used.add(o); }); });
     });
     const host = $("cook-ingredients");
@@ -388,7 +402,8 @@
 
   function renderCook() {
     const can = [], almost = [];
-    available("recipes").forEach(function (r) {
+    const learned = learnedRecipes();
+    learned.forEach(function (r) {
       const miss = missingSlots(r);
       if (miss === null) return;
       if (miss.length === 0) can.push(r);
@@ -398,7 +413,9 @@
     can.sort(byName);
     almost.sort(function (a, b) { return byName(a.r, b.r); });
     fill($("cook-can"), $("cook-can-empty"), can.map(function (r) { return renderRecipe(r); }));
-    $("cook-can-empty").textContent = pantry.size ? "Nothing yet with these ingredients." : "Tick some ingredients to see what you can cook.";
+    $("cook-can-empty").textContent = !learned.length
+      ? "No learned recipes yet. In Collection → Recipes, tick a recipe once you've cooked it: its ingredients unlock here."
+      : pantry.size ? "Nothing yet with these ingredients." : "Tick some ingredients to see what you can cook.";
     fill($("cook-almost"), null, almost.map(function (a) { return renderRecipe(a.r, a.note); }));
     $("cook-almost-title").hidden = almost.length === 0;
   }

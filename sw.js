@@ -1,6 +1,6 @@
 // Offline support: cache the app files, serve from cache, refresh in the background.
 // Bump VERSION whenever app files or data change so phones pick up the update.
-const VERSION = "pp-guide-v2";
+const VERSION = "pp-guide-v3";
 const FILES = [
   "./",
   "index.html",
