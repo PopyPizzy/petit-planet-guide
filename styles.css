@@ -398,6 +398,10 @@ select:focus, input:focus { outline: none; border-color: var(--gold); }
   color: var(--ico-todo);
 }
 .ped .ico { width: 28px; height: 28px; }
+/* Official art thumbnail (cropped from the game's Omnidex, cream background baked in) */
+.ped.art { width: 56px; height: 56px; border-radius: 16px; overflow: hidden; background: #f3f1e3; }
+.ped.art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.row.done .ped.art { background: #f3f1e3; box-shadow: 0 0 0 2px var(--green-deep); }
 .row.done .ped { background: var(--ped-done); color: var(--green-deep); }
 .row-text { flex: 1; min-width: 0; }
 .row-name { font-weight: 900; font-size: 1.02rem; line-height: 1.2; }

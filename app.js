@@ -189,6 +189,14 @@
 
   // ---------- Helpers ----------
   const $ = function (id) { return document.getElementById(id); };
+  // Official art (data/art.js): only for names that have a thumbnail file.
+  const ART = {};
+  Object.keys(D.art || {}).forEach(function (cat) { ART[cat] = new Set(D.art[cat]); });
+  function slug(name) { return name.toLowerCase().replace(/'/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); }
+  function artUrl(item) {
+    const s = slug(item.name);
+    return ART[item.cat] && ART[item.cat].has(s) ? "img/" + item.cat + "/" + s + ".jpg" : null;
+  }
   function el(tag, cls, text) {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -258,8 +266,16 @@
     main.type = "button";
     main.setAttribute("aria-expanded", open ? "true" : "false");
     const ped = el("span", "ped");
-    ped.appendChild(icon(isRecipe ? dishIcon(item.dish) : item.kind ? SHORE_ICON[item.kind] :
-      (window.PP_ICONS[item.location] ? item.location : item.cat)));
+    const art = artUrl(item);
+    if (art) {
+      ped.classList.add("art");
+      const img = el("img");
+      img.src = art; img.alt = ""; img.loading = "lazy"; img.decoding = "async";
+      ped.appendChild(img);
+    } else {
+      ped.appendChild(icon(isRecipe ? dishIcon(item.dish) : item.kind ? SHORE_ICON[item.kind] :
+        (window.PP_ICONS[item.location] ? item.location : item.cat)));
+    }
     main.appendChild(ped);
     const text = el("span", "row-text");
     text.appendChild(el("span", "row-name", item.name));

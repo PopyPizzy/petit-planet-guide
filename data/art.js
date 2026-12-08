@@ -1,0 +1,7 @@
+// Official Petit Planet art: thumbnails cropped from the owner's own in-game Omnidex screenshots.
+// © All rights reserved by COGNOSPHERE. Only creatures listed here have a picture; the rest keep the drawn icon.
+// File name = img/<cat>/<slug>.jpg, slug = name in lower case, apostrophes dropped, other symbols -> "-".
+window.PP_DATA = window.PP_DATA || {};
+window.PP_DATA.art = {
+  fish: ["anchovy", "barred-spinefoot", "bay-salmon", "black-carp", "blackfin-pearlfish", "black-tilapia", "blue-blanquillo", "bluegill", "bluelined-angelfish", "calico-koi", "canary-wrasse", "cherry-salmon", "chum-salmon", "clownfish", "cod", "emperor-angelfish", "golden-threadfin-bream", "golden-wonder-killifish", "goldfish", "grass-carp", "hooksnout-carp", "kaluga", "large-yellow-croaker", "leopard-coral-grouper", "lights-bitterling", "longtail-butterfly-ray", "milkfish", "mosquitofish", "obscure-pufferfish", "orangeback-fairy-wrasse", "phoenix-barb", "pink-square-anthias", "piranha", "pond-smelt", "red-line-torpedo-barb", "red-stingray", "red-tilapia", "regal-tang", "rice-fish", "sardine", "shadow-bass", "silver-pacu", "silver-pomfret", "small-yellow-croaker", "snowflake-moray", "white-cloud-minnow", "yellowfin-seabream", "zebrafish"]
+};
