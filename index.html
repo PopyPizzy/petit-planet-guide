@@ -5,13 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Petit Planet Guide</title>
   <meta name="description" content="A personal guide and collection tracker for Petit Planet.">
-  <meta name="theme-color" content="#b5d27a" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" id="theme-light" content="#b3c98a" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0b1636" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preload" href="fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
+  <script>
+    // Paint in your galaxy's colours from the first frame (app.js keeps it in step afterwards).
+    try {
+      if ((JSON.parse(localStorage.getItem("pp.settings.v1")) || {}).galaxy === "taffeh") {
+        document.documentElement.dataset.galaxy = "taffeh";
+        document.getElementById("theme-light").content = "#efc07a";
+      }
+    } catch (e) {}
+  </script>
 </head>
 <body>
   <header class="topbar" id="topbar">
@@ -149,8 +158,8 @@
         <div class="who">
           <input type="text" id="set-name" class="name-input" maxlength="24" autocomplete="off" placeholder="Traveler" aria-label="Your name">
           <div class="seg galaxy-seg" id="set-galaxy" role="group" aria-label="Galaxy">
-            <button type="button" data-galaxy="hexia">Hexia</button>
-            <button type="button" data-galaxy="taffeh">Taffeh</button>
+            <button type="button" data-galaxy="hexia" class="g-hexia"><span class="gsym" aria-hidden="true"></span>Hexia</button>
+            <button type="button" data-galaxy="taffeh" class="g-taffeh"><span class="gsym" aria-hidden="true"></span>Taffeh</button>
           </div>
         </div>
         <div class="avatar-picker" id="avatar-picker" hidden>

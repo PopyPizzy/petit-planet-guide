@@ -302,6 +302,12 @@
       ped.appendChild(icon(isRecipe ? dishIcon(item.dish) : item.kind ? SHORE_ICON[item.kind] :
         (window.PP_ICONS[item.location] ? item.location : item.cat)));
     }
+    if (item.where === "hexia" || item.where === "taffeh") {
+      const tag = el("span", "gtag g-" + item.where);
+      tag.title = "Only in " + (item.where === "hexia" ? "Hexia" : "Taffeh");
+      tag.appendChild(el("span", "gsym"));
+      ped.appendChild(tag);
+    }
     main.appendChild(ped);
     const text = el("span", "row-text");
     text.appendChild(el("span", "row-name", item.name));
@@ -933,9 +939,10 @@
   // ---------- My planet: player profile ----------
   const LEVEL_RANGE = { luca: [0, 40], chef: [1, 10] };
   const UNLOCKS = { 1: "Coastal Waters & shore-dwellers", 13: "Highland (Mountain Lake, Waterfall, cliffs)" };
-  // Avatar ids: "character", "planet", or "art:<cat>:<name>" (any creature/dish picture you've ticked).
+  // Avatar ids: "character", "outfit", "planet", or "art:<cat>:<name>" (any creature/dish picture you've ticked).
   function avatarSrc(id) {
     if (id === "planet") return { src: "icons/nav-planet.png", contain: true };
+    if (id === "outfit") return { src: "img/avatar/outfit-hexia.jpg", contain: false };
     if (id && id.indexOf("art:") === 0) {
       const p = id.split(":"), cat = p[1], name = p.slice(2).join(":");
       const url = artUrl({ cat: cat, name: name });
@@ -951,7 +958,7 @@
   function renderAvatarPicker() {
     const grid = $("avatar-grid");
     grid.replaceChildren();
-    const ids = ["character", "planet"];
+    const ids = ["character", "outfit", "planet"];
     CATS.forEach(function (cat) {
       DATA[cat].forEach(function (it) {
         if (caught[cat].has(it.name) && artUrl(it)) ids.push("art:" + cat + ":" + it.name);
@@ -961,7 +968,7 @@
       const b = el("button");
       b.type = "button";
       b.setAttribute("aria-pressed", id === (settings.avatar || "character") ? "true" : "false");
-      b.setAttribute("aria-label", id === "character" ? "My character" : id === "planet" ? "My planet" : id.split(":").slice(2).join(":"));
+      b.setAttribute("aria-label", id === "character" ? "My character" : id === "outfit" ? "Leaf outfit" : id === "planet" ? "My planet" : id.split(":").slice(2).join(":"));
       const img = el("img"); img.alt = ""; img.loading = "lazy";
       setAvatarImg(img, id);
       b.appendChild(img);
@@ -1016,7 +1023,13 @@
     CATS.forEach(function (cat) { DATA[cat].forEach(function (it) { if (caught[cat].has(it.name)) entries++; }); });
     $("stat-entries").textContent = entries;
   }
+  // Galaxy colours: the whole page (via data-galaxy on <html>) and the phone's status bar.
+  function applyGalaxyTheme() {
+    document.documentElement.dataset.galaxy = settings.galaxy;
+    $("theme-light").content = settings.galaxy === "taffeh" ? "#efc07a" : "#b3c98a";
+  }
   function loadSettingsForm() {
+    applyGalaxyTheme();
     $("set-name").value = settings.name || "";
     setAvatarImg($("avatar-img"), settings.avatar || "character");
     document.querySelectorAll("#set-galaxy button").forEach(function (b) {

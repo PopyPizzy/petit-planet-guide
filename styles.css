@@ -9,8 +9,10 @@
 /* ---------- Theme (inspired by the game's cozy menus; no official assets) ---------- */
 :root {
   --bg: #f3efe0;
-  --band: #c9df93;
-  --band-2: #b5d27a;
+  /* Galaxy theme. Default = Hexia (leaf green). "Gold" is the highlight for done/selected: it takes the
+     OTHER galaxy's colour (Taffeh amber on Hexia, Hexia green on Taffeh). */
+  --band: #cbdcab;
+  --band-2: #b3c98a;
   --leaf: rgba(255, 255, 255, 0.22);
   --panel: #fbf8ee;
   --panel-2: #efe9d6;
@@ -18,11 +20,20 @@
   --muted: #9a8f7c;
   --pill: #3f3833;
   --pill-text: #f6f1e1;
-  --green: #9cc04f;
-  --green-deep: #6f9a2e;
-  --green-soft: #e3efc2;
-  --gold: #f2c14e;
-  --gold-deep: #c9921a;
+  --green: #8fab62;
+  --green-deep: #5d7b38;
+  --green-soft: #e6eed6;
+  --gold: #dc9c3e;
+  --gold-deep: #a8651c;
+  /* same in both modes (used on light cards) */
+  --gold-pale: #f9e7cc;
+  --gold-2: #efc07a;
+  --gold-ink: #8a5216;
+  /* each galaxy's own colour, for its symbol, switch and tags (never swapped) */
+  --hexia: #8fab62;
+  --hexia-deep: #5d7b38;
+  --taffeh: #dc9c3e;
+  --taffeh-deep: #a8651c;
   --sky: #d9ecf2;
   --peach: #f7dcc4;
   --peach-text: #8a4a22;
@@ -58,11 +69,11 @@
     --muted: #a8b3d1;
     --pill: #f3efe0;
     --pill-text: #3f3833;
-    --green: #a8cc5a;
-    --green-deep: #c4e07e;
+    --green: #a9c47c;
+    --green-deep: #c4dc9a;
     --green-soft: #2a4a3f;
-    --gold: #f5c95a;
-    --gold-deep: #f5c95a;
+    --gold: #eab15a;
+    --gold-deep: #f0c27a;
     --sky: #23406f;
     --peach: #4b3a3a;
     --peach-text: #ffd3b0;
@@ -77,6 +88,30 @@
     --bubble-edge: inset 0 -2px 0 rgba(107, 74, 46, 0.14), 0 2px 6px rgba(0, 0, 0, 0.3);
     --shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
     color-scheme: dark;
+  }
+}
+/* Taffeh: amber band and accents, Hexia green highlights. Dark mode keeps the navy sky. */
+:root[data-galaxy="taffeh"] {
+  --band: #f6d6a4;
+  --band-2: #efc07a;
+  --green: #dc9c3e;
+  --green-deep: #a8651c;
+  --green-soft: #f9e7cc;
+  --gold: #8fab62;
+  --gold-deep: #5d7b38;
+  --gold-pale: #e6eed6;
+  --gold-2: #b3c98a;
+  --gold-ink: #4b6a2a;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-galaxy="taffeh"] {
+    --band: #16306a;
+    --band-2: #1c3d7e;
+    --green: #eab15a;
+    --green-deep: #f3c88a;
+    --green-soft: #4a3a2a;
+    --gold: #a9c47c;
+    --gold-deep: #c4dc9a;
   }
 }
 
@@ -256,7 +291,7 @@ main { padding: 0 14px calc(110px + env(safe-area-inset-bottom)); max-width: 720
 .app-tile .app-icon.art { background: none; box-shadow: none; }
 .app-tile .app-icon.art img { width: 68px; height: 68px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .22)); }
 .app-icon.c-green { background: linear-gradient(160deg, #b9d66c, #7fae3a); }
-.app-icon.c-gold { background: linear-gradient(160deg, #f8d778, #e2a93a); }
+.app-icon.c-gold { background: linear-gradient(160deg, var(--gold-2), var(--gold)); }
 .app-icon.c-sky { background: linear-gradient(160deg, #9fd0e6, #5e9fc8); }
 .levels { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 2px 0; }
 .chip-info {
@@ -474,8 +509,8 @@ select:focus, input:focus { outline: none; border-color: var(--gold); }
 .tile-note { font-size: 0.78rem; font-weight: 800; color: var(--muted); line-height: 1.25; }
 .tile-note.reward, .set-info .reward { color: var(--gold-deep); display: inline-flex; align-items: center; gap: 4px; }
 .tile-note .ico, .set-info .ico { width: 14px; height: 14px; }
-.tile.complete { background: linear-gradient(160deg, #fff4cf, #f6dc8a); color: #4a3f35; box-shadow: 0 0 0 3px var(--gold) inset; }
-.tile.complete .tile-note { color: #6b4a00; font-size: 0.85rem; }
+.tile.complete { background: linear-gradient(160deg, var(--gold-pale), var(--gold-2)); color: #4a3f35; box-shadow: 0 0 0 3px var(--gold) inset; }
+.tile.complete .tile-note { color: var(--gold-ink); font-size: 0.85rem; }
 .tile.complete .tile-icon { background: var(--gold); color: var(--pill); }
 .set-info { margin: -4px 4px 10px; font-size: 0.85rem; font-weight: 800; color: var(--muted); display: flex;
   flex-wrap: wrap; gap: 4px 12px; }
@@ -486,7 +521,7 @@ select:focus, input:focus { outline: none; border-color: var(--gold); }
 .ms-track { position: relative; height: 10px; border-radius: 999px; background: var(--panel-2);
   margin: 16px 14px 32px; }
 .ms-fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px;
-  background: repeating-linear-gradient(135deg, var(--gold) 0 8px, #f7d77e 8px 16px); }
+  background: repeating-linear-gradient(135deg, var(--gold) 0 8px, var(--gold-2) 8px 16px); }
 .ms-dot { position: absolute; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%;
   display: grid; place-items: center; background: var(--pill); color: var(--pill-text); }
 .ms-dot .ico { width: 14px; height: 14px; }
@@ -667,7 +702,26 @@ select:focus, input:focus { outline: none; border-color: var(--gold); }
 .profile .name-input:hover { background: var(--panel-2); }
 .profile .name-input:focus { background: var(--panel-2); border-color: var(--gold); }
 .galaxy-seg { margin: 0; }
-.galaxy-seg button { padding: 4px 12px; font-size: 0.85rem; }
+/* Galaxy switch: each button wears its own galaxy's colour and symbol. */
+.galaxy-seg button { padding: 4px 12px 4px 6px; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 5px; }
+.galaxy-seg button .gsym { width: 20px; height: 20px; color: var(--gc); }
+.galaxy-seg button.active { background: var(--gc-deep); color: #fff7e2; }
+.galaxy-seg button.active .gsym { color: #fff7e2; }
+.g-hexia { --gc: var(--hexia); --gc-deep: var(--hexia-deep); }
+.g-taffeh { --gc: var(--taffeh); --gc-deep: var(--taffeh-deep); }
+.gsym {
+  display: inline-block; flex: none; background: currentColor;
+  -webkit-mask: var(--gmask) center / contain no-repeat; mask: var(--gmask) center / contain no-repeat;
+}
+.g-hexia .gsym, .gsym.g-hexia { --gmask: url("icons/galaxy-hexia.png"); }
+.g-taffeh .gsym, .gsym.g-taffeh { --gmask: url("icons/galaxy-taffeh.png"); }
+/* Corner tag on a row picture: this one lives only in that galaxy. */
+.ped { position: relative; }
+.gtag {
+  position: absolute; right: 2px; bottom: 2px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--gc); box-shadow: 0 0 0 1.5px #fff7e2; display: grid; place-items: center;
+}
+.gtag .gsym { width: 12px; height: 12px; color: #fff7e2; }
 .avatar-picker { grid-column: 1 / -1; background: var(--panel-2); border-radius: 16px; padding: 10px; }
 .picker-title { margin: 0 0 8px; font-size: 0.85rem; color: var(--muted); font-weight: 800; }
 .picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 8px; max-height: 236px; overflow-y: auto; }
