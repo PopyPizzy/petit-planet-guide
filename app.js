@@ -134,7 +134,10 @@
 
   // ---------- Availability (no spoilers) ----------
   function isHome(c) { return c.where === "all" || c.where === settings.galaxy; }
+  // Not in the game's Omnidex yet (the Snowfall islet sets): kept in the data, hidden everywhere until released.
+  const NOT_RELEASED = ["islet-snow"];
   function isAvailable(item) {
+    if (NOT_RELEASED.indexOf(item.where) !== -1) return false;
     if (item.cat === "recipes") {
       if (item.type === "Secret") return settings.secrets.indexOf(item.name) !== -1;
       // A Miracle Feast can only turn up once you can cook a dish of its kind.
