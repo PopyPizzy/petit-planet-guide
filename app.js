@@ -79,8 +79,7 @@
   const WHERE_LABEL = {
     "islets": "Islets",
     "islet-h83": "Islet H83 (Hexia zone)",
-    "islet-t31": "Islet T31 (Taffeh zone)",
-    "islet-snow": "Snowfall islet"
+    "islet-t31": "Islet T31 (Taffeh zone)"
   };
   const TIME_INFO = { all: ["allday", "All day"], day: ["day", "Day"], night: ["night", "Night"] };
   const SEASON_TITLE = { spring: "Spring", summer: "Summer", autumn: "Autumn", winter: "Winter" };
@@ -134,8 +133,9 @@
 
   // ---------- Availability (no spoilers) ----------
   function isHome(c) { return c.where === "all" || c.where === settings.galaxy; }
-  // Not in the game's Omnidex yet (the Snowfall islet sets): kept in the data, hidden everywhere until released.
-  const NOT_RELEASED = ["islet-snow"];
+  // Areas to hide everywhere. Unreleased content is kept out of the public data entirely (HoYoverse asks fans
+  // not to repost unreleased content), so this is only a safety net.
+  const NOT_RELEASED = [];
   function isAvailable(item) {
     if (NOT_RELEASED.indexOf(item.where) !== -1) return false;
     if (item.cat === "recipes") {
