@@ -1,11 +1,13 @@
 // Offline support: cache the app files, serve from cache, refresh in the background.
 // Bump VERSION whenever app files or data change so phones pick up the update.
-const VERSION = "pp-guide-v3";
+const VERSION = "pp-guide-v4";
 const FILES = [
   "./",
   "index.html",
   "styles.css",
   "app.js",
+  "icons.js",
+  "fonts/nunito-latin.woff2",
   "data/fish.js",
   "data/bugs.js",
   "data/shore.js",

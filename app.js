@@ -6,6 +6,7 @@
   const STORE_NOW = "pp.now.v2";
   const STORE_COOK = "pp.cook.v1";
   const SERVER_UTC_OFFSET = 1; // Europe server (UTC+1)
+  const icon = window.ppIcon;
 
   // ---------- Data ----------
   function creature(cat) {
@@ -24,8 +25,9 @@
         ingredients: r[4], cookware: r[5], price: r[6] };
     })
   };
+  const CATS = ["fish", "bugs", "shore", "recipes"];
+  const CAT_TITLE = { fish: "Fish", bugs: "Bugs", shore: "Shore", recipes: "Recipes" };
   const CAT_LABEL = { fish: "fish", bugs: "bugs", shore: "shore-dwellers", recipes: "recipes" };
-  const CAT_ICON = { fish: "🐟", bugs: "🦋", shore: "🦀" };
 
   // Planet (Luca Arbor) level needed for each spot. Unlisted spots count as level 0.
   const AREA_LEVEL = {
@@ -35,6 +37,8 @@
     "Mountain Lake": 13, "Waterfall Downstream": 13, "Near Cliffs": 13
   };
   const FREESTYLE_LEVEL = 3; // dishes with no level come from freestyle cooking (Cooking Lv. 3)
+  const RECIPE_GROUPS = ["Simple", "Signature", "Banquet", "Secret", null];
+  const RECIPE_GROUP_TITLE = { Simple: "Simple", Signature: "Signature", Banquet: "Banquet", Secret: "Secret", "null": "More recipes" };
 
   const WHERE_LABEL = {
     "islets": "Islets",
@@ -42,9 +46,8 @@
     "islet-t31": "Islet T31 (Taffeh zone)",
     "islet-snow": "Snowfall islet"
   };
-  const TIME_LABEL = { all: "🕒 All day", day: "🌞 Day", night: "🌙 Night" };
-  const SEASON_LABEL = { spring: "🌸 Spring", summer: "☀️ Summer", autumn: "🍂 Autumn", winter: "❄️ Winter" };
-  const WEATHER_LABEL = { rainy: "🌧️ Rain only", snowy: "🌨️ Snow only" };
+  const TIME_INFO = { all: ["allday", "All day"], day: ["day", "Day"], night: ["night", "Night"] };
+  const SEASON_TITLE = { spring: "Spring", summer: "Summer", autumn: "Autumn", winter: "Winter" };
 
   // Ingredient kinds: a more precise kind also counts for the general one.
   const PARENTS = {
@@ -60,10 +63,10 @@
     "Shrimp": ["Seafood"], "Crab": ["Seafood"], "Shellfish": ["Seafood"], "Lobster": ["Seafood"], "Sea Urchin": ["Seafood"]
   };
   const INGREDIENT_GROUPS = [
-    ["🐟 Fish & seafood", ["Fish", "Freshwater Fish", "Saltwater Fish", "Seafood", "Shrimp", "Crab", "Shellfish", "Lobster", "Sea Urchin"]],
-    ["🍎 Fruit", ["Fruit", "Red Fruit", "Yellow Fruit", "Green Fruit", "Blue Fruit", "Apple", "Plum", "Melon", "Mango", "Avocado", "Strawberry", "Blueberry", "Dragon Fruit", "Pineapple", "Passion Fruit", "Cactus Fruit"]],
-    ["🥕 Vegetables", ["Vegetable", "Green Vegetable", "Red Vegetable", "Yellow Vegetable", "Carrot", "Tomato", "Cabbage", "Cucumber", "Potato", "Eggplant", "Pepper", "Garlic", "Corn", "Bamboo Shoot", "Mushroom"]],
-    ["🌾 Grain & more", ["Grain", "Rice", "Wheat", "Milk", "Egg", "Meat", "Flower"]]
+    ["fish", "Fish & seafood", ["Fish", "Freshwater Fish", "Saltwater Fish", "Seafood", "Shrimp", "Crab", "Shellfish", "Lobster", "Sea Urchin"]],
+    ["spring", "Fruit", ["Fruit", "Red Fruit", "Yellow Fruit", "Green Fruit", "Blue Fruit", "Apple", "Plum", "Melon", "Mango", "Avocado", "Strawberry", "Blueberry", "Dragon Fruit", "Pineapple", "Passion Fruit", "Cactus Fruit"]],
+    ["Near Crops", "Vegetables", ["Vegetable", "Green Vegetable", "Red Vegetable", "Yellow Vegetable", "Carrot", "Tomato", "Cabbage", "Cucumber", "Potato", "Eggplant", "Pepper", "Garlic", "Corn", "Bamboo Shoot", "Mushroom"]],
+    ["Grassland", "Grain & more", ["Grain", "Rice", "Wheat", "Milk", "Egg", "Meat", "Flower"]]
   ];
 
   // ---------- Storage ----------
@@ -76,7 +79,7 @@
   const caught = {};
   (function () {
     const raw = load(STORE_CAUGHT, {});
-    Object.keys(DATA).forEach(function (k) { caught[k] = new Set(raw[k] || []); });
+    CATS.forEach(function (k) { caught[k] = new Set(raw[k] || []); });
   })();
   const settings = Object.assign(
     { galaxy: "hexia", luca: 0, chef: 1, voyage: false, friends: false, secrets: [] },
@@ -84,7 +87,7 @@
   );
   function saveCaught() {
     const out = {};
-    Object.keys(caught).forEach(function (k) { out[k] = Array.from(caught[k]); });
+    CATS.forEach(function (k) { out[k] = Array.from(caught[k]); });
     save(STORE_CAUGHT, out);
   }
   function saveSettings() { save(STORE_SETTINGS, settings); }
@@ -97,14 +100,16 @@
       const need = item.level == null ? FREESTYLE_LEVEL : item.level;
       return settings.chef >= need;
     }
-    if (isHome(item)) {
-      const need = AREA_LEVEL[item.location] || 0;
-      return settings.luca >= need;
-    }
+    if (isHome(item)) return settings.luca >= (AREA_LEVEL[item.location] || 0);
     if (item.where === "hexia" || item.where === "taffeh") return !!settings.friends;
     return !!settings.voyage; // islets
   }
   function available(cat) { return DATA[cat].filter(isAvailable); }
+  function progressOf(cat) {
+    const avail = available(cat);
+    const n = avail.filter(function (it) { return caught[cat].has(it.name); }).length;
+    return { n: n, total: avail.length, pct: avail.length ? Math.round((n / avail.length) * 100) : 0 };
+  }
 
   // ---------- Helpers ----------
   const $ = function (id) { return document.getElementById(id); };
@@ -114,17 +119,18 @@
     if (text != null) e.textContent = text;
     return e;
   }
-  function whereTag(c) {
-    if (isHome(c)) return { cls: "home", text: "🏡 My planet" };
-    if (c.where === "hexia" || c.where === "taffeh") {
-      const g = c.where.charAt(0).toUpperCase() + c.where.slice(1);
-      return { cls: "away", text: "🚀 " + g + " — visit a friend" };
-    }
-    return { cls: "away", text: "⛵ " + (WHERE_LABEL[c.where] || c.where) };
+  function withIcon(tag, cls, iconName, text) {
+    const e = el(tag, cls);
+    e.appendChild(icon(iconName));
+    if (text != null) e.appendChild(document.createTextNode(text));
+    return e;
   }
-  function seasonText(c) {
-    if (c.seasons.indexOf("all") !== -1) return "📅 All year";
-    return c.seasons.map(function (s) { return SEASON_LABEL[s] || s; }).join(" · ");
+  function ppill(p) {
+    const s = el("span", "ppill");
+    s.appendChild(document.createTextNode(p.pct + "%"));
+    s.appendChild(el("span", "sep"));
+    s.appendChild(document.createTextNode(p.n + "/" + p.total));
+    return s;
   }
   function parseSlot(s) {
     if (s === "?") return { unknown: true, label: "?" };
@@ -134,13 +140,26 @@
     if (m) { base = m[1]; quality = m[2]; }
     return { unknown: false, options: base.split(" or "), quality: quality, label: s };
   }
+  function whereFact(c) {
+    if (isHome(c)) return withIcon("span", "fact home", "home", "My planet");
+    if (c.where === "hexia" || c.where === "taffeh") {
+      const g = c.where.charAt(0).toUpperCase() + c.where.slice(1);
+      return withIcon("span", "fact away", "rocket", g + " — visit a friend");
+    }
+    return withIcon("span", "fact away", "boat", WHERE_LABEL[c.where] || c.where);
+  }
+
+  // ---------- Rows ----------
+  const openRows = new Set();
+
   function checkButton(item) {
     const set = caught[item.cat];
-    const btn = el("button", "check", "✓");
+    const btn = el("button", "check");
     btn.type = "button";
+    btn.appendChild(icon("check"));
     const done = set.has(item.name);
     btn.setAttribute("aria-pressed", done ? "true" : "false");
-    btn.setAttribute("aria-label", (item.cat === "recipes" ? "Mark as learned (cooked once): " : "Mark as caught: ") + item.name);
+    btn.setAttribute("aria-label", (item.cat === "recipes" ? "Learned (cooked once): " : "Caught: ") + item.name);
     btn.addEventListener("click", function () {
       if (set.has(item.name)) set.delete(item.name); else set.add(item.name);
       saveCaught();
@@ -149,85 +168,136 @@
     return btn;
   }
 
-  function renderCreature(c, showCat) {
-    const li = el("li", "card" + (caught[c.cat].has(c.name) ? " done" : ""));
-    const info = el("div", "info");
-    const row = el("div", "name-row");
-    row.appendChild(el("span", "name", (showCat ? CAT_ICON[c.cat] + " " : "") + c.name));
-    row.appendChild(el("span", "price", c.price + " Dough"));
-    info.appendChild(row);
-    info.appendChild(el("div", "stars", "★".repeat(c.rarity)));
-    const tags = el("div", "tags");
-    const w = whereTag(c);
-    tags.appendChild(el("span", "tag " + w.cls, w.text));
-    tags.appendChild(el("span", "tag loc", "📍 " + c.location));
-    tags.appendChild(el("span", "tag", TIME_LABEL[c.time] || c.time));
-    tags.appendChild(el("span", "tag", seasonText(c)));
-    if (WEATHER_LABEL[c.weather]) tags.appendChild(el("span", "tag", WEATHER_LABEL[c.weather]));
-    if (c.unverified) tags.appendChild(el("span", "tag warn", "unverified"));
-    info.appendChild(tags);
-    li.appendChild(checkButton(c));
-    li.appendChild(info);
-    return li;
-  }
+  function renderRow(item, opts) {
+    opts = opts || {};
+    const key = item.cat + ":" + item.name;
+    const done = caught[item.cat].has(item.name);
+    const isRecipe = item.cat === "recipes";
+    const open = opts.open || openRows.has(key);
+    const li = el("li", "row" + (done ? " done" : "") + (open ? " open" : ""));
 
-  // Recipe status: hidden (not available) → available (name only) → learned (cooked once: everything shown).
-  function renderRecipe(r, missingNote) {
-    const learned = caught.recipes.has(r.name);
-    const li = el("li", "card" + (learned ? " done learned" : ""));
-    const info = el("div", "info");
-    const row = el("div", "name-row");
-    row.appendChild(el("span", "name", r.name));
-    if (r.price != null) row.appendChild(el("span", "price", r.price + " Dough"));
-    info.appendChild(row);
-    const meta = [];
-    if (r.type) meta.push(r.type);
-    if (r.type === "Secret") meta.push(r.from ? "from " + r.from : "secret");
-    else meta.push(r.level == null ? "Freestyle" : "Cooking Lv. " + r.level);
-    if (learned && r.cookware) meta.push(r.cookware);
-    info.appendChild(el("div", "meta", meta.join(" · ")));
-    const tags = el("div", "tags");
-    if (!learned) {
-      tags.appendChild(el("span", "tag locked", "🔒 Cook it once to reveal the ingredients"));
-      info.appendChild(tags);
-      li.appendChild(checkButton(r));
-      li.appendChild(info);
-      return li;
+    const head = el("div", "row-head");
+    const main = el("button", "row-main");
+    main.type = "button";
+    main.setAttribute("aria-expanded", open ? "true" : "false");
+    const ped = el("span", "ped");
+    ped.appendChild(icon(isRecipe ? "recipes" : (window.PP_ICONS[item.location] ? item.location : item.cat)));
+    main.appendChild(ped);
+    const text = el("span", "row-text");
+    text.appendChild(el("span", "row-name", item.name));
+    const sub = el("span", "row-sub");
+    if (isRecipe) {
+      if (item.type === "Secret") sub.appendChild(el("span", null, "Secret" + (item.from ? " · " + item.from : "")));
+      else sub.appendChild(el("span", null, item.level == null ? "Freestyle" : "Cooking Lv. " + item.level));
+      if (!done) sub.appendChild(withIcon("span", null, "lock", "ingredients hidden"));
+      if (opts.missing) sub.appendChild(el("span", "need", "Missing: " + opts.missing));
+    } else {
+      const t = TIME_INFO[item.time] || TIME_INFO.all;
+      sub.appendChild(withIcon("span", null, t[0], t[1]));
+      if (item.seasons.indexOf("all") !== -1) sub.appendChild(withIcon("span", null, "allyear", "All year"));
+      else item.seasons.forEach(function (s) { sub.appendChild(withIcon("span", null, s, SEASON_TITLE[s] || s)); });
+      if (item.weather === "rainy") sub.appendChild(withIcon("span", "need", "rainy", "Rain only"));
+      if (item.weather === "snowy") sub.appendChild(withIcon("span", "need", "snowy", "Snow only"));
     }
-    r.ingredients.map(parseSlot).forEach(function (s) {
-      if (s.unknown) { tags.appendChild(el("span", "tag warn", "? unknown")); return; }
-      const t = el("span", "tag ing", s.options.join(" / ") + (s.quality ? (s.quality === "Stellar" ? " 🌟" : " ⭐") : ""));
-      if (s.quality) t.title = s.quality + " quality or better";
-      tags.appendChild(t);
+    text.appendChild(sub);
+    main.appendChild(text);
+    main.addEventListener("click", function () {
+      const nowOpen = !li.classList.contains("open");
+      li.classList.toggle("open", nowOpen);
+      main.setAttribute("aria-expanded", nowOpen ? "true" : "false");
+      if (nowOpen) openRows.add(key); else openRows.delete(key);
     });
-    info.appendChild(tags);
-    if (missingNote) info.appendChild(el("div", "meta missing", "Missing: " + missingNote));
-    li.appendChild(checkButton(r));
-    li.appendChild(info);
+    head.appendChild(main);
+    head.appendChild(checkButton(item));
+    li.appendChild(head);
+
+    const details = el("div", "row-details");
+    const facts = el("div", "facts");
+    if (item.price != null) facts.appendChild(withIcon("span", "fact gold", "coin", item.price + " Dough"));
+    if (isRecipe) {
+      if (item.type) facts.appendChild(el("span", "fact", item.type));
+      if (!done) {
+        facts.appendChild(withIcon("span", "fact locked", "lock", "Cook it once to reveal the ingredients"));
+      } else {
+        if (item.cookware) facts.appendChild(el("span", "fact", item.cookware));
+        details.appendChild(facts);
+        const ings = el("div", "facts");
+        item.ingredients.map(parseSlot).forEach(function (s) {
+          if (s.unknown) { ings.appendChild(el("span", "fact warn", "? unknown")); return; }
+          const f = el("span", "fact ing", s.options.join(" / ") + (s.quality ? (s.quality === "Stellar" ? " 🌟" : " ⭐") : ""));
+          if (s.quality) f.title = s.quality + " quality or better";
+          ings.appendChild(f);
+        });
+        details.appendChild(ings);
+        li.appendChild(details);
+        return li;
+      }
+    } else {
+      const st = el("span", "fact stars", "★".repeat(item.rarity));
+      st.setAttribute("aria-label", item.rarity + " stars");
+      facts.appendChild(st);
+      facts.appendChild(whereFact(item));
+      facts.appendChild(withIcon("span", "fact", window.PP_ICONS[item.location] ? item.location : "sparkle", item.location));
+      if (item.unverified) facts.appendChild(el("span", "fact warn", "unverified"));
+    }
+    details.appendChild(facts);
+    li.appendChild(details);
     return li;
   }
 
-  function fill(listEl, emptyEl, nodes) {
+  function fillList(listEl, emptyEl, nodes) {
     listEl.replaceChildren.apply(listEl, nodes);
     if (emptyEl) emptyEl.hidden = nodes.length > 0;
   }
 
-  // ---------- Collection view ----------
+  // ---------- Home ----------
+  function renderHome() {
+    const host = $("home-tiles");
+    host.replaceChildren();
+    CATS.forEach(function (cat) {
+      const p = progressOf(cat);
+      const t = el("button", "tile");
+      t.type = "button";
+      const ic = el("span", "tile-icon");
+      ic.appendChild(icon(cat));
+      t.appendChild(ic);
+      t.appendChild(el("span", "tile-name", CAT_TITLE[cat]));
+      t.appendChild(ppill(p));
+      const bar = el("span", "bar");
+      const fillBar = el("span");
+      fillBar.style.width = p.pct + "%";
+      bar.appendChild(fillBar);
+      t.appendChild(bar);
+      t.setAttribute("aria-label", CAT_TITLE[cat] + ": " + p.n + " of " + p.total + (cat === "recipes" ? " learned" : " caught"));
+      t.addEventListener("click", function () { currentCat = cat; setupCollectionControls(); renderCollection(); showView("collection"); });
+      host.appendChild(t);
+    });
+    const lv = $("home-levels");
+    lv.replaceChildren(
+      el("span", "chip-info", (settings.galaxy === "hexia" ? "Hexia" : "Taffeh") + " · Planet Lv. " + settings.luca),
+      el("span", "chip-info", "Cooking Lv. " + settings.chef)
+    );
+    if (settings.voyage) lv.appendChild(el("span", "chip-info", "Islets ✓"));
+    if (settings.friends) lv.appendChild(el("span", "chip-info", "Friends ✓"));
+  }
+
+  // ---------- Collection ----------
   let currentCat = "fish";
 
   function setupCollectionControls() {
     const isRecipe = currentCat === "recipes";
-    const loc = $("col-location");
-    loc.replaceChildren();
+    const grp = $("col-group");
+    grp.replaceChildren();
+    $("lbl-group").textContent = isRecipe ? "Type" : "Spot";
     if (isRecipe) {
-      loc.appendChild(new Option("All types", ""));
-      ["Simple", "Signature", "Banquet", "Secret"].forEach(function (t) { loc.appendChild(new Option(t, t)); });
+      grp.appendChild(new Option("All types", ""));
+      ["Simple", "Signature", "Banquet", "Secret"].forEach(function (t) { grp.appendChild(new Option(t, t)); });
     } else {
-      loc.appendChild(new Option("All locations", ""));
-      Array.from(new Set(available(currentCat).map(function (c) { return c.location; }))).sort()
-        .forEach(function (l) { loc.appendChild(new Option(l, l)); });
+      grp.appendChild(new Option("All spots", ""));
+      spotsOf(available(currentCat)).forEach(function (l) { grp.appendChild(new Option(l, l)); });
     }
-    $("col-where").hidden = isRecipe;
+    $("wrap-where").hidden = isRecipe;
+    $("col-where").value = "";
     const st = $("col-status");
     st.replaceChildren(new Option("All", ""),
       new Option(isRecipe ? "Not learned yet" : "Not caught", "missing"),
@@ -237,6 +307,7 @@
     so.appendChild(isRecipe ? new Option("Level ↑", "level") : new Option("Rarity ↓", "rarity"));
     $("secret-box").hidden = !isRecipe;
     $("col-search").placeholder = "Search " + CAT_LABEL[currentCat] + "…";
+    $("cat-label").textContent = CAT_TITLE[currentCat];
     document.querySelectorAll("#cat-switch button").forEach(function (b) {
       const on = b.dataset.cat === currentCat;
       b.classList.toggle("active", on);
@@ -244,25 +315,14 @@
     });
   }
 
-  function renderCollection() {
-    const q = $("col-search").value.trim().toLowerCase();
-    const loc = $("col-location").value;
-    const where = $("col-where").value;
-    const status = $("col-status").value;
-    const sort = $("col-sort").value;
-    const set = caught[currentCat];
-    const isRecipe = currentCat === "recipes";
-
-    const items = available(currentCat).filter(function (it) {
-      if (q && it.name.toLowerCase().indexOf(q) === -1) return false;
-      if (loc && (isRecipe ? it.type !== loc : it.location !== loc)) return false;
-      if (!isRecipe && where === "home" && !isHome(it)) return false;
-      if (!isRecipe && where === "away" && isHome(it)) return false;
-      if (status === "done" && !set.has(it.name)) return false;
-      if (status === "missing" && set.has(it.name)) return false;
-      return true;
+  function spotsOf(items) {
+    return Array.from(new Set(items.map(function (c) { return c.location; }))).sort(function (a, b) {
+      return (AREA_LEVEL[a] || 0) - (AREA_LEVEL[b] || 0) || a.localeCompare(b);
     });
-    items.sort(function (a, b) {
+  }
+
+  function sorter(sort) {
+    return function (a, b) {
       if (sort === "price") return (b.price || 0) - (a.price || 0) || a.name.localeCompare(b.name);
       if (sort === "rarity") return b.rarity - a.rarity || a.name.localeCompare(b.name);
       if (sort === "level") {
@@ -270,19 +330,65 @@
         return la - lb || a.name.localeCompare(b.name);
       }
       return a.name.localeCompare(b.name);
-    });
-    fill($("col-list"), $("col-empty"),
-      items.map(function (it) { return isRecipe ? renderRecipe(it) : renderCreature(it, false); }));
+    };
+  }
 
-    const avail = available(currentCat);
-    const n = avail.filter(function (it) { return set.has(it.name); }).length;
-    $("progress").textContent = n + " / " + avail.length + " " + CAT_LABEL[currentCat] + (isRecipe ? " learned" : " caught");
+  function renderCollection() {
+    const q = $("col-search").value.trim().toLowerCase();
+    const grp = $("col-group").value;
+    const where = $("col-where").value;
+    const status = $("col-status").value;
+    const sort = $("col-sort").value;
+    const set = caught[currentCat];
+    const isRecipe = currentCat === "recipes";
+
+    const active = [grp, isRecipe ? "" : where, status, sort !== "name" ? sort : ""].filter(Boolean).length;
+    $("filter-badge").hidden = active === 0;
+    $("filter-badge").textContent = active;
+
+    const items = available(currentCat).filter(function (it) {
+      if (q && it.name.toLowerCase().indexOf(q) === -1) return false;
+      if (grp && (isRecipe ? it.type !== grp : it.location !== grp)) return false;
+      if (!isRecipe && where === "home" && !isHome(it)) return false;
+      if (!isRecipe && where === "away" && isHome(it)) return false;
+      if (status === "done" && !set.has(it.name)) return false;
+      if (status === "missing" && set.has(it.name)) return false;
+      return true;
+    }).sort(sorter(sort));
+
+    const groups = isRecipe
+      ? RECIPE_GROUPS.map(function (t) { return { key: String(t), title: RECIPE_GROUP_TITLE[String(t)], ico: "recipes",
+          items: items.filter(function (r) { return r.type === t; }) }; })
+      : spotsOf(items).map(function (l) { return { key: l, title: l, ico: l,
+          items: items.filter(function (c) { return c.location === l; }) }; });
+
+    const host = $("col-groups");
+    host.replaceChildren();
+    groups.forEach(function (g) {
+      if (!g.items.length) return;
+      const box = el("section", "group");
+      const head = el("h2", "group-head");
+      head.appendChild(icon("sparkle"));
+      head.appendChild(document.createTextNode(g.title));
+      const n = g.items.filter(function (it) { return set.has(it.name); }).length;
+      head.appendChild(el("span", "count", n + "/" + g.items.length));
+      box.appendChild(head);
+      const ul = el("ul", "rows");
+      g.items.forEach(function (it) { ul.appendChild(renderRow(it)); });
+      box.appendChild(ul);
+      host.appendChild(box);
+    });
+    $("col-empty").hidden = items.length > 0;
+
+    const p = progressOf(currentCat);
+    const pill = $("progress");
+    pill.replaceChildren.apply(pill, Array.from(ppill(p).childNodes));
   }
 
   function addSecret() {
     const typed = $("secret-input").value.trim().toLowerCase();
-    const match = DATA.recipes.find(function (r) { return r.type === "Secret" && r.name.toLowerCase() === typed; });
     if (!typed) return;
+    const match = DATA.recipes.find(function (r) { return r.type === "Secret" && r.name.toLowerCase() === typed; });
     if (!match) { $("secret-msg").textContent = "No secret recipe with that exact name. Check the spelling in the game."; return; }
     if (settings.secrets.indexOf(match.name) === -1) settings.secrets.push(match.name);
     saveSettings();
@@ -298,14 +404,13 @@
   }
   function serverHour() {
     const now = new Date();
-    const h = (now.getUTCHours() + SERVER_UTC_OFFSET + 24) % 24;
-    return { h: h, m: now.getUTCMinutes() };
+    return { h: (now.getUTCHours() + SERVER_UTC_OFFSET + 24) % 24, m: now.getUTCMinutes() };
   }
   function autoTime() { const s = serverHour(); return s.h >= 6 && s.h < 18 ? "day" : "night"; }
   function updateClock() {
     const s = serverHour();
-    const t = String(s.h).padStart(2, "0") + ":" + String(s.m).padStart(2, "0");
-    $("server-clock").textContent = "· server time " + t + " (" + (autoTime() === "day" ? "day" : "night") + ")";
+    $("server-clock").textContent = "· server " + String(s.h).padStart(2, "0") + ":" + String(s.m).padStart(2, "0") +
+      " (" + autoTime() + ")";
   }
 
   function renderNow() {
@@ -329,7 +434,8 @@
       if (missingOnly && caught[c.cat].has(c.name)) return false;
       return true;
     }).sort(function (a, b) { return b.rarity - a.rarity || a.name.localeCompare(b.name); });
-    fill($("now-list"), $("now-empty"), items.map(function (c) { return renderCreature(c, cat === "all"); }));
+    $("now-title").textContent = "Out there now · " + items.length;
+    fillList($("now-list"), $("now-empty"), items.map(function (c) { return renderRow(c); }));
   }
 
   function restoreNow() {
@@ -351,23 +457,20 @@
   // ---------- What can I cook? ----------
   const pantry = new Set(load(STORE_COOK, []));
 
+  function learnedRecipes() {
+    return available("recipes").filter(function (r) { return caught.recipes.has(r.name); });
+  }
   function have(kind) {
     if (pantry.has(kind)) return true;
     return Array.from(pantry).some(function (p) { return (PARENTS[p] || []).indexOf(kind) !== -1; });
   }
   function missingSlots(r) {
     const slots = r.ingredients.map(parseSlot);
-    if (slots.some(function (s) { return s.unknown; })) return null; // can't tell
+    if (slots.some(function (s) { return s.unknown; })) return null;
     return slots.filter(function (s) { return !s.options.some(have); });
   }
 
-  // Only learned recipes (cooked once) count: you don't know the others' ingredients yet.
-  function learnedRecipes() {
-    return available("recipes").filter(function (r) { return caught.recipes.has(r.name); });
-  }
-
   function renderCookIngredients() {
-    // Only show kinds used by recipes you've learned (no spoilers).
     const used = new Set();
     learnedRecipes().forEach(function (r) {
       r.ingredients.map(parseSlot).forEach(function (s) { if (!s.unknown) s.options.forEach(function (o) { used.add(o); }); });
@@ -375,12 +478,14 @@
     const host = $("cook-ingredients");
     host.replaceChildren();
     INGREDIENT_GROUPS.forEach(function (g) {
-      const kinds = g[1].filter(function (k) {
-        return used.has(k) || Object.keys(PARENTS).some(function (c) { return c === k && (PARENTS[c] || []).some(function (p) { return used.has(p); }); });
+      const kinds = g[2].filter(function (k) {
+        return used.has(k) || (PARENTS[k] || []).some(function (p) { return used.has(p); });
       });
       if (!kinds.length) return;
       const fs = el("fieldset", "chips");
-      fs.appendChild(el("legend", null, g[0]));
+      const lg = el("legend");
+      lg.appendChild(document.createTextNode(g[1]));
+      fs.appendChild(lg);
       kinds.forEach(function (k) {
         const lab = el("label");
         const inp = document.createElement("input");
@@ -393,7 +498,7 @@
           renderCook();
         });
         lab.appendChild(inp);
-        lab.appendChild(document.createTextNode(" " + k));
+        lab.appendChild(document.createTextNode(k));
         fs.appendChild(lab);
       });
       host.appendChild(fs);
@@ -412,19 +517,23 @@
     const byName = function (a, b) { return a.name.localeCompare(b.name); };
     can.sort(byName);
     almost.sort(function (a, b) { return byName(a.r, b.r); });
-    fill($("cook-can"), $("cook-can-empty"), can.map(function (r) { return renderRecipe(r); }));
+    fillList($("cook-can"), $("cook-can-empty"), can.map(function (r) { return renderRow(r, { open: true }); }));
     $("cook-can-empty").textContent = !learned.length
-      ? "No learned recipes yet. In Collection → Recipes, tick a recipe once you've cooked it: its ingredients unlock here."
+      ? "No learned recipes yet. In Omnidex → Recipes, tick a recipe once you've cooked it: its ingredients unlock here."
       : pantry.size ? "Nothing yet with these ingredients." : "Tick some ingredients to see what you can cook.";
-    fill($("cook-almost"), null, almost.map(function (a) { return renderRecipe(a.r, a.note); }));
+    fillList($("cook-almost"), null, almost.map(function (a) { return renderRow(a.r, { open: true, missing: a.note }); }));
     $("cook-almost-title").hidden = almost.length === 0;
   }
 
   // ---------- Navigation ----------
+  let currentView = "home";
   function showView(name) {
+    currentView = name;
     document.querySelectorAll(".view").forEach(function (v) { v.hidden = v.id !== "view-" + name; });
     document.querySelectorAll(".tabbar button").forEach(function (b) {
-      b.classList.toggle("active", b.dataset.view === name);
+      const on = b.dataset.view === name;
+      b.classList.toggle("active", on);
+      if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
     $("view-title").textContent = $("view-" + name).dataset.title;
     $("progress").hidden = name !== "collection";
@@ -432,6 +541,7 @@
   }
 
   function renderAll() {
+    renderHome();
     renderCollection();
     renderNow();
     renderCookIngredients();
@@ -441,7 +551,7 @@
   // ---------- Backup ----------
   function exportBackup() {
     const c = {};
-    Object.keys(caught).forEach(function (k) { c[k] = Array.from(caught[k]); });
+    CATS.forEach(function (k) { c[k] = Array.from(caught[k]); });
     const data = { app: "petit-planet-guide", version: 2, exported: new Date().toISOString(),
       settings: settings, caught: c, pantry: Array.from(pantry) };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
@@ -460,7 +570,7 @@
       try {
         const data = JSON.parse(reader.result);
         if (data.app !== "petit-planet-guide" || !data.caught) throw new Error("bad file");
-        Object.keys(DATA).forEach(function (k) { caught[k] = new Set(data.caught[k] || []); });
+        CATS.forEach(function (k) { caught[k] = new Set(data.caught[k] || []); });
         saveCaught();
         if (data.settings) { Object.assign(settings, data.settings); saveSettings(); }
         if (data.pantry) { pantry.clear(); data.pantry.forEach(function (p) { pantry.add(p); }); save(STORE_COOK, data.pantry); }
@@ -501,6 +611,8 @@
 
   // ---------- Init ----------
   function init() {
+    document.querySelectorAll("[data-ico]").forEach(function (s) { s.replaceWith(icon(s.dataset.ico)); });
+
     document.querySelectorAll("#cat-switch button").forEach(function (b) {
       b.addEventListener("click", function () {
         currentCat = b.dataset.cat;
@@ -509,8 +621,13 @@
         renderCollection();
       });
     });
+    $("btn-filters").addEventListener("click", function () {
+      const f = $("filters");
+      f.hidden = !f.hidden;
+      this.setAttribute("aria-expanded", f.hidden ? "false" : "true");
+    });
     $("col-search").addEventListener("input", renderCollection);
-    ["col-location", "col-where", "col-status", "col-sort"].forEach(function (id) {
+    ["col-group", "col-where", "col-status", "col-sort"].forEach(function (id) {
       $(id).addEventListener("change", renderCollection);
     });
     $("secret-add").addEventListener("click", addSecret);
@@ -523,6 +640,12 @@
     document.querySelectorAll(".tabbar button").forEach(function (b) {
       b.addEventListener("click", function () { showView(b.dataset.view); });
     });
+    document.querySelectorAll("[data-go]").forEach(function (b) {
+      b.addEventListener("click", function () { showView(b.dataset.go); });
+    });
+    window.addEventListener("scroll", function () {
+      $("topbar").classList.toggle("scrolled", window.scrollY > 8);
+    }, { passive: true });
 
     loadSettingsForm();
     ["set-galaxy", "set-luca", "set-chef", "set-voyage", "set-friends"].forEach(function (id) {
@@ -540,8 +663,10 @@
     setInterval(function () { updateClock(); if (radioValue("time") === "auto") renderNow(); }, 60000);
     setupCollectionControls();
     renderAll();
+    showView("home");
 
-    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    // Offline cache only on the published site (not while testing locally).
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
       navigator.serviceWorker.register("sw.js").catch(function () {});
     }
   }

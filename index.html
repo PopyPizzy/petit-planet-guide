@@ -5,106 +5,129 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Petit Planet Guide</title>
   <meta name="description" content="A personal guide and collection tracker for Petit Planet.">
-  <meta name="theme-color" content="#f6f1fb" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1d1a26" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#b5d27a" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1636" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preload" href="fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="topbar">
-    <h1 id="view-title">Collection</h1>
-    <span class="progress" id="progress" aria-live="polite"></span>
+  <header class="topbar" id="topbar">
+    <h1><span data-ico="sparkle"></span><span id="view-title">My Omnidex</span></h1>
+    <span class="ppill" id="progress" hidden></span>
   </header>
 
   <main>
-    <!-- Collection: encyclopedia + tracker -->
-    <section id="view-collection" class="view" data-title="Collection">
-      <div class="segmented" role="tablist" aria-label="Category" id="cat-switch">
-        <button type="button" role="tab" data-cat="fish" class="active">🐟 Fish</button>
-        <button type="button" role="tab" data-cat="bugs">🦋 Bugs</button>
-        <button type="button" role="tab" data-cat="shore">🦀 Shore</button>
-        <button type="button" role="tab" data-cat="recipes">🍲 Recipes</button>
+    <!-- Home -->
+    <section id="view-home" class="view" data-title="My Omnidex">
+      <p class="home-greeting">Everything you can reach right now — nothing more. ✦</p>
+      <div class="tiles" id="home-tiles"></div>
+      <div class="shortcuts">
+        <button type="button" class="app-tile" data-go="now"><span class="app-icon c-sky"><span data-ico="net"></span></span>Catch now</button>
+        <button type="button" class="app-tile" data-go="cook"><span class="app-icon c-gold"><span data-ico="cook"></span></span>Cook</button>
+        <button type="button" class="app-tile" data-go="settings"><span class="app-icon c-green"><span data-ico="home"></span></span>My planet</button>
       </div>
-      <div class="controls">
-        <input type="search" id="col-search" placeholder="Search…" autocomplete="off" aria-label="Search">
-        <div class="filters">
-          <select id="col-location" aria-label="Location"></select>
-          <select id="col-where" aria-label="Where">
-            <option value="">Anywhere</option>
-            <option value="home">On my planet</option>
-            <option value="away">Elsewhere</option>
-          </select>
-          <select id="col-status" aria-label="Status"></select>
-          <select id="col-sort" aria-label="Sort"></select>
-        </div>
+      <div class="levels" id="home-levels"></div>
+    </section>
+
+    <!-- Collection -->
+    <section id="view-collection" class="view" data-title="Omnidex" hidden>
+      <div class="catbar" role="tablist" aria-label="Category" id="cat-switch">
+        <button type="button" role="tab" data-cat="fish" aria-label="Fish"><span data-ico="fish"></span></button>
+        <button type="button" role="tab" data-cat="bugs" aria-label="Bugs"><span data-ico="bugs"></span></button>
+        <button type="button" role="tab" data-cat="shore" aria-label="Shore-dwellers"><span data-ico="shore"></span></button>
+        <button type="button" role="tab" data-cat="recipes" aria-label="Recipes"><span data-ico="recipes"></span></button>
       </div>
-      <div id="secret-box" class="panel slim" hidden>
-        <label class="field">Got a secret recipe from a neighbor? Type its exact name:
-          <span class="inline">
-            <input type="text" id="secret-input" autocomplete="off" placeholder="Recipe name" aria-label="Secret recipe name">
-            <button type="button" id="secret-add">Add</button>
-          </span>
+      <div class="catlabel" id="cat-label">Fish</div>
+      <div class="searchrow">
+        <label class="searchbox"><span data-ico="search"></span>
+          <input type="search" id="col-search" placeholder="Search…" autocomplete="off" aria-label="Search">
         </label>
+        <button type="button" class="round-btn" id="btn-filters" aria-expanded="false" aria-controls="filters">
+          <span data-ico="filter"></span>Filters<span class="badge" id="filter-badge" hidden></span>
+        </button>
+      </div>
+      <div class="filters" id="filters" hidden>
+        <label><span id="lbl-group">Spot</span><select id="col-group"></select></label>
+        <label id="wrap-where">Where<select id="col-where">
+          <option value="">Anywhere</option>
+          <option value="home">On my planet</option>
+          <option value="away">Elsewhere</option>
+        </select></label>
+        <label>Status<select id="col-status"></select></label>
+        <label>Sort<select id="col-sort"></select></label>
+      </div>
+      <div id="secret-box" class="panel" hidden>
+        <h2><span data-ico="lock"></span>Secret recipe from a neighbor?</h2>
+        <p class="hint">Type its exact name to unlock it here.</p>
+        <div class="inline">
+          <input type="text" id="secret-input" autocomplete="off" placeholder="Recipe name" aria-label="Secret recipe name">
+          <button type="button" class="btn" id="secret-add">Add</button>
+        </div>
         <p class="hint" id="secret-msg" role="status"></p>
       </div>
-      <ul class="cards" id="col-list"></ul>
+      <div id="col-groups"></div>
       <p class="empty" id="col-empty" hidden>Nothing matches these filters.</p>
     </section>
 
-    <!-- Catchable now -->
+    <!-- Catch now -->
     <section id="view-now" class="view" data-title="Catch now" hidden>
-      <div class="controls">
-        <fieldset class="chips" id="now-cat">
+      <div class="panel">
+        <fieldset class="chips">
           <legend>What</legend>
-          <label><input type="radio" name="ncat" value="all"> ✨ All</label>
-          <label><input type="radio" name="ncat" value="fish"> 🐟 Fish</label>
-          <label><input type="radio" name="ncat" value="bugs"> 🦋 Bugs</label>
-          <label><input type="radio" name="ncat" value="shore"> 🦀 Shore</label>
+          <label><input type="radio" name="ncat" value="all"><span data-ico="sparkle"></span>All</label>
+          <label><input type="radio" name="ncat" value="fish"><span data-ico="fish"></span>Fish</label>
+          <label><input type="radio" name="ncat" value="bugs"><span data-ico="bugs"></span>Bugs</label>
+          <label><input type="radio" name="ncat" value="shore"><span data-ico="shore"></span>Shore</label>
         </fieldset>
-        <fieldset class="chips" id="now-season">
+        <fieldset class="chips">
           <legend>Season</legend>
-          <label><input type="radio" name="season" value="spring"> 🌸 Spring</label>
-          <label><input type="radio" name="season" value="summer"> ☀️ Summer</label>
-          <label><input type="radio" name="season" value="autumn"> 🍂 Autumn</label>
-          <label><input type="radio" name="season" value="winter"> ❄️ Winter</label>
+          <label><input type="radio" name="season" value="spring"><span data-ico="spring"></span>Spring</label>
+          <label><input type="radio" name="season" value="summer"><span data-ico="summer"></span>Summer</label>
+          <label><input type="radio" name="season" value="autumn"><span data-ico="autumn"></span>Autumn</label>
+          <label><input type="radio" name="season" value="winter"><span data-ico="winter"></span>Winter</label>
         </fieldset>
-        <fieldset class="chips" id="now-time">
-          <legend>Time <span class="hint inline-hint" id="server-clock"></span></legend>
-          <label><input type="radio" name="time" value="auto"> 🕒 Auto</label>
-          <label><input type="radio" name="time" value="day"> 🌞 Day</label>
-          <label><input type="radio" name="time" value="night"> 🌙 Night</label>
+        <fieldset class="chips">
+          <legend>Time <span class="server-clock" id="server-clock"></span></legend>
+          <label><input type="radio" name="time" value="auto"><span data-ico="allday"></span>Auto</label>
+          <label><input type="radio" name="time" value="day"><span data-ico="day"></span>Day</label>
+          <label><input type="radio" name="time" value="night"><span data-ico="night"></span>Night</label>
         </fieldset>
-        <fieldset class="chips" id="now-weather">
+        <fieldset class="chips">
           <legend>Weather</legend>
-          <label><input type="radio" name="weather" value="clear"> ⛅ Clear</label>
-          <label><input type="radio" name="weather" value="rainy"> 🌧️ Rain</label>
-          <label><input type="radio" name="weather" value="snowy"> 🌨️ Snow</label>
+          <label><input type="radio" name="weather" value="clear"><span data-ico="clear"></span>Clear</label>
+          <label><input type="radio" name="weather" value="rainy"><span data-ico="rainy"></span>Rain</label>
+          <label><input type="radio" name="weather" value="snowy"><span data-ico="snowy"></span>Snow</label>
         </fieldset>
         <label class="toggle"><input type="checkbox" id="now-home" checked> Only on my planet</label>
         <label class="toggle"><input type="checkbox" id="now-missing" checked> Only what I haven't caught</label>
       </div>
-      <ul class="cards" id="now-list"></ul>
-      <p class="empty" id="now-empty" hidden>Nothing new to catch right now. 🎣</p>
+      <h2 class="section-title"><span data-ico="sparkle"></span><span id="now-title">Out there now</span></h2>
+      <ul class="rows" id="now-list"></ul>
+      <p class="empty" id="now-empty" hidden>Nothing new to catch right now.</p>
     </section>
 
-    <!-- What can I cook? -->
+    <!-- Cook -->
     <section id="view-cook" class="view" data-title="What can I cook?" hidden>
-      <p class="hint top-hint">Uses the recipes you've learned (cooked once). Tick the ingredients you have. Pick the most precise kind you know (e.g. “Freshwater Fish” rather than “Fish”) — it also counts for the general one.</p>
-      <div id="cook-ingredients" class="ingredient-groups"></div>
-      <div class="buttons"><button type="button" id="cook-clear" class="secondary">Clear all</button></div>
-      <h2 class="section-title" id="cook-can-title">You can cook</h2>
-      <ul class="cards" id="cook-can"></ul>
-      <p class="empty" id="cook-can-empty" hidden>Tick some ingredients to see what you can cook.</p>
-      <h2 class="section-title" id="cook-almost-title">Missing just one ingredient</h2>
-      <ul class="cards" id="cook-almost"></ul>
+      <div class="panel">
+        <h2><span data-ico="sparkle"></span>My ingredients</h2>
+        <p class="hint">Uses the recipes you've learned (cooked once). Pick the most precise kind you know — “Freshwater Fish” also counts as “Fish”.</p>
+        <div id="cook-ingredients"></div>
+        <div class="buttons"><button type="button" class="btn light" id="cook-clear">Clear all</button></div>
+      </div>
+      <h2 class="section-title"><span data-ico="sparkle"></span>You can cook</h2>
+      <ul class="rows" id="cook-can"></ul>
+      <p class="empty" id="cook-can-empty" hidden></p>
+      <h2 class="section-title" id="cook-almost-title"><span data-ico="sparkle"></span>Missing just one ingredient</h2>
+      <ul class="rows" id="cook-almost"></ul>
     </section>
 
     <!-- Settings -->
-    <section id="view-settings" class="view" data-title="Settings" hidden>
+    <section id="view-settings" class="view" data-title="My planet" hidden>
       <div class="panel">
-        <h2>My progress</h2>
+        <h2><span data-ico="sparkle"></span>My progress</h2>
         <label class="field">Galaxy
           <select id="set-galaxy">
             <option value="hexia">Hexia</option>
@@ -123,30 +146,32 @@
         <p class="hint">Anything you can't reach yet stays hidden — no spoilers.</p>
       </div>
       <div class="panel">
-        <h2>Backup</h2>
+        <h2><span data-ico="sparkle"></span>Backup</h2>
         <p class="hint">Your checkmarks and settings are saved on this phone only. Export a backup before clearing your browser data or changing phone.</p>
         <div class="buttons">
-          <button type="button" id="btn-export">Export backup</button>
-          <label class="button">Import backup<input type="file" id="btn-import" accept="application/json,.json" hidden></label>
+          <button type="button" class="btn" id="btn-export">Export backup</button>
+          <label class="btn light">Import backup<input type="file" id="btn-import" accept="application/json,.json" hidden></label>
         </div>
         <p class="hint" id="backup-msg" role="status"></p>
       </div>
       <div class="panel">
-        <h2>About</h2>
+        <h2><span data-ico="sparkle"></span>About</h2>
         <p class="hint">Data last updated: <strong id="data-date"></strong>.<br>
           Fan-made guide, not affiliated with HoYoverse. Data compiled from community guide sites (meowdb, GameWith).
-          Entries marked <span class="tag warn">unverified</span> still need checking; “?” means an ingredient isn't documented yet.</p>
+          Font: Nunito (SIL Open Font License). “Unverified” entries still need checking; “?” means an ingredient isn't documented yet.</p>
       </div>
     </section>
   </main>
 
   <nav class="tabbar" aria-label="Sections">
-    <button type="button" data-view="collection" class="active"><span>📖</span>Collection</button>
-    <button type="button" data-view="now"><span>🎣</span>Catch now</button>
-    <button type="button" data-view="cook"><span>🍳</span>Cook</button>
-    <button type="button" data-view="settings"><span>⚙️</span>Settings</button>
+    <button type="button" data-view="home" class="active"><span class="ring"><span data-ico="home"></span></span>Home</button>
+    <button type="button" data-view="collection"><span class="ring"><span data-ico="omnidex"></span></span>Omnidex</button>
+    <button type="button" data-view="now"><span class="ring"><span data-ico="net"></span></span>Catch</button>
+    <button type="button" data-view="cook"><span class="ring"><span data-ico="cook"></span></span>Cook</button>
+    <button type="button" data-view="settings"><span class="ring"><span data-ico="settings"></span></span>Planet</button>
   </nav>
 
+  <script src="icons.js"></script>
   <script src="data/fish.js"></script>
   <script src="data/bugs.js"></script>
   <script src="data/shore.js"></script>
