@@ -171,6 +171,10 @@
       $("cloud-state").textContent = (st.dirty ? "Changes not saved yet · " : "") + "Last sync: " + t;
     }
     if (msg !== undefined) $("cloud-msg").textContent = msg;
+    const hint = $("backup-hint");
+    if (hint) hint.textContent = linked
+      ? "Your checkmarks and settings are saved in this browser and in your Google Drive. On a new device, choose Save to Google Drive to get them back."
+      : "Your checkmarks and settings are saved in this browser only. Save to Google Drive or export a backup before clearing your browser data or changing device.";
     document.querySelectorAll("#cloud button").forEach(function (b) { b.disabled = busy; });
   }
 
