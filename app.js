@@ -102,9 +102,9 @@
   const INGREDIENT_GROUPS = [
     ["fish", "Fish & seafood", ["Fish", "Freshwater Fish", "Saltwater Fish", "Seafood", "Shrimp", "Crab", "Shellfish", "Lobster", "Sea Urchin"]],
     ["spring", "Fruit", ["Fruit", "Red Fruit", "Yellow Fruit", "Green Fruit", "Blue Fruit", "Apple", "Plum", "Melon", "Mango", "Avocado", "Strawberry", "Blueberry", "Dragon Fruit", "Pineapple", "Passion Fruit", "Cactus Fruit"], { specificOnly: true }],
-    ["Near Crops", "Veggies", ["Vegetable", "Green Vegetable", "Red Vegetable", "Yellow Vegetable", "Carrot", "Tomato", "Cabbage", "Cucumber", "Potato", "Eggplant", "Pepper", "Garlic", "Corn", "Bamboo Shoot", "Mushroom"], { specificOnly: true }],
-    ["Grassland", "Grain", ["Grain", "Rice", "Wheat"]],
-    ["sparkle", "Other", ["Milk", "Egg", "Meat", "Flower"]]
+    ["Near Crops", "Vegetables", ["Vegetable", "Green Vegetable", "Red Vegetable", "Yellow Vegetable", "Carrot", "Tomato", "Cabbage", "Cucumber", "Potato", "Eggplant", "Pepper", "Garlic", "Corn", "Bamboo Shoot", "Mushroom"], { specificOnly: true }],
+    ["Grassland", "Grain & more", ["Grain", "Rice", "Wheat", "Milk", "Egg", "Meat", "Flower"],
+      { sections: [["Grain", ["Grain", "Rice", "Wheat"]], ["Other", ["Milk", "Egg", "Meat", "Flower"]]] }]
   ];
 
   // ---------- Storage ----------
@@ -771,7 +771,7 @@
       r.ingredients.map(parseSlot).forEach(function (s) { if (!s.unknown) s.options.forEach(function (o) { used.add(o); }); });
     });
     return INGREDIENT_GROUPS.map(function (g) {
-      return { icon: g[0], label: g[1], specificOnly: !!(g[3] && g[3].specificOnly), kinds: g[2].filter(function (k) {
+      return { icon: g[0], label: g[1], specificOnly: !!(g[3] && g[3].specificOnly), sections: g[3] && g[3].sections, kinds: g[2].filter(function (k) {
         return used.has(k) || (PARENTS[k] || []).some(function (p) { return used.has(p); });
       }) };
     }).filter(function (g) { return g.kinds.length; });
@@ -830,7 +830,9 @@
     if (!g) return;
     const general = g.specificOnly ? [] : g.kinds.filter(function (k) { return GENERAL.has(k); });
     const specific = g.kinds.filter(function (k) { return !GENERAL.has(k); });
-    const parts = [["Any kind — covers everything in it", general], ["Specific", specific]]
+    const parts = (g.sections
+      ? g.sections.map(function (s) { return [s[0], s[1].filter(function (k) { return g.kinds.indexOf(k) !== -1; })]; })
+      : [["Any kind — covers everything in it", general], ["Specific", specific]])
       .filter(function (part) { return part[1].length; });
     parts.forEach(function (part) {
       const fs = el("fieldset", "chips");
