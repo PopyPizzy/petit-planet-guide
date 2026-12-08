@@ -561,7 +561,7 @@ select:focus, input:focus { outline: none; border-color: var(--gold); }
   padding: 0;
 }
 .check .ico { width: 20px; height: 20px; }
-.check[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #fff; }
+.check[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }   /* done = your galaxy's colour */
 @media (prefers-color-scheme: dark) { .check[aria-pressed="true"] { color: #3f3833; } }
 
 .row-details {
