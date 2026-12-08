@@ -241,6 +241,8 @@ main { padding: 0 14px calc(110px + env(safe-area-inset-bottom)); max-width: 720
   color: #fff;
 }
 .app-tile .app-icon .ico { width: 36px; height: 36px; }
+.app-tile .app-icon.art { background: none; box-shadow: none; }
+.app-tile .app-icon.art img { width: 68px; height: 68px; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .18)); }
 .app-icon.c-green { background: linear-gradient(160deg, #b9d66c, #7fae3a); }
 .app-icon.c-gold { background: linear-gradient(160deg, #f8d778, #e2a93a); }
 .app-icon.c-sky { background: linear-gradient(160deg, #9fd0e6, #5e9fc8); }
@@ -649,5 +651,6 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
   border: 3px solid transparent;
 }
 .tabbar button .ico { width: 24px; height: 24px; }
+.tabbar button .nav-img { width: 30px; height: 30px; object-fit: contain; }
 .tabbar button.active { opacity: 1; color: var(--gold); }
 .tabbar button.active .ring { border-color: var(--gold); }

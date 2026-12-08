@@ -1,7 +1,7 @@
 // Offline support. Network first, so a new version shows up as soon as the phone is online;
 // the cache is only used when there's no connection.
 // Bump VERSION whenever app files or data change.
-const VERSION = "pp-guide-v22";
+const VERSION = "pp-guide-v23";
 const FILES = [
   "./",
   "index.html",
@@ -26,6 +26,9 @@ const FILES = [
   "icons/type-signature.png",
   "icons/type-banquet.png",
   "icons/type-secret.png",
+  "icons/nav-omnidex.png",
+  "icons/nav-cook.png",
+  "icons/nav-planet.png",
   "icons/icon-192.png",
   "icons/icon-512.png"
 ];
