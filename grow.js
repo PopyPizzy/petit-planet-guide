@@ -105,17 +105,31 @@
     });
     return { plots: plots, free: free, ready: ready };
   }
+  // How many more plots the planet allows, beyond those in the other fields (Infinity if unknown).
+  function capLeft(g, exceptId) {
+    const max = plotsAt((A && A.settings.luca) || 0);
+    if (!max) return Infinity;
+    let used = 0;
+    g.fields.forEach(function (z) { if (z.id !== exceptId) used += z.plots.length; });
+    return Math.max(0, max - used);
+  }
+  let capNote = "";
   function newField(f) {
-    const w = 9, h = 6, plots = [];
-    for (let i = 0; i < w * h; i++) plots.push(i);
+    const w = 9, h = 6, plots = [], cap = capLeft(f, null);
+    for (let i = 0; i < w * h && plots.length < cap; i++) plots.push(i);
+    if (plots.length < w * h) capNote = (w * h - plots.length) + " squares left blank: your planet has no more plots to farm. Fix the shape with Shape.";
     return { id: Date.now().toString(36), name: "Field " + (f.fields.length + 1), w: w, h: h, plots: plots, tiles: {} };
   }
-  function resize(fl, w, h) {
+  function resize(fl, w, h, g) {
+    const cap = g ? capLeft(g, fl.id) : Infinity;
     const plots = [], tiles = {};
     fl.plots.forEach(function (i) { const x = i % fl.w, y = Math.floor(i / fl.w); if (x < w && y < h) plots.push(y * w + x); });
     Object.keys(fl.tiles).forEach(function (i) { const x = i % fl.w, y = Math.floor(i / fl.w); if (x < w && y < h) tiles[y * w + x] = fl.tiles[i]; });
     // new cells become plots
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (x >= fl.w || y >= fl.h) plots.push(y * w + x);
+    // new cells become plots, up to what the planet allows; the rest stay blank
+    let blank = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (x >= fl.w || y >= fl.h) { if (plots.length < cap) plots.push(y * w + x); else blank++; }
+    if (blank) capNote = blank + " new squares left blank: your planet has no more plots to farm. Fix the shape with Shape.";
     fl.w = w; fl.h = h; fl.plots = plots; fl.tiles = tiles;
   }
   function plant(fl, i, c, d) {
@@ -406,13 +420,13 @@
         inp.addEventListener("change", function () {
           const v = Math.max(1, Math.min(MAX_SIDE, parseInt(inp.value, 10) || val));
           const g = farm(); const x = g.fields.find(function (z) { return z.id === fl.id; });
-          apply(x, v); saveFarm(g); render();
+          apply(x, v, g); saveFarm(g); render();
         });
         return inp;
       }
-      head.appendChild(side(fl.w, "Width", function (x, v) { resize(x, v, x.h); }));
+      head.appendChild(side(fl.w, "Width", function (x, v, g) { resize(x, v, x.h, g); }));
       head.appendChild(el("span", "times", "×"));
-      head.appendChild(side(fl.h, "Height", function (x, v) { resize(x, x.w, v); }));
+      head.appendChild(side(fl.h, "Height", function (x, v, g) { resize(x, x.w, v, g); }));
       const del = el("button", "log-del", "×");
       del.type = "button"; del.setAttribute("aria-label", "Delete this field");
       del.addEventListener("click", function () {
@@ -466,7 +480,7 @@
     const c = counts(f);
     const should = plotsAt(A.settings.luca || 0);
     const check = should && c.plots !== should ? " Your planet (Lv. " + A.settings.luca + ") has " + should + " plots — your fields show " + c.plots + "." : "";
-    $("field-free").textContent = (flash ? flash : f.fields.length ? c.free + " of " + c.plots + " plots free today." : "Add your first field, then use Shape to mark where its plots are.") + check;
+    $("field-free").textContent = (capNote ? capNote + " " : "") + (flash ? flash : f.fields.length ? c.free + " of " + c.plots + " plots free today." : "Add your first field, then use Shape to mark where its plots are.") + check;
   }
 
   // Tap / drag painting. Changes show at once; they're saved when the finger lifts.
@@ -637,7 +651,7 @@
     renderFields(f);
     $("grow-back").value = String(f.back);
     renderStats(f);
-    flash = "";
+    flash = ""; capNote = "";
   }
 
   function start() {
