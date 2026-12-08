@@ -136,11 +136,35 @@
 
     <!-- Cook -->
     <section id="view-cook" class="view" data-title="What can I cook?" hidden>
-      <div class="seg cook-seg" id="cook-switch" role="group" aria-label="Cook tools">
-        <button type="button" data-cmode="cook" class="active" aria-pressed="true">What can I cook?</button>
-        <button type="button" data-cmode="sale" aria-pressed="false">Best sale</button>
+      <div id="cook-view">
+      <div class="panel">
+        <h2><span data-ico="sparkle"></span>My ingredients</h2>
+        <p class="hint">Tick what you have. Only ingredients your learned recipes use are listed.</p>
+        <div class="basket" id="cook-basket">
+          <div class="basket-head"><span class="basket-title">In my basket</span>
+            <button type="button" class="btn small light" id="cook-clear">Clear all</button></div>
+          <div class="basket-items" id="cook-basket-items"></div>
+        </div>
+        <div class="ing-tabs" id="ing-tabs" role="tablist" aria-label="Ingredient group"></div>
+        <div id="cook-ingredients"></div>
+        <button type="button" class="btn jump" id="cook-jump"></button>
       </div>
-      <div id="sale-view" hidden>
+      <h2 class="section-title"><span data-ico="sparkle"></span>You can cook</h2>
+      <ul class="rows" id="cook-can"></ul>
+      <p class="empty" id="cook-can-empty" hidden></p>
+      <h2 class="section-title" id="cook-almost-title"><span data-ico="sparkle"></span>Missing just one ingredient</h2>
+      <ul class="rows" id="cook-almost"></ul>
+      </div>
+    </section>
+
+
+    <!-- Dough maker -->
+    <section id="view-dough" class="view" data-title="Best sale" hidden>
+      <div class="seg" id="dough-switch" role="group" aria-label="Dough maker tools">
+        <button type="button" data-dmode="sale" class="active" aria-pressed="true">Best sale</button>
+        <button type="button" data-dmode="grow" aria-pressed="false">What to grow</button>
+      </div>
+      <div id="sale-view">
         <div class="panel">
           <h2><span data-ico="coin"></span>What are you selling?</h2>
           <label class="searchbox sale-search"><span data-ico="search"></span>
@@ -160,7 +184,9 @@
         </div>
         <details class="panel market" id="sale-market">
           <summary><span data-ico="Near Crops"></span>Today's Greenmarket prices</summary>
-          <p class="hint">Type the price on the board for the crops your market (or a market you can visit) is buying. Leave the others empty.</p>
+          <p class="hint">Tick the 3 crops the Greenmarket buys this week (they change on Monday at 6:00), then type today's board prices. Other crops still sell to Glenn.</p>
+          <fieldset class="chips" id="market-week"><legend>This week's crops</legend></fieldset>
+          <p class="hint" id="week-stamp"></p>
           <p class="hint" id="market-stamp"></p>
           <div class="market-grid" id="market-grid"></div>
           <button type="button" class="btn small light" id="market-clear">Clear prices</button>
@@ -183,24 +209,54 @@
         <ol class="sale-list" id="sale-list"></ol>
         <p class="empty" id="sale-empty">Pick something to sell to see your options.</p>
       </div>
-      <div id="cook-view">
-      <div class="panel">
-        <h2><span data-ico="sparkle"></span>My ingredients</h2>
-        <p class="hint">Tick what you have. Only ingredients your learned recipes use are listed.</p>
-        <div class="basket" id="cook-basket">
-          <div class="basket-head"><span class="basket-title">In my basket</span>
-            <button type="button" class="btn small light" id="cook-clear">Clear all</button></div>
-          <div class="basket-items" id="cook-basket-items"></div>
+      <div id="grow-view" hidden>
+        <details class="panel market" id="farm-panel">
+          <summary><span data-ico="Near Crops"></span>My farm</summary>
+          <label class="field">Plots on my farm<input type="number" id="farm-plots" min="0" max="200" inputmode="numeric" placeholder="e.g. 30"></label>
+          <fieldset class="chips" id="farm-glenn"><legend>Seeds Glenn sells me</legend></fieldset>
+          <label class="field">Seeds of one type per day at Glenn's (if you know it)<input type="number" id="farm-pertype" min="1" max="20" inputmode="numeric" placeholder="Not known — only the 20 a day counts"></label>
+          <div class="switches"><label class="switch"><span>I'll visit another Glenn too<small>Another planet's Glenn sells a second batch of seeds.</small></span><input type="checkbox" id="farm-second"></label></div>
+          <p class="field">Seeds in my bag <span class="hint">(from islet chests and Yunguo's garden)</span></p>
+          <div class="market-grid" id="farm-bag"></div>
+        </details>
+        <div class="panel">
+          <h2><span data-ico="Near Crops"></span>What's planted</h2>
+          <p class="hint" id="field-free"></p>
+          <ul class="field-list" id="field-list"></ul>
+          <div class="field-add">
+            <select id="field-crop" aria-label="Crop"></select>
+            <input type="number" id="field-n" min="1" max="200" value="9" inputmode="numeric" aria-label="Plots">
+            <select id="field-day" aria-label="Planted">
+              <option value="0">today</option><option value="1">yesterday</option><option value="2">2 days ago</option>
+              <option value="3">3 days ago</option><option value="4">4 days ago</option><option value="5">5 days ago</option></select>
+            <select id="field-bed" aria-label="Bed">
+              <option value="plain">Plain</option><option value="plump">Plump bed</option><option value="strange">Strange bed</option></select>
+            <button type="button" class="btn small" id="field-add">Add</button>
+          </div>
         </div>
-        <div class="ing-tabs" id="ing-tabs" role="tablist" aria-label="Ingredient group"></div>
-        <div id="cook-ingredients"></div>
-        <button type="button" class="btn jump" id="cook-jump"></button>
-      </div>
-      <h2 class="section-title"><span data-ico="sparkle"></span>You can cook</h2>
-      <ul class="rows" id="cook-can"></ul>
-      <p class="empty" id="cook-can-empty" hidden></p>
-      <h2 class="section-title" id="cook-almost-title"><span data-ico="sparkle"></span>Missing just one ingredient</h2>
-      <ul class="rows" id="cook-almost"></ul>
+        <div class="panel">
+          <h2><span data-ico="sparkle"></span>When will you be back?</h2>
+          <select id="grow-back" aria-label="Next visit">
+            <option value="1">Tomorrow</option><option value="2">In 2 days</option><option value="3">In 3 days</option>
+            <option value="4">In 4 days</option><option value="6">In 6 days</option></select>
+        </div>
+        <h2 class="section-title"><span data-ico="sparkle"></span><span id="grow-title">Plant today</span></h2>
+        <ol class="sale-list" id="grow-list"></ol>
+        <p class="empty" id="grow-empty" hidden></p>
+        <p class="hint" id="grow-notes"></p>
+        <details class="panel market" id="harvest-log">
+          <summary><span data-ico="recipes"></span>Log a harvest</summary>
+          <p class="hint">After picking a bed, note how many came out purple. The app then uses your real rate instead of counting every crop as plain.</p>
+          <div class="field-add">
+            <select id="hl-crop" aria-label="Crop"></select>
+            <select id="hl-bed" aria-label="Bed"><option value="plump">Plump bed</option><option value="strange">Strange bed</option><option value="plain">Plain</option></select>
+          </div>
+          <label class="field">Picked<input type="number" id="hl-n" min="1" inputmode="numeric" placeholder="How many crops"></label>
+          <label class="field">Purple (Plump or Strange)<input type="number" id="hl-p" min="0" inputmode="numeric" placeholder="How many of them"></label>
+          <button type="button" class="btn small" id="hl-add">Save this harvest</button>
+          <p class="hint" id="hl-summary"></p>
+          <ol class="log-list" id="hl-list"></ol>
+        </details>
       </div>
     </section>
 
@@ -304,6 +360,7 @@
     <button type="button" data-view="collection"><span class="ring"><img class="nav-img" src="icons/nav-omnidex.png" alt=""></span>Omnidex</button>
     <button type="button" data-view="now"><span class="ring"><img class="nav-img" src="icons/nav-catch.png" alt=""></span>Catch</button>
     <button type="button" data-view="cook"><span class="ring"><img class="nav-img" src="icons/nav-cook.png" alt=""></span>Cook</button>
+    <button type="button" data-view="dough" aria-label="Dough maker"><span class="ring"><img class="nav-img" src="icons/nav-dough.png" alt=""></span>Dough</button>
     <button type="button" data-view="settings"><span class="ring"><img class="nav-img" src="icons/nav-planet.png" alt=""></span>Planet</button>
   </nav>
 
@@ -319,5 +376,6 @@
   <script src="app.js"></script>
   <script src="cloud.js"></script>
   <script src="sale.js"></script>
+  <script src="grow.js"></script>
 </body>
 </html>

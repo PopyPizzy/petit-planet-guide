@@ -978,3 +978,18 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .log-del { flex: none; border: 0; background: transparent; color: var(--muted); font-size: 1.1rem; cursor: pointer; padding: 0 4px; }
 .credit-line { text-align: center; font-size: 0.75rem; color: var(--muted); margin: 18px 0 0; font-weight: 600; }
 .credit-line a { color: inherit; }
+
+/* ---------- What to grow ---------- */
+#market-week { margin: 8px 0 4px; }
+#farm-glenn { margin-top: 10px; }
+.field-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.field-list li { background: var(--panel-2); border-radius: 12px; padding: 8px 10px; font-size: 0.82rem; display: flex; gap: 8px; align-items: flex-start; }
+.field-list li > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.field-list b { font-weight: 900; }
+.field-list .ok { color: var(--green-deep); font-weight: 800; }
+.field-add { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
+.field-add select { flex: 1 1 40%; width: auto; min-width: 0; }
+.field-add input[type="number"] { width: 64px; flex: none; text-align: center; }
+#field-add { flex: none; }
+#grow-back { margin-top: 2px; }
+#grow-notes { margin: 10px 4px 0; }

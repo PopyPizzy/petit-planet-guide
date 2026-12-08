@@ -100,6 +100,7 @@
   }
   function marketValue(it, q) {
     if (it.type !== "crop") return null;
+    if (!boughtThisWeek(it.name)) return null;
     const p = market.prices[it.name];
     if (!p || MARKET_MULT[q] == null) return null;
     return { v: Math.round(p * MARKET_MULT[q]), est: !!MARKET_EST[q] };
@@ -156,7 +157,8 @@
       if (mk) out.push({ kind: "raw", title: "Sell at the Greenmarket", unit: mk.v, total: mk.v * n, est: mk.est,
         line: n + " × " + mk.v + " Dough" + (q > 1 ? " (board price × quality" + (mk.est ? ", estimated" : "") + ")" : "") });
       else out.push({ kind: "raw", title: "Sell at the Greenmarket", total: null,
-        line: market.prices[it.name] ? "Price for this quality not known yet" : "Not on today's list — or type its price in Today's Greenmarket below" });
+        line: !boughtThisWeek(it.name) ? "Not bought at the Greenmarket this week — Glenn still buys it"
+          : market.prices[it.name] ? "Price for this quality not known yet" : "Type today's board price in Today's Greenmarket below" });
     }
     const rawUnit = Math.max(shop.v || 0, mk ? mk.v : 0);
     if (shop.v == null) return out;
@@ -319,10 +321,47 @@
     const marks = [day - 4 * 3600000, day + 12 * 3600000, day + 20 * 3600000];   // yesterday 20:00, today 12:00, 20:00
     return marks.filter(function (t) { return t <= now; }).pop();
   }
+  // The Greenmarket buys 3 crops a week; the list changes on Monday at 6:00 server time.
+  function lastWeekReset() {
+    const off = A.serverOffset * 3600000;
+    const now = Date.now(), s = new Date(now + off);
+    const sinceMon = (s.getUTCDay() + 6) % 7;                           // days since Monday
+    let t = Date.UTC(s.getUTCFullYear(), s.getUTCMonth(), s.getUTCDate() - sinceMon, 6) - off;
+    if (t > now) t -= 7 * 86400000;
+    return t;
+  }
+  function weekCrops() {
+    const w = market.week;
+    if (!w || !w.crops || !w.crops.length || w.at < lastWeekReset()) return [];
+    return w.crops;
+  }
+  function boughtThisWeek(name) { const w = weekCrops(); return !w.length || w.indexOf(name) !== -1; }
+  function renderWeek() {
+    const fs = $("market-week");
+    fs.querySelectorAll("label").forEach(function (l) { l.remove(); });
+    const wk = weekCrops();
+    CROPS.forEach(function (c) {
+      const lab = el("label");
+      const inp = document.createElement("input");
+      inp.type = "checkbox"; inp.value = c[0]; inp.checked = wk.indexOf(c[0]) !== -1;
+      inp.addEventListener("change", function () {
+        let w = weekCrops().slice();
+        if (inp.checked) { if (w.indexOf(c[0]) === -1) w.push(c[0]); } else w = w.filter(function (x) { return x !== c[0]; });
+        market.week = { crops: w, at: Date.now() };
+        keep(STORE_MARKET, market); renderMarket(); render(); changed();
+      });
+      lab.appendChild(inp);
+      lab.appendChild(document.createTextNode(c[0]));
+      fs.appendChild(lab);
+    });
+    $("week-stamp").textContent = wk.length ? "This week: " + wk.join(", ") + "." : "Not ticked yet this week.";
+  }
   function renderMarket() {
+    renderWeek();
     const g = $("market-grid");
     g.replaceChildren();
-    CROPS.forEach(function (c) {
+    const wk = weekCrops();
+    CROPS.filter(function (c) { return !wk.length || wk.indexOf(c[0]) !== -1; }).forEach(function (c) {
       const lab = el("label", "market-cell");
       lab.appendChild(el("span", null, c[0]));
       const inp = document.createElement("input");
@@ -480,19 +519,27 @@
     else window.prompt("Copy the log:", text);
   }
 
-  // ---------- switching between the two cook tools ----------
-  function setMode(mode) {
-    document.querySelectorAll("#cook-switch button").forEach(function (b) {
-      const on = b.dataset.cmode === mode;
+  // ---------- Dough maker: Best sale | What to grow ----------
+  const STORE_DOUGH = "pp.dough.v1";
+  let mode = load(STORE_DOUGH, "sale");
+  const listeners = [];
+  function changed() { listeners.forEach(function (f) { f(); }); }
+  function setMode(m) {
+    mode = m === "grow" ? "grow" : "sale";
+    keep(STORE_DOUGH, mode);
+    document.querySelectorAll("#dough-switch button").forEach(function (b) {
+      const on = b.dataset.dmode === mode;
       b.classList.toggle("active", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
     $("sale-view").hidden = mode !== "sale";
-    $("cook-view").hidden = mode === "sale";
-    const title = mode === "sale" ? "Best sale" : "What can I cook?";
-    $("view-cook").dataset.title = title;
-    if (!$("view-cook").hidden) $("view-title").textContent = title;
-    if (mode === "sale") { buildItems(); renderLogForm(); renderLog(); render(); }
+    $("grow-view").hidden = mode !== "grow";
+    const title = mode === "sale" ? "Best sale" : "What to grow";
+    $("view-dough").dataset.title = title;
+    if (!$("view-dough").hidden) $("view-title").textContent = title;
+    buildItems();
+    if (mode === "sale") { renderMarket(); renderLogForm(); renderLog(); render(); }
+    else changed();
   }
 
   function start() {
@@ -512,14 +559,28 @@
     $("sale-minus").addEventListener("click", function () { setN(state.n - 1); });
     $("sale-plus").addEventListener("click", function () { setN(state.n + 1); });
     $("market-clear").addEventListener("click", function () { market.prices = {}; market.at = 0; keep(STORE_MARKET, market); renderMarket(); render(); });
-    document.querySelectorAll("#cook-switch button").forEach(function (b) {
-      b.addEventListener("click", function () { setMode(b.dataset.cmode); });
+    document.querySelectorAll("#dough-switch button").forEach(function (b) {
+      b.addEventListener("click", function () { setMode(b.dataset.dmode); });
+    });
+    document.querySelectorAll('[data-view="dough"], [data-go="dough"]').forEach(function (b) {
+      b.addEventListener("click", function () { setMode(mode); });
     });
     $("log-dish").addEventListener("change", function () { renderLogSlots(true); });
     $("log-add").addEventListener("click", addLog);
     $("log-copy").addEventListener("click", copyLog);
-    A.onChange(function () { if (!$("sale-view").hidden) { buildItems(); renderLogForm(); renderLog(); render(); } });
+    A.onChange(function () {
+      if ($("view-dough").hidden) return;
+      buildItems();
+      if (mode === "sale") { renderLogForm(); renderLog(); render(); } else changed();
+    });
     setInterval(stamp, 60000);
+    setMode(mode);
+    // What to grow (grow.js) works with the same values as Best sale.
+    window.PPSale = {
+      crops: CROPS, glenn: glenn, options: options, items: function () { return items; }, byName: function (n) { return byName[n.toLowerCase()]; },
+      weekCrops: weekCrops, onChange: function (f) { listeners.push(f); }, el: el, load: load, keep: keep
+    };
+    document.dispatchEvent(new Event("ppsale-ready"));
   }
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);
 })();
