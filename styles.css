@@ -608,7 +608,7 @@ select:focus, input:focus { outline: none; border-color: var(--gold); }
   background: var(--pill); color: var(--pill-text);
 }
 .basket-chip .ico { width: 12px; height: 12px; opacity: .8; }
-.ing-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 6px; margin: 12px 0 10px; }
+.ing-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); gap: 5px; margin: 12px 0 10px; }
 .ing-tab {
   font: inherit; font-size: 0.75rem; font-weight: 900; line-height: 1.15; cursor: pointer;
   position: relative; display: grid; justify-items: center; gap: 4px;

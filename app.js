@@ -97,11 +97,14 @@
     "Rice": ["Grain"], "Wheat": ["Grain"],
     "Shrimp": ["Seafood"], "Crab": ["Seafood"], "Shellfish": ["Seafood"], "Lobster": ["Seafood"], "Sea Urchin": ["Seafood"]
   };
+  // [tab icon, tab name, kinds, options]. "specificOnly": you always hold a specific fruit or vegetable,
+  // so the umbrella kind ("Fruit", "Vegetable") isn't offered as a chip; any fruit you tick still counts as Fruit.
   const INGREDIENT_GROUPS = [
     ["fish", "Fish & seafood", ["Fish", "Freshwater Fish", "Saltwater Fish", "Seafood", "Shrimp", "Crab", "Shellfish", "Lobster", "Sea Urchin"]],
-    ["spring", "Fruit", ["Fruit", "Red Fruit", "Yellow Fruit", "Green Fruit", "Blue Fruit", "Apple", "Plum", "Melon", "Mango", "Avocado", "Strawberry", "Blueberry", "Dragon Fruit", "Pineapple", "Passion Fruit", "Cactus Fruit"]],
-    ["Near Crops", "Vegetables", ["Vegetable", "Green Vegetable", "Red Vegetable", "Yellow Vegetable", "Carrot", "Tomato", "Cabbage", "Cucumber", "Potato", "Eggplant", "Pepper", "Garlic", "Corn", "Bamboo Shoot", "Mushroom"]],
-    ["Grassland", "Grain & more", ["Grain", "Rice", "Wheat", "Milk", "Egg", "Meat", "Flower"]]
+    ["spring", "Fruit", ["Fruit", "Red Fruit", "Yellow Fruit", "Green Fruit", "Blue Fruit", "Apple", "Plum", "Melon", "Mango", "Avocado", "Strawberry", "Blueberry", "Dragon Fruit", "Pineapple", "Passion Fruit", "Cactus Fruit"], { specificOnly: true }],
+    ["Near Crops", "Veggies", ["Vegetable", "Green Vegetable", "Red Vegetable", "Yellow Vegetable", "Carrot", "Tomato", "Cabbage", "Cucumber", "Potato", "Eggplant", "Pepper", "Garlic", "Corn", "Bamboo Shoot", "Mushroom"], { specificOnly: true }],
+    ["Grassland", "Grain", ["Grain", "Rice", "Wheat"]],
+    ["sparkle", "Other", ["Milk", "Egg", "Meat", "Flower"]]
   ];
 
   // ---------- Storage ----------
@@ -768,7 +771,7 @@
       r.ingredients.map(parseSlot).forEach(function (s) { if (!s.unknown) s.options.forEach(function (o) { used.add(o); }); });
     });
     return INGREDIENT_GROUPS.map(function (g) {
-      return { icon: g[0], label: g[1], kinds: g[2].filter(function (k) {
+      return { icon: g[0], label: g[1], specificOnly: !!(g[3] && g[3].specificOnly), kinds: g[2].filter(function (k) {
         return used.has(k) || (PARENTS[k] || []).some(function (p) { return used.has(p); });
       }) };
     }).filter(function (g) { return g.kinds.length; });
@@ -825,11 +828,13 @@
     host.replaceChildren();
     const g = groups.filter(function (x) { return x.label === ingTab; })[0];
     if (!g) return;
-    [["Any kind", g.kinds.filter(function (k) { return GENERAL.has(k); })],
-     ["Specific", g.kinds.filter(function (k) { return !GENERAL.has(k); })]].forEach(function (part) {
-      if (!part[1].length) return;
+    const general = g.specificOnly ? [] : g.kinds.filter(function (k) { return GENERAL.has(k); });
+    const specific = g.kinds.filter(function (k) { return !GENERAL.has(k); });
+    const parts = [["Any kind — covers everything in it", general], ["Specific", specific]]
+      .filter(function (part) { return part[1].length; });
+    parts.forEach(function (part) {
       const fs = el("fieldset", "chips");
-      fs.appendChild(el("legend", null, part[0] === "Any kind" ? "Any kind — covers everything in it" : "Specific"));
+      if (parts.length > 1) fs.appendChild(el("legend", null, part[0]));
       part[1].forEach(function (k) { fs.appendChild(chip(k)); });
       host.appendChild(fs);
     });
