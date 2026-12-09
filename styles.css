@@ -1169,7 +1169,7 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
   padding: 4px 9px; margin-top: 4px; width: 100%; max-width: 240px; height: 28px; }
 .sk-note::placeholder { color: var(--muted); font-weight: 600; }
 .planet-input { font-size: 1rem; margin-top: -2px; }
-/* ---------- v57: colourful Home (pastel blocks with the game's faint checks) ---------- */
+/* ---------- v57: colourful Home (plain pastel blocks) ---------- */
 :root {
   --check: rgba(255, 255, 255, 0.42);
   --t-daily: #fff1c0; --t-daily-edge: #f0d37a;
@@ -1193,10 +1193,6 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
     --k-delivery: #1c4256; --k-delivery-edge: #3d87a5; --k-delivery-ink: #a9e2f3;
     --card-text: #f6f1e1; --card-muted: #b9b3c6;
   }
-}
-.home-daily, .home-finish, .home-skills, .sk-card {
-  background-image: linear-gradient(90deg, var(--check) 50%, transparent 50%), linear-gradient(var(--check) 50%, transparent 50%);
-  background-size: 26px 26px;
 }
 .home-daily { background-color: var(--t-daily); border: 2px solid var(--t-daily-edge); }
 .home-finish { background-color: var(--t-finish); border: 2px solid var(--t-finish-edge); }
@@ -1252,7 +1248,8 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .sk-card.k-farming { --kbg: var(--k-farming); --kedge: var(--k-farming-edge); --kink: var(--k-farming-ink); }
 .sk-card.k-delivery { --kbg: var(--k-delivery); --kedge: var(--k-delivery-edge); --kink: var(--k-delivery-ink); }
 .sk-top { display: flex; align-items: center; gap: 6px; }
-.sk-emblem { width: 48px; height: 48px; flex: none; font-family: inherit; filter: drop-shadow(0 2px 1.5px rgba(74, 63, 53, 0.2)); }
+.sk-emblem { width: 46px; height: 46px; flex: none; object-fit: contain; filter: drop-shadow(0 2px 1.5px rgba(74, 63, 53, 0.18)); }
+.sk-lv { display: block; font-size: 0.8rem; font-weight: 900; color: var(--card-text); }
 .sk-id { display: grid; gap: 3px; min-width: 0; }
 .sk-name { font-weight: 900; font-size: 0.95rem; color: var(--kink); line-height: 1.1; }
 .sk-step { display: flex; gap: 4px; }

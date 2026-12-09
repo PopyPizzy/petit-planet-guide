@@ -10,7 +10,8 @@
   const DAILY = [
     ["login", "Login Rewards"], ["footprints", "Daily Footprints"], ["stardash", "StarDash deliveries"],
     ["water", "Water and harvest crops"], ["market", "Sell crops at the Greenmarket"], ["neighbors", "Chat with and gift neighbors"],
-    ["deals", "Buy the Daily Deals"], ["glenn", "Check Glenn's Goods"], ["event", "Star Market event"]
+    ["deals", "Buy the Daily Deals"], ["glenn", "Check Glenn's Goods"], ["event", "Galactic Bazaar event"],
+    ["fert", "Make fertilizer"], ["gather", "Gather flowers, fruits, wood and ore"]
   ];
   // Cooking: what it takes to reach each level, and what that level brings.
   const COOK = {
@@ -57,54 +58,8 @@
 
   function el(tag, cls, text) { return A.el(tag, cls, text); }
 
-  // ---------- level badges (drawn here, after the game's skill emblems) ----------
-  const NS = "http://www.w3.org/2000/svg";
-  function svg(markup) {
-    const s = document.createElementNS(NS, "svg");
-    s.setAttribute("viewBox", "0 0 64 64");
-    s.setAttribute("class", "sk-emblem");
-    s.setAttribute("aria-hidden", "true");
-    s.innerHTML = markup;
-    return s;
-  }
-  function badge(kind, n) {
-    const big = String(n).length > 1 ? 22 : 27;
-    if (kind === "chef") {
-      // gold cupcake-case badge: scalloped round top, ribbed case
-      return svg(
-        '<defs><linearGradient id="bgC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f2a93b"/></linearGradient></defs>' +
-        '<path d="M8 30 C8 12 56 12 56 30 L52 54 Q32 60 12 54 Z" fill="url(#bgC)" stroke="#c9792b" stroke-width="2.5" stroke-linejoin="round"/>' +
-        '<path d="M10 33 Q14 28 18 33 Q22 28 26 33 Q30 28 34 33 Q38 28 42 33 Q46 28 50 33 Q53 29 55 32" fill="none" stroke="#e08a2c" stroke-width="2" stroke-linecap="round"/>' +
-        '<path d="M19 36 L20 53 M27 37 L27.5 55 M37 37 L36.5 55 M45 36 L44 53" stroke="#e59a36" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>' +
-        '<ellipse cx="22" cy="20" rx="6" ry="3" fill="#fff6c8" opacity=".8"/>' +
-        '<text x="32" y="25" text-anchor="middle" font-size="10" font-weight="900" fill="#a2561c">Level</text>' +
-        '<text x="32" y="50" text-anchor="middle" font-size="' + big + '" font-weight="900" fill="#7a3f14" stroke="#fff3c4" stroke-width="2.2" paint-order="stroke">' + n + '</text>');
-    }
-    if (kind === "farming") {
-      // lime ribbon banner with folded tails
-      return svg(
-        '<path d="M3 26 L13 26 L13 44 L3 44 L8 35 Z" fill="#a9c43c" stroke="#7d9a22" stroke-width="2" stroke-linejoin="round"/>' +
-        '<path d="M61 26 L51 26 L51 44 L61 44 L56 35 Z" fill="#a9c43c" stroke="#7d9a22" stroke-width="2" stroke-linejoin="round"/>' +
-        '<rect x="9" y="20" width="46" height="26" rx="9" fill="#dbe664" stroke="#8fae2a" stroke-width="2.5"/>' +
-        '<rect x="13" y="23" width="20" height="4" rx="2" fill="#f3f7b0" opacity=".8"/>' +
-        '<text x="32" y="40" text-anchor="middle" font-size="' + (String(n).length > 1 ? 14 : 16) + '" font-weight="900" fill="#4a3a28">Lv. ' + n + '</text>');
-    }
-    if (kind === "delivery") {
-      // light-blue shield
-      return svg(
-        '<path d="M32 5 L55 13 L55 34 Q55 52 32 60 Q9 52 9 34 L9 13 Z" fill="#cdeef5" stroke="#5db4d3" stroke-width="2.8" stroke-linejoin="round"/>' +
-        '<path d="M32 10 L50 16.5 L50 33" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".8"/>' +
-        '<text x="32" y="25" text-anchor="middle" font-size="10" font-weight="900" fill="#3f8db0">Level</text>' +
-        '<text x="32" y="50" text-anchor="middle" font-size="' + big + '" font-weight="900" fill="#25607e">' + n + '</text>');
-    }
-    // planet: green leaf badge
-    return svg(
-      '<path d="M32 4 C50 10 60 26 56 42 C52 56 40 60 32 60 C24 60 12 56 8 42 C4 26 14 10 32 4 Z" fill="#a9db7e" stroke="#5f9e3a" stroke-width="2.5" stroke-linejoin="round"/>' +
-      '<path d="M32 9 L32 22" stroke="#5f9e3a" stroke-width="2.2" stroke-linecap="round"/>' +
-      '<ellipse cx="21" cy="20" rx="5" ry="3" fill="#e4f6c8" opacity=".85" transform="rotate(-30 21 20)"/>' +
-      '<text x="32" y="33" text-anchor="middle" font-size="10" font-weight="900" fill="#3f7a22">Level</text>' +
-      '<text x="32" y="54" text-anchor="middle" font-size="' + big + '" font-weight="900" fill="#2d5a17" stroke="#effbe0" stroke-width="2.2" paint-order="stroke">' + n + '</text>');
-  }
+  // Skill badges: the game-style pastry badges (planet: the Luca Arbor planet).
+  const BADGE = { planet: "icons/nav-planet.png", chef: "icons/skill-cook.png", farming: "icons/skill-farming.png", delivery: "icons/skill-delivery.png" };
 
   // ---------- banner ----------
   function renderBanner() {
@@ -285,9 +240,12 @@
   function card(kind, key, name, lv, needs, reward) {
     const c = el("div", "sk-card k-" + kind);
     const top = el("div", "sk-top");
-    top.appendChild(badge(kind, lv));
+    const pic = el("img", "sk-emblem"); pic.src = BADGE[kind]; pic.alt = "";
+    top.appendChild(pic);
     const id = el("div", "sk-id");
-    id.appendChild(el("span", "sk-name", name));
+    const nm = el("span", "sk-name", name);
+    nm.appendChild(el("span", "sk-lv", "Lv. " + lv));
+    id.appendChild(nm);
     const step = el("div", "sk-step");
     const r = A.levelRange[key];
     [[-1, "−", "down"], [1, "+", "up"]].forEach(function (s) {

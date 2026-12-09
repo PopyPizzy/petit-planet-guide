@@ -105,8 +105,8 @@
     $("plant-note").textContent = tab === "crops"
       ? "Each crop comes in 5 grades: Stunted, Normal, Strange, Plump and Dreamcrown. Logging a harvest in What to grow ticks the crops you picked."
       : tab === "flowers" ? "Colours as the Omnidex groups them. Pod colour = how rare the colour is (from what it sells for)."
-      : tab === "wild" ? "Trees, bushes and other plants you can find growing. Grades aren't known yet."
-      : "Mushrooms you can forage. Grades aren't known yet.";
+      : tab === "wild" ? "Trees, bushes and other plants you can find growing. They have no grades."
+      : "Mushrooms you can forage. They have no grades.";
   }
 
   function start() {
