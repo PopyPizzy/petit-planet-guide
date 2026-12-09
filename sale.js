@@ -214,6 +214,27 @@
     return { ing: sum, v: Math.round(sum * (1 + bo.b)), est: !bo.known || missing.length > 0, missing: missing };
   }
 
+  // The same, with one slot filled by something you have (at quality q): null if no slot takes it.
+  function dishValueWith(r, it, q) {
+    if (r.feast) return null;
+    const slots = r.ingredients.map(A.parseSlot);
+    if (!slots.length || slots.some(function (s) { return s.unknown; })) return null;
+    const idx = slots.findIndex(function (s) { return fits(it, q, s); });
+    if (idx < 0) return null;
+    const own = shopValue(it, q);
+    if (own.v == null) return null;
+    let sum = own.v;
+    const missing = [];
+    slots.forEach(function (s, i) {
+      if (i === idx) return;
+      const sv = slotValue(s);
+      if (sv.v == null) missing.push(s.options.join(" / ")); else sum += sv.v;
+    });
+    const bo = bonusOf(A.qualityOf(r) || 1);
+    return { ing: sum, own: own.v, v: Math.round(sum * (1 + bo.b)), est: own.est || !bo.known || missing.length > 0, missing: missing };
+  }
+  function qualities(it) { return !it || it.type === "forage" ? [] : it.type === "crop" ? CROP_Q : CREATURE_Q; }
+
   // ---------- rendering ----------
   function setQ(q) { state.q = q; keep(STORE_SALE, state); render(); }
   function renderPicker(it) {
@@ -594,7 +615,7 @@
     // What to grow (grow.js) works with the same values as Best sale.
     window.PPSale = {
       crops: CROPS, glenn: glenn, options: options, items: function () { return items; }, byName: function (n) { return byName[n.toLowerCase()]; },
-      weekCrops: weekCrops, dishValue: dishValue, onChange: function (f) { listeners.push(f); }, el: el, load: load, keep: keep
+      weekCrops: weekCrops, dishValue: dishValue, dishValueWith: dishValueWith, qualities: qualities, onChange: function (f) { listeners.push(f); }, el: el, load: load, keep: keep
     };
     document.dispatchEvent(new Event("ppsale-ready"));
   }

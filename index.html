@@ -204,7 +204,13 @@
         <div class="panel">
           <h2><span data-ico="sparkle"></span>Most Strength for your Dough</h2>
           <p class="hint">Your learned dishes, ranked by Strength per Dough: each dish's Strength divided by what it would sell for, made with the cheapest ingredients that fit (the same prices as Best sale). Eating a dish means not selling it.</p>
-          <label class="fx-filter">Effect <select id="str-fx"><option value="">Any</option></select></label>
+          <label class="searchbox sale-search"><span data-ico="search"></span>
+            <input type="search" id="str-item" list="sale-items" autocomplete="off" placeholder="An ingredient you have (optional)" aria-label="Ingredient you have">
+          </label>
+          <div class="str-pick">
+            <label class="fx-filter" id="str-q-row" hidden>Quality <select id="str-q"></select></label>
+            <label class="fx-filter">Effect <select id="str-fx"><option value="">Any</option></select></label>
+          </div>
         </div>
         <ul class="rows" id="str-list"></ul>
         <p class="empty" id="str-empty" hidden></p>

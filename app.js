@@ -1110,31 +1110,51 @@
     const list = $("str-list"), empty = $("str-empty");
     if (!S || !S.dishValue) { fillList(list, empty, []); empty.textContent = "Loading prices…"; return; }
     const fxPick = $("str-fx").value;
+    // An ingredient you have: only dishes that use it, valued with it in one slot.
+    const it = strPick.item && S.byName ? S.byName(strPick.item) : null;
+    const qs = S.qualities ? S.qualities(it) : [];
+    $("str-q-row").hidden = !qs.length;
+    const qsel = $("str-q");
+    qsel.replaceChildren();
+    qs.forEach(function (q) { qsel.appendChild(new Option(q[1], q[0])); });
+    if (!qs.some(function (q) { return q[0] === strPick.q; })) strPick.q = 1;
+    if (qs.length) qsel.value = String(strPick.q);
     const rows = [], noStr = [];
     learnedRecipes().forEach(function (r) {
       if (r.feast) return;
       const fx = dishFx(r);
       if (fxPick && !(fx && fx[1].some(function (b) { return fxFamily(b) === fxPick; }))) return;
       if (!fx || fx[0] == null) { noStr.push(r); return; }
-      const dv = S.dishValue(r);
-      if (!dv) { noStr.push(r); return; }
+      const dv = it ? S.dishValueWith(r, it, strPick.q) : S.dishValue(r);
+      if (!dv) { if (!it) noStr.push(r); return; }
       rows.push({ r: r, str: fx[0], dv: dv, ratio: dv.v > 0 ? fx[0] / dv.v : Infinity });
     });
     rows.sort(function (a, b) { return b.ratio - a.ratio || b.str - a.str || a.r.name.localeCompare(b.r.name); });
     const nodes = rows.map(function (x, i) {
       const note = el("span", "str-note" + (i === 0 ? " best" : ""));
       note.appendChild(el("b", null, "#" + (i + 1) + " · " + (x.ratio === Infinity ? "free" : (Math.round(x.ratio * 100) / 100) + " Strength per Dough")));
-      note.appendChild(document.createTextNode(" — sells for " + (x.dv.est ? "≈ " : "") + x.dv.v + " Dough" +
+      note.appendChild(document.createTextNode(" — sells for " + (x.dv.est ? "≈ " : "") + x.dv.v + " Dough" + (it ? " (your " + it.name + " is worth " + x.dv.own + ")" : "") +
         (x.dv.missing.length ? " (" + x.dv.missing.join(", ") + " not counted)" : "")));
       return renderRow(x.r, { note: note });
     });
-    noStr.sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (r) {
+    if (!it) noStr.sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (r) {
       nodes.push(renderRow(r, { note: el("span", "str-note na", "Strength or price not known yet") }));
     });
     fillList(list, empty, nodes);
-    empty.textContent = learnedRecipes().length ? "No learned dish with this effect." : "No learned recipes yet. In Omnidex → Recipes, tick a recipe once you've cooked it.";
+    empty.textContent = it ? "None of your learned dishes" + (fxPick ? " with this effect" : "") + " uses " + it.name + (qs.length ? " at this quality." : ".") : strPick.item ? "Nothing by that name." : learnedRecipes().length ? "No learned dish with this effect." : "No learned recipes yet. In Omnidex → Recipes, tick a recipe once you've cooked it.";
   }
+  const STORE_STR = "pp.strength.v1";
+  const strPick = Object.assign({ item: "", q: 1 }, load(STORE_STR, {}));
   function startStrength() {
+    $("str-item").value = strPick.item;
+    $("str-item").addEventListener("input", function () {
+      const v = this.value.trim(), S = window.PPSale;
+      const it = v && S && S.byName ? S.byName(v) : null;
+      if (it && it.name !== strPick.item) strPick.q = 1;
+      strPick.item = it ? it.name : v;
+      save(STORE_STR, strPick); renderStrength();
+    });
+    $("str-q").addEventListener("change", function () { strPick.q = parseInt(this.value, 10) || 1; save(STORE_STR, strPick); renderStrength(); });
     const sel = $("str-fx");
     Object.keys(D.fxInfo || {}).forEach(function (k) { sel.appendChild(new Option(k, k)); });
     sel.addEventListener("change", renderStrength);

@@ -1553,3 +1553,6 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .str-note b { color: var(--accent, #b0791d); }
 .str-note.best b::after { content: " ★ best"; }
 .str-note.na { opacity: .7; }
+
+.str-pick { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+#strength-view .sale-search { margin: 6px 0; }
