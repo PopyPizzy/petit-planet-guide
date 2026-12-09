@@ -12,3 +12,6 @@ window.PP_DATA.fxInfo = {
 };
 // From the owner's dish card.
 window.PP_DATA.dishFx["Celebration Cake"] = [50, []];
+// From the owner's dish cards (Dec 2026).
+Object.assign(window.PP_DATA.dishFx, { "Fruity Seafood Laksa": [45, []], "Floral Fruit Claypot Milk": [35, []], "Forager's Salad": [35, []], "Steamed Eggs with Meat Patty": [35, []], "Tranquil Fruity Rice Brew": [35, []] });
+Object.assign(window.PP_DATA.dishFx, { "Miracle Feast Barrel Punch": [180, []], "Berry Bloom Milk": [60, []] });

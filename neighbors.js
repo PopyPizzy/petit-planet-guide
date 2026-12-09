@@ -349,7 +349,15 @@
         px = cx; py = cy;
         const id = n.slug + ":" + b.key + ":" + i;
         const s = btn("nb-node step" + (on ? " lit" : "") + (done(b) ? " radiant" : ""), null,
-          (b.titles && b.titles[i] || b.label + " " + x[0]) + (on ? ", lit" : ""), function () { skyPick = id; renderPage(); });
+          (b.titles && b.titles[i] || b.label + " " + x[0]) + (on ? ", lit" : ", tap to tick"), function () {
+            // Tap an unlit step: tick it (and every step before it). Tap the last lit step again: untick it.
+            const cur = p.j[b.key] || 0;
+            const last = on && (i === b.steps.length - 1 || cur < b.steps[i + 1][0]);
+            if (!on) p.j[b.key] = x[0];
+            else if (last && skyPick === id) p.j[b.key] = i ? b.steps[i - 1][0] : 0;
+            skyPick = id;
+            if (!on || (last && p.j[b.key] !== cur)) save(); else renderPage();
+          });
         s.style.left = cx + "%"; s.style.top = cy + "%";
         s.appendChild(icon(b));
         world.appendChild(s);

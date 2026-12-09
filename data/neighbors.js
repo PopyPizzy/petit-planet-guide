@@ -11,8 +11,8 @@ window.PP_NEIGHBORS = {
   bondMax: 8,
   // Journey branches every Neighbor has: [goal, reward amount, reward kind]
   journey: [
-    { key: "gifts", label: "Gifts", task: "Give {n} gifts to {name}", titles: ["A Token of Care", "A Lovely Touch", null], steps: [[2, 100, "flower"], [20, 300, "flower"], [50, 10, "sprout"]] },
-    { key: "requests", label: "Neighbor requests", task: "Complete {name}'s Neighbor requests {n} times", titles: ["Glad to Help", "Attentive Helper", null], steps: [[2, 100, "flower"], [20, 300, "flower"], [50, 10, "sprout"]] },
+    { key: "gifts", label: "Gifts", task: "Give {n} gifts to {name}", titles: ["A Token of Care", "A Lovely Touch", "Made for You"], steps: [[2, 100, "flower"], [20, 300, "flower"], [50, 10, "sprout"]] },
+    { key: "requests", label: "Neighbor requests", task: "Complete {name}'s Neighbor requests {n} times", titles: ["Glad to Help", "Attentive Helper", "Wholehearted Support"], steps: [[2, 100, "flower"], [20, 300, "flower"], [50, 10, "sprout"]] },
     { key: "chats", label: "Chats", task: "Start {n} chats with {name}", titles: ["Instant Connection", "Share Everything", "Heartfelt Talks", "Heart-to-Heart", "Kindred Spirits"], steps: [[10, 100, "flower"], [30, 200, "flower"], [50, 200, "flower"], [100, 400, "flower"], [150, 10, "sprout"]] },
     { key: "islet", label: "Land on an Islet together", task: "Land on an Islet with {name} {n} times", titles: ["Side by Side", "Step by Step", "Together as One"], steps: [[3], [20, 300, "flower"], [50, 10, "sprout"]] }
   ],
