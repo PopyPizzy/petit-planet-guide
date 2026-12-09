@@ -77,8 +77,8 @@
   const SVG = {
     hammer: '<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-40 12 12)"><rect x="7" y="3.5" width="11" height="6.5" rx="2" fill="#d9a43c"/><rect x="11" y="9" width="3.4" height="12" rx="1.7" fill="#d9a43c"/></g></svg>',
     tick: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" fill="none" stroke="#4f8a2e" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    cardTick: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="2.5" width="13" height="17" rx="2.5" fill="#fffaf0" stroke="#8a7a5c" stroke-width="1.6"/><path d="M8 7h6M8 10h6" stroke="#cbbf9f" stroke-width="1.4" stroke-linecap="round"/><path d="M12 16.5l3 3 6-6.5" fill="none" stroke="#4f8a2e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    cardCross: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="2.5" width="13" height="17" rx="2.5" fill="#fffaf0" stroke="#8a7a5c" stroke-width="1.6"/><path d="M8 7h6M8 10h6" stroke="#cbbf9f" stroke-width="1.4" stroke-linecap="round"/><path d="M13.5 13.5l6 6M19.5 13.5l-6 6" stroke="#c94a3a" stroke-width="3" stroke-linecap="round"/></svg>'
+    cardTick: '<img src="icons/inspo-card.png" alt=""><svg class="cm-st" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#fff"/><path d="M6.5 12.5l3.5 3.5 7-8" fill="none" stroke="#4f8a2e" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    cardCross: '<img src="icons/inspo-card.png" alt=""><svg class="cm-st" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#fff"/><path d="M7.5 7.5l9 9M16.5 7.5l-9 9" stroke="#c94a3a" stroke-width="3.4" stroke-linecap="round"/></svg>'
   };
   function icon(kind, cls) { const s = A.el("span", "cico " + (cls || "")); s.innerHTML = SVG[kind]; return s; }
   // The card marker on a furniture tile: owned (green tick) or not (red cross). Tapping it opens the card.
@@ -200,7 +200,10 @@
     sh.hidden = false;
     sh.replaceChildren();
     const head = A.el("div", "cs-head");
-    head.appendChild(A.el("h2", null, "🃏 Inspo Card"));
+    const h2 = A.el("h2", "cd-title");
+    const logo = A.el("img", "cd-logo"); logo.src = "icons/inspo-card.png"; logo.alt = "";
+    h2.appendChild(logo); h2.appendChild(document.createTextNode("Inspo Card"));
+    head.appendChild(h2);
     const x = A.el("button", "cs-close", "✕"); x.type = "button"; x.setAttribute("aria-label", "Close");
     x.addEventListener("click", closeDetail);
     head.appendChild(x);

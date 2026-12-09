@@ -1711,3 +1711,10 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .cicons { top: 64px; margin-left: -40px; gap: 2px; }
 .cicon, .cmark { width: 25px; height: 25px; padding: 3px; }
 .cmark { top: 64px; margin-left: -40px; padding: 2px; }
+
+/* the game's Inspo Card logo */
+.cmark { position: absolute; background: none; border: 0; box-shadow: none; padding: 0; width: 26px; height: 28px; border-radius: 0; }
+.cmark img { width: 24px; height: 27px; display: block; filter: drop-shadow(0 1px 1px rgba(0,0,0,.25)); }
+.cmark .cm-st { position: absolute; right: -4px; bottom: -3px; width: 14px; height: 14px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.2)); }
+.cd-title { display: flex; align-items: center; gap: 8px; }
+.cd-logo { width: 26px; height: 29px; }
