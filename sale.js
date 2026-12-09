@@ -616,7 +616,15 @@
     // What to grow (grow.js) works with the same values as Best sale.
     window.PPSale = {
       crops: CROPS, glenn: glenn, options: options, items: function () { return items; }, byName: function (n) { return byName[n.toLowerCase()]; },
-      weekCrops: weekCrops, dishValue: dishValue, dishValueWith: dishValueWith, qualities: qualities, onChange: function (f) { listeners.push(f); }, el: el, load: load, keep: keep
+      weekCrops: weekCrops, dishValue: dishValue,
+      // Greenmarket: typed prices, whether they're older than the last board update, when the next one comes (ms)
+      market: function () {
+        const off = A.serverOffset * 3600000, now = Date.now(), s = new Date(now + off);
+        const day = Date.UTC(s.getUTCFullYear(), s.getUTCMonth(), s.getUTCDate()) - off;
+        const next = [day + 12 * 3600000, day + 20 * 3600000, day + 36 * 3600000].filter(function (t) { return t > now; })[0];
+        return { prices: Object.assign({}, market.prices), stale: !Object.keys(market.prices).length || market.at < lastUpdate(), next: next };
+      },
+      glennPrice: glenn, dishValueWith: dishValueWith, qualities: qualities, onChange: function (f) { listeners.push(f); }, el: el, load: load, keep: keep
     };
     document.dispatchEvent(new Event("ppsale-ready"));
   }

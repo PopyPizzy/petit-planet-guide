@@ -1,7 +1,7 @@
 ﻿// Offline support. Network first, so a new version shows up as soon as the phone is online;
 // the cache is only used when there's no connection.
 // Bump VERSION whenever app files or data change.
-const VERSION = "pp-guide-v78";
+const VERSION = "pp-guide-v79";
 const FILES = [
   "./",
   "index.html",
@@ -11,7 +11,7 @@ const FILES = [
   "sale.js",
   "crop-icons.js",
   "grow.js",
-  "plants.js", "wardrobe.js", "theme.js", "data/wardrobe.js", "furniture.js", "data/furniture.js", "icons/cat-furniture.png",
+  "plants.js", "wardrobe.js", "theme.js", "data/wardrobe.js", "furniture.js", "data/furniture.js", "itinerary.js", "icons/cat-furniture.png",
   "home.js",
   "icons/skill-cook.png", "icons/nav-tools.png", "icons/nav-neighbors.png", "icons/cur-flower.png", "icons/cur-sprout.png", "icons/cur-coin.png", "icons/cur-archiboo.png",
   "data/neighbors.js", "data/dish-effects.js", "icons/cat-plants.png", "icons/pl-crops.png", "icons/pl-flowers.png", "icons/pl-wild.png", "icons/pl-mushrooms.png", "icons/jr-gifts.png", "icons/jr-requests.png", "icons/jr-chats.png", "icons/jr-islet.png", "icons/jr-yunguo.png", "icons/jr-harpeno.png", "icons/jr-isaki.png", "icons/jr-manna.png", "icons/fx-power-spread.png", "icons/fx-anglers-strength.png", "icons/fx-lightfoot.png", "icons/fx-mighty-strike.png", "neighbors.js", "img/neighbors/harpeno.png", "img/neighbors/yunguo.png", "img/neighbors/isaki.png", "img/neighbors/manna.png", "img/neighbors/tika.png", "img/neighbors/heyu.png", "img/neighbors/dorjelang.png", "img/neighbors/msafiri.png", "img/neighbors/medowlyn.png", "img/neighbors/rebella.png", "icons/ing-vegetables.png", "icons/ing-fruit.png",

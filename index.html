@@ -35,6 +35,7 @@
       <button type="button" data-tool="now"><img src="icons/nav-catch.png" alt="">Catch</button>
       <button type="button" data-tool="cook"><img src="icons/nav-cook.png" alt="">Cook</button>
       <button type="button" data-tool="dough"><img src="icons/nav-dough.png" alt="">Dough</button>
+      <button type="button" data-tool="itin"><span class="tool-ico" data-ico="sparkle"></span>Plan</button>
     </div>
     <!-- Home -->
     <section id="view-home" class="view" data-title="Home">
@@ -269,6 +270,19 @@
       </div>
     </section>
 
+
+    <!-- Personalised itinerary (itinerary.js) -->
+    <section id="view-itin" class="view" data-title="Plan my day" hidden>
+      <div class="panel">
+        <h2><span data-ico="sparkle"></span>Today's objective</h2>
+        <p class="hint">Pick one or two. The first one leads the plan.</p>
+        <div class="it-objs" id="it-objs" role="group" aria-label="Objectives"></div>
+        <div id="it-again"></div>
+      </div>
+      <div id="it-warn"></div>
+      <div id="it-plan"></div>
+      <p class="hint">Ticks are shared with Daily tasks on Home. Clears at 6:00 server time.</p>
+    </section>
 
     <!-- Dough maker -->
     <section id="view-dough" class="view" data-title="Best sale" hidden>
@@ -542,6 +556,7 @@
   <script src="wardrobe.js"></script>
   <script src="data/furniture.js"></script>
   <script src="furniture.js"></script>
+  <script src="itinerary.js"></script>
   <script src="data/neighbors.js"></script>
   <script src="neighbors.js"></script>
   <script src="home.js"></script>

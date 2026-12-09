@@ -737,6 +737,15 @@
     S.onChange(render);
     render();
   }
+  // For the Itinerary: crops ready to pick, free plots, and today's planting suggestion (crop -> seeds).
+  window.PPGrow = {
+    summary: function () {
+      if (!A || !S) return null;
+      const f = farm(), c = counts(f), seeds = {};
+      if (c.free) plan(f).forEach(function (it) { it.parts.forEach(function (p) { seeds[p[0].name] = (seeds[p[0].name] || 0) + p[1]; }); });
+      return { plots: c.plots, free: c.free, ready: c.ready, seeds: seeds };
+    }
+  };
   function ready() { if (window.PPApp && window.PPSale) start(); }
   if (window.PPSale) ready(); else document.addEventListener("ppsale-ready", ready);
 })();

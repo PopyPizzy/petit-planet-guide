@@ -120,6 +120,10 @@
     const head = el("div", "hd-head");
     head.appendChild(el("h2", null, "Daily tasks"));
     head.appendChild(el("span", "count", n + "/" + left.length));
+    const plan = el("button", "hd-plan", "✦ Plan my day");
+    plan.type = "button";
+    plan.addEventListener("click", function () { A.showView("itin"); });
+    head.appendChild(plan);
     const ed = el("button", "hd-edit", editing ? "Done" : "Edit");
     ed.type = "button";
     ed.addEventListener("click", function () { editing = !editing; renderDaily(); });
@@ -396,6 +400,6 @@
     setInterval(function () { if (A.settings.daily && A.settings.daily.day !== dayKey()) renderDaily(); }, 60000);
     render();
   }
-  window.PPHome = { render: render, dayKey: dayKey };
+  window.PPHome = { render: render, dayKey: dayKey, daily: daily, tasks: function () { return DAILY; }, renderDaily: function () { renderDaily(); } };
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);
 })();
