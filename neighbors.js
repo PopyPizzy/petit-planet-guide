@@ -322,11 +322,22 @@
       const lit = b.steps.filter(function (x) { return v >= x[0]; }).length;
       const isOpen = skyOpen === n.slug + ":" + b.key;
       line(50, 50, hx, hy, lit > 0);
+      // Tap a step: tick it (and every step before it). Tap the last lit step again: untick it.
+      function tapStep(i) {
+        const x = b.steps[i], cur = p.j[b.key] || 0, on = cur >= x[0], id = n.slug + ":" + b.key + ":" + i;
+        const last = on && (i === b.steps.length - 1 || cur < b.steps[i + 1][0]);
+        if (!on) p.j[b.key] = x[0];
+        else if (last && skyPick === id) p.j[b.key] = i ? b.steps[i - 1][0] : 0;
+        skyPick = id;
+        if (p.j[b.key] !== cur) save(); else renderPage();
+      }
+      // The branch's own icon is its first step: folded, a tap unfolds the branch; unfolded, it works like the other steps.
       const hub = btn("nb-node hub" + (lit ? " lit" : "") + (done(b) ? " radiant" : "") + (isOpen ? " open" : ""), null,
-        b.label + ": " + lit + " of " + b.steps.length + " steps lit" + (isOpen ? ", tap to fold" : ", tap to unfold"),
+        (isOpen ? (b.titles && b.titles[0] || b.label + " " + b.steps[0][0]) + (lit ? ", lit" : ", tap to tick")
+          : b.label + ": " + lit + " of " + b.steps.length + " steps lit, tap to unfold"),
         function () {
-          if (isOpen) { skyOpen = null; skyPick = null; }
-          else { skyOpen = n.slug + ":" + b.key; skyPick = null; }
+          if (isOpen) { tapStep(0); return; }
+          skyOpen = n.slug + ":" + b.key; skyPick = n.slug + ":" + b.key + ":0";
           renderPage();
         });
       hub.style.left = hx + "%"; hub.style.top = hy + "%";
@@ -336,12 +347,14 @@
       hub.appendChild(dia);
       world.appendChild(hub);
       if (!isOpen) return;
-      openB = { b: b, nodes: [], a0: a0 };
+      openB = { b: b, nodes: [{ id: n.slug + ":" + b.key + ":0", node: hub, i: 0, on: lit > 0 }], a0: a0 };
       let px = hx, py = hy;
-      const len = b.steps.length;
+      const len = b.steps.length - 1;
       b.steps.forEach(function (x, i) {
-        const off = (i - (len - 1) / 2) * (len > 3 ? 0.3 : 0.42);
-        const r = i % 2 ? 44 : 37;
+        if (!i) return;
+        const k = i - 1;
+        const off = (k - (len - 1) / 2) * (len > 3 ? 0.3 : 0.42);
+        const r = k % 2 ? 44 : 37;
         const cx = Math.max(6, Math.min(94, 50 + Math.cos(a0 + off) * r));
         const cy = Math.max(6, Math.min(94, 50 + Math.sin(a0 + off) * r));
         const on = v >= x[0];
@@ -349,20 +362,17 @@
         px = cx; py = cy;
         const id = n.slug + ":" + b.key + ":" + i;
         const s = btn("nb-node step" + (on ? " lit" : "") + (done(b) ? " radiant" : ""), null,
-          (b.titles && b.titles[i] || b.label + " " + x[0]) + (on ? ", lit" : ", tap to tick"), function () {
-            // Tap an unlit step: tick it (and every step before it). Tap the last lit step again: untick it.
-            const cur = p.j[b.key] || 0;
-            const last = on && (i === b.steps.length - 1 || cur < b.steps[i + 1][0]);
-            if (!on) p.j[b.key] = x[0];
-            else if (last && skyPick === id) p.j[b.key] = i ? b.steps[i - 1][0] : 0;
-            skyPick = id;
-            if (!on || (last && p.j[b.key] !== cur)) save(); else renderPage();
-          });
+          (b.titles && b.titles[i] || b.label + " " + x[0]) + (on ? ", lit" : ", tap to tick"), function () { tapStep(i); });
         s.style.left = cx + "%"; s.style.top = cy + "%";
         s.appendChild(icon(b));
         world.appendChild(s);
         openB.nodes.push({ id: id, node: s, i: i, on: on });
       });
+    });
+    // Tap the empty sky to fold the open branch.
+    box.addEventListener("click", function (e) {
+      if (!skyOpen || e.target.closest("button")) return;
+      skyOpen = null; skyPick = null; renderPage();
     });
     wrap.appendChild(box);
     // Zoom: folded = close up on the centre; unfolded = further out, slid towards the open branch.
@@ -408,6 +418,7 @@
     row.appendChild(stepper(b.label, v, 0, null, function (d) { p.j[b.key] = Math.max(0, v + d); save(); }));
     info.appendChild(row);
     if (v > x[0]) info.appendChild(el("span", "nb-skyall", b.label + ": " + v + " so far"));
+    info.appendChild(el("span", "nb-skyall", "Tap a step to tick it · tap the empty sky to fold"));
     return wrap;
   }
   function fmtDay(md) { const m = /^(\d\d)-(\d\d)$/.exec(md); return m ? +m[2] + " " + MONTHS[+m[1] - 1] : md; }
