@@ -102,7 +102,7 @@
   }
   function pairRow(K, p, opts) {
     opts = opts || {};
-    const key = pairKey(K, p), open = st.open === key;
+    const key = pairKey(K, p), open = opts.open != null ? opts.open : st.open === key;
     const wrap = A.el("div", "br-pairwrap" + (open ? " open" : "") + (opts.done ? " done" : ""));
     const row = A.el("button", "br-pair");
     row.type = "button";
@@ -124,7 +124,7 @@
       wrap.appendChild(tag);
     }
     if (opts.note) wrap.appendChild(A.el("p", "hint br-note", opts.note));
-    if (open) wrap.appendChild(layouts(K, p));
+    if (open) wrap.appendChild(opts.expand ? opts.expand() : layouts(K, p));
     return wrap;
   }
   function unknownRow(K, c) {
@@ -160,14 +160,20 @@
       box.appendChild(A.el("p", "hint", "Nothing to breed from what's in your Omnidex. Tick the flowers you have in Plants › Flowers, or pick a colour in \"I want…\" to see where to start."));
       return box;
     }
-    box.appendChild(A.el("p", "hint", "You have both parents but not the flower they grow. Tap one to see it in its family tree."));
+    box.appendChild(A.el("p", "hint", "You have both parents but not the flower they grow. Tap + for its family tree and how to plant it."));
     const show = st.more ? n : n.slice(0, 4);
-    // Tapping one opens that flower's family tree.
+    // + opens the flower's family tree and the plot pattern right under the pair; − closes it.
     show.forEach(function (x) {
-      box.appendChild(pairRow(x.K, x.p, { kindLabel: true, onClick: function () {
-        st.mode = "flower"; st.kind = x.K.kind; st.open = pairKey(x.K, x.p); st.want = null; keep(); render();
-        setTimeout(function () { const c = document.querySelector(".br-chartbox"); if (c) window.scrollTo({ top: c.getBoundingClientRect().top + window.scrollY - 70, behavior: "smooth" }); }, 60);
-      } }));
+      const key = pairKey(x.K, x.p), isOpen = st.nextOpen === key;
+      box.appendChild(pairRow(x.K, x.p, { kindLabel: true, open: isOpen,
+        onClick: function () { st.nextOpen = isOpen ? null : key; keep(); render(); },
+        expand: function () {
+          const d = A.el("div", "br-nextbox");
+          d.appendChild(chart(x.K));
+          d.appendChild(A.el("h3", "br-plot", "Plot pattern"));
+          d.appendChild(layouts(x.K, x.p));
+          return d;
+        } }));
     });
     if (n.length > 4) {
       const m = A.el("button", "linkish br-more", st.more ? "Show fewer" : n.length - 4 + " more");
@@ -271,7 +277,7 @@
     A.renderHome();
     render();
   }
-  let redraw = null;
+  let redraws = [];
   function chart(K) {
     const T = treeLayout(K);
     const can = {};
@@ -305,7 +311,8 @@
     });
     sec.appendChild(legend);
     sec.appendChild(A.el("p", "hint", "Tap a flower to tick it once it's in your Omnidex. Dotted green = you can breed it now."));
-    redraw = function () { drawLinks(wrap, svg, T); };
+    const redraw = function () { drawLinks(wrap, svg, T); };
+    redraws.push(redraw);
     requestAnimationFrame(redraw);
     return sec;
   }
@@ -410,7 +417,7 @@
     if (!KINDS.length) build();
     const K = kindOf(st.kind);
     root.replaceChildren();
-    root.appendChild(nextPanel());
+    redraws = [];
     const seg = A.el("div", "seg br-mode");
     [["flower", "Family tree"], ["want", "I want…"], ["parents", "Two parents"]].forEach(function (m) {
       const b = A.el("button", st.mode === m[0] ? "active" : null, m[1]);
@@ -419,6 +426,7 @@
       seg.appendChild(b);
     });
     root.appendChild(seg);
+    root.appendChild(nextPanel());
     root.appendChild(chips(KINDS.map(function (x) {
       const n = x.colours.filter(function (c) { return has(c.name); }).length;
       return { k: x.kind, label: x.kind + " " + n + "/" + x.colours.length, pic: (x.colours.find(function (c) { return c.grade > 0; }) || x.colours[0]).pic };
@@ -438,7 +446,7 @@
     build();
     render();
     A.onChange(function () { build(); if (!$("view-breed").hidden) render(); });
-    window.addEventListener("resize", function () { if (redraw && !$("view-breed").hidden) redraw(); });
+    window.addEventListener("resize", function () { if (!$("view-breed").hidden) redraws.forEach(function (f) { f(); }); });
     document.addEventListener("click", function (e) { if (e.target.closest('[data-tool="breed"], #plant-breed')) setTimeout(render, 0); });
   }
   window.PPBreed = { render: render, open: open, next: function () { if (!KINDS.length && A) build(); return next().map(function (x) { return { kind: x.K.kind, r: x.p.r, a: x.p.a, b: x.p.b, grade: x.g }; }); } };

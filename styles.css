@@ -1784,3 +1784,7 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .gtag.g-islet svg, .gtag.g-islet .ico { width: 12px; height: 12px; color: #f1c54a; fill: #f1c54a; }
 .gtag.g-islet .gsym { color: #f1c54a; }
 .br-node.br-can .ppod { outline: 2.5px dashed var(--green-deep); outline-offset: 3px; }
+.br-nextbox { padding: 0 6px 10px; }
+.br-nextbox .br-chartbox { box-shadow: none; background: var(--panel); margin: 4px 0 6px; }
+.br-plot { text-align: center; font-size: 0.95rem; margin: 6px 0 0; }
+.br-mode { margin: 0 auto 10px; }
