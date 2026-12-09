@@ -1832,3 +1832,4 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .br-srclab { font-size: 0.75rem; font-weight: 800; color: var(--muted); padding: 0 6px 0 8px; }
 .br-pick { width: 28px; height: 28px; border-radius: 8px; border: 2px solid var(--green-deep); background: none; color: #fff; font-weight: 900; cursor: pointer; }
 .br-pick.on { background: var(--green-deep); }
+.it-also { display: inline-block; margin-top: 3px; font-size: 0.72rem; font-weight: 900; color: var(--green-deep); background: color-mix(in srgb, var(--green-deep) 14%, transparent); border-radius: 999px; padding: 1px 8px; }
