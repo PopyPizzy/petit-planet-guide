@@ -135,6 +135,6 @@
     render();
     A.renderHome();
   }
-  window.PPPlants = { progress: progress, collect: collect, render: render, open: function (key) { if (key) tab = key; render(); if (A) A.showView("plants"); } };
+  window.PPPlants = { missing: function (key) { return allItems(key).filter(function (it) { return !has(it.name); }).map(function (it) { return it.name; }); }, progress: progress, collect: collect, render: render, open: function (key) { if (key) tab = key; render(); if (A) A.showView("plants"); } };
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);
 })();

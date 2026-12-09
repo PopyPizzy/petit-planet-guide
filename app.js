@@ -1577,6 +1577,7 @@
     icon: icon,
     // for home.js and plants.js
     el: el, showView: showView, avatarSrc: avatarSrc, setOf: setOf, setState: setState, isDone: isDone,
+    isIslet: isIslet, isletName: function (c) { return ISLET_NAME[c.name] || null; },
     catchableNow: catchableNow, renderHome: renderHome, artUrl: artUrl, nowWeather: nowWeather,
     setCaught: function (item, on) { if (on) caught[item.cat].add(item.name); else caught[item.cat].delete(item.name); saveCaught(); renderAll(); },
     realSeason: realSeason, autoTime: autoTime, setNowWeather: setNowWeather, stepLevel: stepLevel, levelRange: LEVEL_RANGE,

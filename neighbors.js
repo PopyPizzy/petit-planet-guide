@@ -514,6 +514,7 @@
     renderAll();
   }
   window.PPNeighbors = { render: renderAll, residents: residents, dailyList: dailyList, dailyDone: dailyDone,
-    birthdays: function () { return soonBirthdays().map(bdayText); }, journey: function (slug) { return P(slug).j; } };
+    birthdays: function () { return soonBirthdays().map(bdayText); }, journey: function (slug) { return P(slug).j; },
+    state: function (slug) { return P(slug); }, people: function () { return N.list.map(function (n) { return { n: n, p: P(n.slug) }; }); } };
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);
 })();

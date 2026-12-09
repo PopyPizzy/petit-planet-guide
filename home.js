@@ -210,6 +210,29 @@
     b.addEventListener("click", function () { onTap(list[(list.indexOf(value) + 1) % list.length]); });
     return b;
   }
+  // ---------- Glenn's Goods: wishlist pieces, and sets 1 or 2 short, that Glenn sells ----------
+  // Clothes say where they're sold; furniture that isn't crafted is Glenn's, except the gacha-only sets.
+  const GACHA_FURN = { floradise: 1, "sprouting-star": 1 };
+  function glenn() {
+    const D = window.PP_DATA || {}, S = A.settings, sets = [], wish = [];
+    function scan(kind, data, own, wl, sold, setSlugs) {
+      if (!data || !data.pieces) return;
+      const by = {};
+      data.pieces.forEach(function (p) { by[p[0]] = p; });
+      Object.keys(data.sets || {}).forEach(function (k) {
+        const slugs = setSlugs(data.sets[k]).filter(function (s) { return by[s]; });
+        const miss = slugs.filter(function (s) { return !own[s]; });
+        if (!miss.length || miss.length > 2 || miss.length === slugs.length) return;
+        if (!miss.every(function (s) { return sold(by[s]); })) return;
+        sets.push({ kind: kind, name: data.sets[k][0], missing: miss.map(function (s) { return by[s][1]; }) });
+      });
+      Object.keys(wl).forEach(function (s) { if (wl[s] && by[s] && !own[s] && sold(by[s])) wish.push({ kind: kind, name: by[s][1] }); });
+    }
+    scan("clothes", D.wardrobe, S.wardrobe || {}, S.wish || {}, function (p) { return p[6] === "Glenn's Goods"; }, function (s) { return s[2] || []; });
+    scan("furniture", D.furniture, S.furniture || {}, S.fwish || {}, function (p) { return !p[6] && !GACHA_FURN[p[7]]; }, function (s) { return s[1] || []; });
+    sets.sort(function (a, b) { return a.missing.length - b.missing.length; });
+    return { sets: sets, wish: wish };
+  }
   function renderFinish() {
     const box = $("home-finish");
     box.replaceChildren();
@@ -258,6 +281,20 @@
           (x.out.length === 2 ? " (both out)" : " is out")));
         ul.appendChild(li);
       });
+      box.appendChild(ul);
+    }
+    const g = glenn();
+    if (g.sets.length || g.wish.length) {
+      box.appendChild(el("p", "hf-sub", "At Glenn's Goods (yours, or try other planets: each sells a different selection)"));
+      const ul = el("ul", "hf-list");
+      g.sets.slice(0, 6).forEach(function (x) {
+        const li = el("li", x.missing.length === 1 ? "hf-last" : "hf-two");
+        if (x.missing.length === 1) li.appendChild(A.icon("sparkle"));
+        li.appendChild(el("b", null, x.missing.length === 1 ? x.missing[0] : "2 to go — "));
+        li.appendChild(el("span", x.missing.length === 1 ? "hf-set" : null, (x.missing.length === 1 ? "completes " : "") + x.name + " (" + x.kind + ")" + (x.missing.length === 2 ? ": " + x.missing.join(" and ") : "")));
+        ul.appendChild(li);
+      });
+      if (g.wish.length) ul.appendChild(el("li", "hf-two", "Wishlist: " + g.wish.slice(0, 6).map(function (w) { return w.name; }).join(", ") + (g.wish.length > 6 ? "…" : "")));
       box.appendChild(ul);
     }
     const go = el("button", "btn small", "Open Catch now");
@@ -399,6 +436,6 @@
   }
   // "Plan my day": a card tucked behind Daily tasks, its top edge showing like a folder tab.
   document.addEventListener("click", function (e) { if (e.target.closest("#hd-plantab") && A) A.showView("itin"); });
-  window.PPHome = { render: render, dayKey: dayKey, daily: daily, tasks: function () { return DAILY; }, renderDaily: function () { renderDaily(); } };
+  window.PPHome = { render: render, dayKey: dayKey, daily: daily, tasks: function () { return DAILY; }, glenn: function () { return A ? glenn() : { sets: [], wish: [] }; }, renderDaily: function () { renderDaily(); } };
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);
 })();

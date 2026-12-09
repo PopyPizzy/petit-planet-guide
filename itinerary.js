@@ -37,6 +37,7 @@
   function dailyName(id) { const t = window.PPHome.tasks().filter(function (x) { return x[0] === id; })[0]; return t ? t[1] : id; }
   function hiddenDaily(id) { return daily().hidden.indexOf(id) !== -1; }
   function isDone(step) {
+    if (step.sub && step.sub.length && step.sub.every(isDone)) return true;
     if (step.daily) return daily().done.indexOf(step.daily) !== -1;
     if (step.stamp) return !!st().stamps[step.stamp];
     if (step.item) return A.isDone(step.item);
@@ -159,6 +160,14 @@
     return { id: "card-" + way, t: fill(w[1]), d: fill(w[2]), go: w[3] };
   }
 
+  // ---------- Glenn's Goods: what to look for ----------
+  function glennText() {
+    const g = window.PPHome && window.PPHome.glenn ? window.PPHome.glenn() : { sets: [], wish: [] };
+    const parts = g.sets.slice(0, 3).map(function (x) { return x.name + " (" + x.kind + "), " + (x.missing.length === 1 ? "last piece: " : "2 to go: ") + x.missing.join(" and "); });
+    if (g.wish.length) parts.push("wishlist: " + g.wish.slice(0, 4).map(function (w) { return w.name; }).join(", ") + (g.wish.length > 4 ? "…" : ""));
+    return parts.length ? "Look for " + parts.join(" · ") : null;
+  }
+
   // ---------- the steps of each objective ----------
   function dailyStep(id, d, go, when) { return hiddenDaily(id) ? null : { daily: id, t: dailyName(id), d: d || null, go: go || null, when: when || null }; }
 
@@ -192,7 +201,7 @@
       }
     }
     out.push(dailyStep("deals"));
-    out.push(dailyStep("glenn"));
+    out.push(dailyStep("glenn", glennText()));
     // The best-selling learned dish; you adjust for what you're missing. Your basket's best is added when you have one.
     const b = bestSell(learned(), false), u = bestSell(unlearned(), false), kb = bestSell(learned(), true);
     const price = function (x) { return (x.est ? "≈ " : "") + x.v; };
@@ -207,6 +216,7 @@
   function collectSteps() {
     const out = [];
     const now = A.catchableNow();
+    if (st().obj.indexOf("islets") !== -1) now.items = now.items.filter(function (c) { return !A.isIslet(c); });
     now.items.slice(0, 6).forEach(function (c) {
       out.push({ item: c, t: "Catch " + c.name, d: (c.location || c.kind || "") + (c.weather && c.weather !== "any" ? " · " + c.weather : ""), go: "now" });
     });
@@ -214,7 +224,7 @@
     // the other half of the day
     const other = now.time === "day" ? "night" : "day";
     const seen = {}; now.items.forEach(function (c) { seen[c.cat + ":" + c.name] = 1; });
-    const later = A.catchableNow({ time: other }).items.filter(function (c) { return !seen[c.cat + ":" + c.name]; });
+    const later = A.catchableNow({ time: other }).items.filter(function (c) { return !seen[c.cat + ":" + c.name] && !(st().obj.indexOf("islets") !== -1 && A.isIslet(c)); });
     if (later.length) {
       const at = serverMidnight() + (other === "night" ? 18 : 30) * H;
       out.push({ id: "c-later", when: "later", at: local(at), t: later.length + " more " + (other === "night" ? "at night" : "in the daytime"), d: later.slice(0, 5).map(function (c) { return c.name; }).join(", ") + (later.length > 5 ? "…" : ""), go: "now" });
@@ -232,6 +242,13 @@
       const ic = window.PPInspo.counts();
       if (ic.ready) out.push({ id: "c-craft", t: "Craft the " + ic.ready + " piece" + (ic.ready > 1 ? "s" : "") + " whose card you own", d: "Opens your Craft list with them in it.", go: "craft" });
     }
+    breedSteps().forEach(function (x) { out.push(x); });
+    out.push(dishStep("c-dish", ["Angler's Strength"], "for fishing"));
+    if (glennText()) out.push(dailyStep("glenn", glennText()));
+    return out;
+  }
+  function breedSteps() {
+    const out = [];
     if (window.PPBreed) {
       const bn = window.PPBreed.next();
       if (bn.length) {
@@ -244,7 +261,6 @@
       });
       if (!bb.length && bn.length) out.push({ id: "c-water", t: "Water your breeding beds", d: "Friends can water them too (up to 4 a day): each watering raises the chance of a new colour.", go: "breed" });
     }
-    out.push(dishStep("c-dish", ["Angler's Strength"], "for fishing"));
     return out;
   }
   function isletSteps() {
@@ -277,8 +293,11 @@
     if (NB && data) {
       const near = [];
       res.forEach(function (n) {
-        const j = NB.journey(n.slug);
-        data.journey.concat(n.own ? [Object.assign({ key: "own" }, n.own)] : []).forEach(function (b) {
+        const j = NB.journey(n.slug), bond = NB.state ? NB.state(n.slug).bond : 8;
+        // A neighbor's own mini-game unlocks at Bond 6.
+        if (n.own && bond < 6) out.push({ id: "s-b6-" + n.slug, t: "Reach Bond 6 with " + n.name,
+          d: "Unlocks their mini-game (" + n.own.label.charAt(0).toLowerCase() + n.own.label.slice(1) + "). Bond " + bond + " now: chats, gifts and requests raise it.", go: "nb" });
+        data.journey.concat(n.own && bond >= 6 ? [Object.assign({ key: "own" }, n.own)] : []).forEach(function (b) {
           const v = j[b.key] || 0;
           const i = b.steps.findIndex(function (x) { return v < x[0]; });
           if (i < 0) return;
@@ -287,9 +306,9 @@
           near.push({ n: n, b: b, i: i, left: b.steps[i][0] - v });
         });
       });
-      near.sort(function (a, b) { return a.left - b.left; }).slice(0, 3).forEach(function (x, k) {
+      near.sort(function (a, b) { return a.left - b.left; }).slice(0, 3).forEach(function (x) {
         const title = x.b.titles && x.b.titles[x.i];
-        out.push({ id: "s-j-" + k, t: (title ? title + ": " : "") + (x.b.task || x.b.label + " {n}").replace("{n}", x.b.steps[x.i][0]).replace("{name}", x.n.name),
+        out.push({ id: "s-j-" + x.n.slug + "-" + x.b.key, t: (title ? title + ": " : "") + (x.b.task || x.b.label + " {n}").replace("{n}", x.b.steps[x.i][0]).replace("{name}", x.n.name),
           d: x.left + " to go", go: "nb" });
       });
     }
@@ -299,6 +318,123 @@
     STAMPS.forEach(function (s) { if (!st().stamps[s[0]]) out.push({ stamp: s[0], t: "Bazaar Peel Palooza: " + s[1], d: s[2] }); });
     return out;
   }
+  // ---------- what two objectives have in common ----------
+  function otherGal() { return A.settings.galaxy === "taffeh" ? "Hexia" : "Taffeh"; }
+  function journeyStep(n, b) {
+    const j = window.PPNeighbors.journey(n.slug), v = j[b.key] || 0;
+    const i = b.steps.findIndex(function (x) { return v < x[0]; });
+    if (i < 0) return null;
+    const title = b.titles && b.titles[i];
+    return { left: b.steps[i][0] - v, step: { id: "s-j-" + n.slug + "-" + b.key, t: (title ? title + ": " : "") + (b.task || b.label + " {n}").replace("{n}", b.steps[i][0]).replace("{name}", n.name), d: (b.steps[i][0] - v) + " to go", go: "nb" } };
+  }
+  function isletGroups() {
+    const out = [];
+    if (!A.settings.voyage) return out;
+    const now = A.catchableNow(), home = A.settings.galaxy === "taffeh" ? "islet-t31" : "islet-h83";
+    const zone = function (w) { return w === "islet-t31" ? "Taffeh" : w === "islet-h83" ? "Hexia" : null; };
+    const groups = {}, seen = {};
+    now.items.filter(A.isIslet).forEach(function (c) {
+      seen[c.cat + ":" + c.name] = 1;
+      const nm = A.isletName(c), key = nm ? "n:" + nm : "z:" + c.where + ":" + (c.location || "");
+      const g = groups[key] = groups[key] || { key: key, named: nm ? 1 : 0, where: c.where, items: [],
+        t: nm ? "Go to " + nm + (zone(c.where) ? " (" + zone(c.where) + " zone)" : "")
+          : (zone(c.where) ? zone(c.where) + " zone islets (" + c.where.slice(6).toUpperCase() + ")" : "Any islet") + ": " + (c.location || "any spot") };
+      g.items.push(c);
+    });
+    Object.keys(groups).map(function (k) { return groups[k]; })
+      .sort(function (a, b) { return (b.named - a.named) || ((a.where === home ? 0 : 1) - (b.where === home ? 0 : 1)) || (b.items.length - a.items.length); })
+      .forEach(function (g) {
+        out.push({ id: "x-isl-" + g.key, t: g.t, d: g.items.length + " you haven't caught, out now", go: "now",
+          sub: g.items.map(function (c) { return { item: c, t: c.name, d: [c.location, c.weather && c.weather !== "any" ? c.weather : ""].filter(Boolean).join(" · ") || null }; }) });
+      });
+    const other = now.time === "day" ? "night" : "day";
+    const later = A.catchableNow({ time: other }).items.filter(function (c) { return A.isIslet(c) && !seen[c.cat + ":" + c.name]; });
+    if (later.length) out.push({ id: "x-isl-later", when: "later", at: local(serverMidnight() + (other === "night" ? 18 : 30) * H),
+      t: later.length + " more islet creatures " + (other === "night" ? "at night" : "in the daytime"),
+      d: later.slice(0, 5).map(function (c) { return c.name + (A.isletName(c) ? " (" + A.isletName(c) + ")" : ""); }).join(", ") + (later.length > 5 ? "…" : ""), go: "now" });
+    return out;
+  }
+  function goodCrops() {
+    const S = window.PPSale;
+    if (!S || !S.market) return [];
+    const m = S.market();
+    if (m.stale) return [];
+    const week = S.weekCrops();
+    return Object.keys(m.prices).filter(function (k) { return !week.length || week.indexOf(k) !== -1; })
+      .filter(function (k) { return m.prices[k] > (S.glennPrice(k, 1) || 2); }).sort(function (a, b) { return m.prices[b] - m.prices[a]; });
+  }
+  const CROSS = {
+    "collect+islets": function () { return isletGroups(); },
+    "dough+farm": function () {
+      const c = goodCrops();
+      return c.length ? [{ id: "x-crops", t: "Plant " + c.join(", "), d: "They sell above Glenn's price at the Greenmarket today.", go: "grow" }] : [];
+    },
+    "collect+farm": function () {
+      const out = [], PL = window.PPPlants;
+      if (PL && PL.missing) {
+        const m = ["wild", "mushrooms", "fruit"].reduce(function (a, k) { return a.concat(PL.missing(k)); }, []);
+        if (m.length) out.push({ id: "x-gather", t: "Gather the plants missing from your Omnidex", d: m.slice(0, 6).join(", ") + (m.length > 6 ? "…" : ""), go: "plants" });
+      }
+      return out.concat(breedSteps());
+    },
+    "collect+dough": function () {
+      const u = bestSell(unlearned(), false);
+      return u ? [{ id: "c-rec", t: "Learn " + u.r.name + " (cook it once), then sell it", d: "Sells for " + (u.est ? "≈ " : "") + u.v + " Dough.", go: "recipes" }] : [];
+    },
+    "dough+social": function () {
+      const NB = window.PPNeighbors, S = window.PPSale;
+      if (!NB || !S || !S.dishValue) return [];
+      let best = null;
+      NB.residents().forEach(function (n) {
+        (n.loved || []).forEach(function (g) {
+          const r = learned().filter(function (x) { return x.name === g; })[0], dv = r && S.dishValue(r);
+          if (dv && (!best || dv.v > best.v)) best = { n: n, r: r, v: dv.v };
+        });
+      });
+      return best ? [{ id: "s-gift-" + best.n.slug, t: "Cook " + best.r.name + " for " + best.n.name + ", and extra to sell", d: best.n.name + " loves it, and it sells for " + best.v + " Dough.", go: "cook" }] : [];
+    },
+    "farm+social": function () {
+      const out = [{ id: "x-seeds", t: "Buy seeds from the " + otherGal() + " seed shop", d: "Seeds your own galaxy doesn't sell." }];
+      if (A.settings.friends) {
+        out.push({ id: "x-fcrops", t: "Visit friends' planets to pick their crops" });
+        out.push({ id: "x-fwater", t: "Water your friends' flowerbeds", d: "Each watering raises the chance of a new colour." });
+      }
+      const NB = window.PPNeighbors;
+      if (NB && NB.people) NB.people().forEach(function (x) {
+        if (!x.p.met || x.p.bond < 6 || !x.n.own || !/crop|harvest|garden/i.test(x.n.own.label)) return;
+        const s = journeyStep(x.n, Object.assign({ key: "own" }, x.n.own));
+        if (s) out.push(s.step);
+      });
+      return out;
+    },
+    "collect+social": function () {
+      const out = [{ promote: function (y) { return y.id === "card-requests"; } }];
+      const IC = window.PPInspo;
+      if (A.settings.voyage && IC) {
+        const n = IC.missing(["Neighbor Minigames on Islets"]);
+        if (n) out.push({ id: "x-minigame", t: "Play neighbor minigames on islets", d: n + " Inspo Card" + (n > 1 ? "s" : "") + " you're missing " + (n > 1 ? "are rewards" : "is a reward") + "." });
+      }
+      const gt = glennText();
+      if (gt) out.push({ id: "x-glenn-other", t: "Try Glenn's Goods on other planets", d: gt + ". Each planet sells a different selection; no permission needed." });
+      if (A.settings.friends) {
+        const og = otherGal(), list = A.catchableNow().items.filter(function (c) { return c.where === og.toLowerCase(); });
+        if (list.length) out.push({ id: "x-visit", t: "Ask a " + og + " player if you can visit", d: list.length + " " + og + " creature" + (list.length > 1 ? "s" : "") + " you're missing " + (list.length > 1 ? "are" : "is") + " out now: " + list.slice(0, 5).map(function (c) { return c.name; }).join(", ") + (list.length > 5 ? "…" : ""), go: "now" });
+      }
+      return out;
+    },
+    "islets+social": function () {
+      const out = [], NB = window.PPNeighbors, data = window.PP_NEIGHBORS;
+      if (!NB || !NB.people || !data) return out;
+      if (A.settings.voyage) [["hexia", "Hexia", "H83"], ["taffeh", "Taffeh", "T31"]].forEach(function (z) {
+        const names = NB.people().filter(function (x) { return !x.p.met && x.n.galaxy === z[0]; }).map(function (x) { return x.n.name; });
+        if (names.length) out.push({ id: "x-meet-" + z[0], t: "Go meet " + names.join(", "), d: z[1] + " zone islets (" + z[2] + ")." });
+      });
+      const b = data.journey.filter(function (x) { return x.key === "islet"; })[0];
+      if (b) NB.people().filter(function (x) { return x.p.met; }).map(function (x) { return journeyStep(x.n, b); }).filter(Boolean)
+        .sort(function (a, c) { return a.left - c.left; }).slice(0, 2).forEach(function (s) { out.push(s.step); });
+      return out;
+    }
+  };
   function stepKey(x) { return x.daily ? "d:" + x.daily : x.stamp ? "s:" + x.stamp : x.item ? "i:" + x.item.cat + ":" + x.item.name : "id:" + x.id; }
   // A learned dish with an effect from each list, the strongest first.
   function comboDish(f1, f2) {
@@ -315,8 +451,6 @@
     return best;
   }
   const BUILD = { farm: farmSteps, dough: doughSteps, collect: collectSteps, islets: isletSteps, social: socialSteps };
-  // Daily tasks each objective already covers (so they don't show again under "If you have time").
-  const COVERS = { farm: ["gather", "meteorite"], dough: ["market", "deals", "glenn"], collect: ["stars"], islets: ["anchor", "islets"], social: [] };
 
   // ---------- drawing ----------
   function stepLi(step) {
@@ -333,6 +467,7 @@
     if (step.d) body.appendChild(el("span", "it-d", step.d));
     if (step.also) body.appendChild(el("span", "it-also", "Also for " + step.also));
     if (step.note) body.appendChild(el("span", "it-better", step.note));
+    if (step.sub && step.sub.length) { const ul = el("ul", "it-list it-sub"); step.sub.forEach(function (x) { ul.appendChild(stepLi(x)); }); body.appendChild(ul); }
     li.appendChild(body);
     if (step.go && GO[step.go]) {
       const g = el("button", "it-go", GO[step.go][0] + " ›");
@@ -408,32 +543,46 @@
     if (!s.obj.length) {
       host.appendChild(el("p", "empty", "Pick an objective above to get your plan for today."));
     } else {
-      s.obj.forEach(function (k) { COVERS[k].forEach(function (id) { used[id] = 1; }); });
       const title = function (k) { return OBJ.find(function (x) { return x.key === k; }).title; };
-      const first = BUILD[s.obj[0]]().filter(Boolean);
+      let first = BUILD[s.obj[0]]().filter(Boolean);
       let second = s.obj[1] ? BUILD[s.obj[1]]().filter(Boolean) : [];
-      if (second.length) {
-        // One dish for both objectives' effects replaces the two separate dishes.
+      const both = [];
+      if (s.obj[1]) {
+        // One dish with an effect for each objective replaces the two separate dishes.
         first.filter(function (x) { return x.fx; }).forEach(function (d1) {
           second.filter(function (x) { return x.fx; }).forEach(function (d2) {
-            if (d1.both || d2.gone) return;
+            if (d1.gone || d2.gone) return;
             const c = comboDish(d1.fx, d2.fx);
             if (!c) return;
-            d1.both = true; d2.gone = true;
-            d1.t = "Cook " + c.r.name; d1.d = c.e1 + " + " + c.e2 + (c.str ? " · Strength +" + c.str : "") + " — " + d1.why + " and " + d2.why; d1.note = null;
-            d1.also = title(s.obj[1]);
+            d1.gone = d2.gone = true;
+            both.push({ id: "x-dish", t: "Cook " + c.r.name, d: c.e1 + " + " + c.e2 + (c.str ? " · Strength +" + c.str : "") + " — " + d1.why + " and " + d2.why, go: "cook" });
           });
         });
-        // Steps both objectives need stay with the first one, marked; the second adds only what's new.
+        // What the two objectives have in common: new steps, or steps taken from either list.
+        (CROSS[s.obj.slice().sort().join("+")] || function () { return []; })().filter(Boolean).forEach(function (x) {
+          if (!x.promote) { both.push(x); return; }
+          first.concat(second).forEach(function (y) {
+            if (y.gone || !x.promote(y)) return;
+            y.gone = true;
+            if (!both.some(function (z) { return stepKey(z) === stepKey(y); })) both.push(y);
+          });
+        });
         const keys = {};
-        first.forEach(function (x) { keys[stepKey(x)] = x; });
+        both.forEach(function (x) { keys[stepKey(x)] = 1; (x.sub || []).forEach(function (y) { keys[stepKey(y)] = 1; }); });
+        first = first.filter(function (x) { return !x.gone && !keys[stepKey(x)]; });
+        // Steps both objectives need stay with the first one, marked; the second adds only what's new.
+        const firstKeys = {};
+        first.forEach(function (x) { firstKeys[stepKey(x)] = x; });
         second = second.filter(function (x) {
-          if (x.gone) return false;
-          const f = keys[stepKey(x)];
+          if (x.gone || keys[stepKey(x)]) return false;
+          const f = firstKeys[stepKey(x)];
           if (f) { f.also = title(s.obj[1]); return false; }
           return true;
         });
       }
+      both.concat(first, second).forEach(function (x) { if (x.daily) used[x.daily] = 1; });
+      const sec0 = section("For both", both);
+      if (sec0) { sec0.classList.add("it-both"); host.appendChild(sec0); }
       const sec1 = section(title(s.obj[0]), first);
       if (sec1) host.appendChild(sec1);
       const sec2 = s.obj[1] ? section(title(s.obj[1]), second) : null;
@@ -441,7 +590,7 @@
     }
     // If you have time: the rest of the daily tasks, and the Bazaar's other activities when Social is picked
     const rest = window.PPHome.tasks().filter(function (t) { return !used[t[0]] && !hiddenDaily(t[0]); })
-      .map(function (t) { return { daily: t[0], t: t[1] }; });
+      .map(function (t) { return { daily: t[0], t: t[1], d: t[0] === "glenn" ? glennText() : null }; });
     if (s.obj.indexOf("social") !== -1) BAZAAR_MORE.forEach(function (b) { rest.push({ id: "b-" + b[0], t: b[1], d: b[2] }); });
     const left = rest.filter(function (x) { return !isDone(x); }).length;
     if (rest.length) {
