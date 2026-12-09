@@ -115,12 +115,14 @@
   }
   // What's in the Cook basket, and the dish from it that sells best.
   function basket() { try { return JSON.parse(localStorage.getItem("pp.cook.v1")) || []; } catch (e) { return []; } }
-  function bestSellFromBasket(pool) {
+  // The dish that sells best: from every recipe in the pool, or only those your basket covers (useBasket).
+  function bestSell(pool, useBasket) {
     const pantry = new Set(basket());
-    if (!pantry.size || !window.PPSale) return { empty: !pantry.size };
+    if (!window.PPSale || (useBasket && !pantry.size)) return null;
+    const all = !useBasket;
     const P = A.parents || {}, PRO = A.produce || [];
     function have(k) {
-      if (pantry.has(k)) return true;
+      if (all || pantry.has(k)) return true;
       if (k === "Produce") return PRO.some(have);
       return Array.from(pantry).some(function (p) { return (P[p] || []).indexOf(k) !== -1; });
     }
@@ -131,7 +133,7 @@
       const dv = window.PPSale.dishValue(r);
       if (dv && (!best || dv.v > best.v)) best = { r: r, v: dv.v, est: dv.est };
     });
-    return best ? best : { none: true };
+    return best;
   }
 
   // ---------- the steps of each objective ----------
@@ -167,14 +169,13 @@
     }
     out.push(dailyStep("deals"));
     out.push(dailyStep("glenn"));
-    const b = bestSellFromBasket();
-    if (b.empty) out.push({ id: "d-dish", t: "Tick what's in your basket in Cook", d: "Then the plan finds the dish that sells best.", go: "cook", need: true });
-    else if (b.none) out.push({ id: "d-dish", t: "Nothing to cook from your basket", d: "Add ingredients in Cook to find a dish to sell.", go: "cook", info: true });
-    else {
-      const u = bestSellFromBasket(unlearned());
-      out.push({ id: "d-dish", t: "Cook and sell " + b.r.name, d: "Sells for " + (b.est ? "≈ " : "") + b.v + " Dough — the best from your basket",
-        note: u.r && u.v > b.v ? "★ Better once learned: " + u.r.name + " (sells for " + (u.est ? "≈ " : "") + u.v + ")" : null, go: "cook" });
-    }
+    // The best-selling learned dish; you adjust for what you're missing. Your basket's best is added when you have one.
+    const b = bestSell(learned(), false), u = bestSell(unlearned(), false), kb = bestSell(learned(), true);
+    const price = function (x) { return (x.est ? "≈ " : "") + x.v; };
+    if (b) out.push({ id: "d-dish", t: "Cook and sell " + b.r.name, go: "cook",
+      d: "Sells for " + price(b) + " Dough — your best-selling dish" + (kb && kb.r !== b.r ? " · from your basket: " + kb.r.name + " (" + price(kb) + ")" : ""),
+      note: u && u.v > b.v ? "★ Better once learned: " + u.r.name + " (sells for " + price(u) + ")" : null });
+    else if (u) out.push({ id: "d-dish", t: "Learn " + u.r.name, d: "Sells for " + price(u) + " Dough. You haven't learned a dish to sell yet.", go: "recipes", info: true });
     const g = window.PPGrow && window.PPGrow.summary();
     if (g && g.free) out.push({ id: "d-grow", t: "Plant for Dough", d: Object.keys(g.seeds).map(function (k) { return g.seeds[k] + " " + k; }).join(", ") || "See What to grow", go: "grow" });
     return out;
