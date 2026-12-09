@@ -78,8 +78,12 @@
       " · Luca Arbor Lv. " + s.luca));
     if (!s.planetName || !s.name) text.appendChild(el("span", "hb-hint", !s.name ? "Tap to add your name" : "Tap to name your planet"));
     box.appendChild(text);
-    const g = el("img", "hb-galaxy");
-    g.src = "icons/galaxy-" + (s.galaxy === "taffeh" ? "taffeh" : "hexia") + ".png"; g.alt = s.galaxy === "taffeh" ? "Taffeh" : "Hexia";
+    // the galaxy badge, inverted: light disc, glyph in the galaxy colour (the glyph png is used as a mask)
+    const g = el("span", "hb-galaxy");
+    g.setAttribute("role", "img"); g.setAttribute("aria-label", s.galaxy === "taffeh" ? "Taffeh" : "Hexia");
+    const gi = el("span", "hb-galaxy-glyph");
+    gi.style.setProperty("--glyph", "url(icons/galaxy-" + (s.galaxy === "taffeh" ? "taffeh" : "hexia") + ".png)");
+    g.appendChild(gi);
     box.appendChild(g);
   }
 

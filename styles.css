@@ -1357,3 +1357,12 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .home-omni .tile { background: var(--panel-2); box-shadow: none; }
 .home-omni .tile .bar { background: var(--panel); }
 .home-omni .sets-line { margin: 10px 0 0; background: var(--panel-2); box-shadow: none; }
+
+/* v67: Home header fills the top of the page, straight on the galaxy background; galaxy badge inverted */
+:root[data-view="home"] main { padding-top: 0; }
+.home-banner { background: none; box-shadow: none; border-radius: 0; margin: 0 -14px 10px; width: calc(100% + 28px);
+  padding: calc(18px + env(safe-area-inset-top)) 18px 12px; }
+.hb-sub { color: var(--text); opacity: .75; }
+.hb-galaxy { display: grid; place-items: center; background: #fffdf4; padding: 0; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+.hb-galaxy-glyph { width: 34px; height: 34px; background: var(--green-deep);
+  -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
