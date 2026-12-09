@@ -351,6 +351,7 @@
     renderFinish();
     renderSkills();
     renderPlantsTile();
+    if (window.PPWardrobe) window.PPWardrobe.tile();
   }
 
   function start() {

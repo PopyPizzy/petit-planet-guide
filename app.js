@@ -148,7 +148,7 @@
   readCaught(load(STORE_CAUGHT, {}));
   const settings = Object.assign(
     { galaxy: "hexia", luca: 0, chef: 1, farming: 1, delivery: 1, voyage: false, friends: false, secrets: [], name: "",
-      avatar: "character", planetName: "", plants: {}, daily: null, skillNote: {} },
+      avatar: "character", planetName: "", plants: {}, wardrobe: {}, wish: {}, daily: null, skillNote: {} },
     load(STORE_SETTINGS, {})
   );
   function saveCaught() {
@@ -317,6 +317,7 @@
     SET_CATS.forEach(function (cat) {
       visibleSets(cat).forEach(function (s) { total++; if (setState(s).complete) n++; });
     });
+    if (window.PPWardrobe) { const w = window.PPWardrobe.setsDone(); n += w.n; total += w.total; }   // clothing sets count too
     return { n: n, total: total };
   }
   function progressOf(cat) {
@@ -1045,9 +1046,10 @@
 
   // ---------- Navigation ----------
   let currentView = "home";
-  // Each page (and each Omnidex category) has its own colour: <html data-tint="...">.
+  // Pages tied to a skill take that skill's colour (Cook = Cooking, Dough maker = Farming): <html data-tint="...">.
+  // Everything else (My planet, Omnidex, Catch now) keeps the galaxy's colours.
   function setTint() {
-    const t = currentView === "collection" ? currentCat : currentView === "home" ? "" : currentView;
+    const t = { cook: "cook", dough: "dough" }[currentView] || "";
     if (t) document.documentElement.dataset.tint = t; else delete document.documentElement.dataset.tint;
   }
   function showView(name) {
@@ -1055,7 +1057,7 @@
     setTint();
     document.querySelectorAll(".view").forEach(function (v) { v.hidden = v.id !== "view-" + name; });
     document.querySelectorAll(".tabbar button").forEach(function (b) {
-      const on = b.dataset.view === (name === "plants" ? "collection" : name);
+      const on = b.dataset.view === (name === "plants" || name === "wardrobe" ? "collection" : name);
       b.classList.toggle("active", on);
       if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });

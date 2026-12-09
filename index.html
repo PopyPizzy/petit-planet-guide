@@ -49,6 +49,7 @@
         <button type="button" role="tab" data-cat="shore" aria-label="Shore-dwellers"><span data-ico="shore"></span></button>
         <button type="button" role="tab" data-cat="recipes" aria-label="Recipes"><span data-ico="recipes"></span></button>
         <button type="button" role="tab" data-cat="plants" aria-label="Plants" class="active" aria-selected="true"><span data-ico="plants"></span></button>
+        <button type="button" role="tab" data-cat="wardrobe" aria-label="Wardrobe"><span data-ico="wardrobe"></span></button>
       </div>
       <div class="catlabel">Plants</div>
       <div class="plant-tabs" id="plant-tabs" role="group" aria-label="Kind of plant"></div>
@@ -56,6 +57,38 @@
       <div id="plant-groups"></div>
       <p class="hint" id="plant-note"></p>
       <p class="hint">Tap a plant once it's in your in-game Omnidex. Pictures: NiaDB (meowdb.com). © COGNOSPHERE.</p>
+    </section>
+
+    <!-- Wardrobe (wardrobe.js) -->
+    <section id="view-wardrobe" class="view" data-title="Omnidex" hidden>
+      <div class="catbar" role="tablist" aria-label="Category" id="cat-switch-w">
+        <button type="button" role="tab" data-cat="fish" aria-label="Fish"><span data-ico="fish"></span></button>
+        <button type="button" role="tab" data-cat="bugs" aria-label="Bugs"><span data-ico="bugs"></span></button>
+        <button type="button" role="tab" data-cat="shore" aria-label="Shore-dwellers"><span data-ico="shore"></span></button>
+        <button type="button" role="tab" data-cat="recipes" aria-label="Recipes"><span data-ico="recipes"></span></button>
+        <button type="button" role="tab" data-cat="plants" aria-label="Plants"><span data-ico="plants"></span></button>
+        <button type="button" role="tab" data-cat="wardrobe" aria-label="Wardrobe" class="active" aria-selected="true"><span data-ico="wardrobe"></span></button>
+      </div>
+      <div class="catlabel">Wardrobe</div>
+      <div class="seg" id="ward-mode" role="group" aria-label="Group by">
+        <button type="button" data-mode="set">By set</button>
+        <button type="button" data-mode="type">By type</button>
+      </div>
+      <div class="plant-tabs" id="ward-types" role="group" aria-label="Type of clothing" hidden></div>
+      <input type="search" class="ward-search" id="ward-search" placeholder="Search clothes or sets..." aria-label="Search clothes or sets">
+      <div class="plant-tabs" id="ward-show" role="group" aria-label="Show">
+        <button type="button" data-show="all">All</button>
+        <button type="button" data-show="not">Not yet</button>
+        <button type="button" data-show="owned">Owned</button>
+        <button type="button" data-show="wish">♥ Wishlist</button>
+      </div>
+      <div class="ward-filters">
+        <select id="ward-grade" aria-label="Quality"><option value="">Any quality</option></select>
+        <select id="ward-shop" aria-label="Where to get it"><option value="">Any shop</option></select>
+      </div>
+      <div class="plant-top"><b id="ward-count"></b><span id="ward-sets"></span></div>
+      <div id="ward-groups"></div>
+      <p class="hint">Tap a piece once you own it, ♡ to wish for it. Pod colour = quality. Price = what it sells for. Data and pictures: NiaDB (meowdb.com). © COGNOSPHERE.</p>
     </section>
 
     <!-- Collection -->
@@ -66,6 +99,7 @@
         <button type="button" role="tab" data-cat="shore" aria-label="Shore-dwellers"><span data-ico="shore"></span></button>
         <button type="button" role="tab" data-cat="recipes" aria-label="Recipes"><span data-ico="recipes"></span></button>
         <button type="button" role="tab" data-cat="plants" aria-label="Plants"><span data-ico="plants"></span></button>
+        <button type="button" role="tab" data-cat="wardrobe" aria-label="Wardrobe"><span data-ico="wardrobe"></span></button>
       </div>
       <div class="catlabel" id="cat-label">Fish</div>
       <div class="seg" id="view-switch" role="group" aria-label="Group by">
@@ -429,6 +463,8 @@
   <script src="crop-icons.js"></script>
   <script src="grow.js"></script>
   <script src="plants.js"></script>
+  <script src="data/wardrobe.js"></script>
+  <script src="wardrobe.js"></script>
   <script src="home.js"></script>
 </body>
 </html>

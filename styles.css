@@ -1196,7 +1196,7 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 }
 .home-daily { background-color: var(--t-daily); border: 2px solid var(--t-daily-edge); }
 .home-finish { background-color: var(--t-finish); border: 2px solid var(--t-finish-edge); }
-.home-skills { background-color: var(--t-skills); border: 2px solid var(--t-skills-edge); }
+.home-skills { background-color: var(--t-skills); }
 .home-daily, .home-finish, .home-skills { color: var(--card-text); }
 .home-daily .hint, .home-finish .hint, .home-skills .hint, .hd-head .count { color: var(--card-muted); }
 .home-daily .hd-edit, .home-finish .hd-edit { background: rgba(255, 255, 255, 0.6); color: var(--card-text); }
@@ -1300,8 +1300,8 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 :root[data-tint="plants"] { --tint: var(--c-plants); --tint-edge: var(--e-plants); --tint-ink: var(--i-plants); --tint-band: var(--b-plants); }
 :root[data-tint="wardrobe"] { --tint: var(--c-wardrobe); --tint-edge: var(--e-wardrobe); --tint-ink: var(--i-wardrobe); --tint-band: var(--b-wardrobe); }
 :root[data-tint="now"] { --tint: var(--c-now); --tint-edge: var(--e-now); --tint-ink: var(--i-now); --tint-band: var(--b-now); }
-:root[data-tint="cook"] { --tint: var(--c-cook); --tint-edge: var(--e-cook); --tint-ink: var(--i-cook); --tint-band: var(--b-cook); }
-:root[data-tint="dough"] { --tint: var(--c-dough); --tint-edge: var(--e-dough); --tint-ink: var(--i-dough); --tint-band: var(--b-dough); }
+:root[data-tint="cook"] { --tint: var(--k-chef); --tint-edge: var(--k-chef-edge); --tint-ink: var(--k-chef-ink); --tint-band: var(--k-chef); }
+:root[data-tint="dough"] { --tint: var(--k-farming); --tint-edge: var(--k-farming-edge); --tint-ink: var(--k-farming-ink); --tint-band: var(--k-farming); }
 :root[data-tint="settings"] { --tint: var(--c-settings); --tint-edge: var(--e-settings); --tint-ink: var(--i-settings); --tint-band: var(--b-settings); }
 @media (prefers-color-scheme: light) {
   :root[data-tint] { --band: var(--tint-band); --band-2: var(--tint-band); }
@@ -1313,14 +1313,36 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 :root[data-tint] .catlabel, :root[data-tint] .topbar h1 { color: var(--tint-ink); }
 :root[data-tint] .topbar h1 .ico { color: var(--tint-ink); }
 /* Home tiles: one colour per category */
-.tile[data-cat] { background-color: var(--tc); box-shadow: inset 0 0 0 2px var(--te), var(--shadow); }
-.tile[data-cat] .tile-name { color: var(--ti); }
-.tile[data-cat] .bar { background: rgba(255, 255, 255, 0.55); }
-@media (prefers-color-scheme: dark) { .tile[data-cat] .bar { background: rgba(255, 255, 255, 0.1); } }
-.tile[data-cat] .bar span { background: var(--ti); }
+/* Omnidex tiles stay in the original cream */
 .tile[data-cat="fish"] { --tc: var(--c-fish); --te: var(--e-fish); --ti: var(--i-fish); }
 .tile[data-cat="bugs"] { --tc: var(--c-bugs); --te: var(--e-bugs); --ti: var(--i-bugs); }
 .tile[data-cat="shore"] { --tc: var(--c-shore); --te: var(--e-shore); --ti: var(--i-shore); }
 .tile[data-cat="recipes"] { --tc: var(--c-recipes); --te: var(--e-recipes); --ti: var(--i-recipes); }
 .tile[data-cat="plants"] { --tc: var(--c-plants); --te: var(--e-plants); --ti: var(--i-plants); }
 .tile[data-cat="wardrobe"] { --tc: var(--c-wardrobe); --te: var(--e-wardrobe); --ti: var(--i-wardrobe); }
+/* ---------- v64: Wardrobe ---------- */
+#ward-mode { margin-bottom: 10px; }
+.ward-search { width: 100%; font: inherit; border: 0; border-radius: 999px; padding: 9px 16px; margin: 0 0 10px;
+  background: var(--panel); color: var(--text); box-shadow: var(--shadow); }
+.ward-filters { display: flex; gap: 8px; margin: 0 0 10px; }
+.ward-filters select { flex: 1; min-width: 0; font: inherit; font-size: 0.85rem; font-weight: 800; border: 0; border-radius: 999px;
+  padding: 7px 10px; background: var(--panel); color: var(--text); box-shadow: var(--shadow); }
+.wgrid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px 6px; }
+.wpiece { position: relative; }
+.wbtn { font: inherit; color: var(--text); background: none; border: 0; padding: 0; width: 100%; display: grid; justify-items: center; gap: 2px; cursor: pointer; }
+.wpod { width: 74px; height: 92px; border-radius: 22px; }
+.wpod img { width: 66px; height: 88px; object-fit: contain; }
+.wpod > .ico { width: 34px; height: 34px; }
+.wpiece:not(.on) .wpod img { opacity: 0.45; filter: grayscale(0.5); }
+.wpiece.on .wpod { box-shadow: 0 0 0 2px var(--green-deep); }
+.wpiece:not(.on) .plant-name { color: var(--muted); }
+.wsub { font-size: 0.64rem; font-weight: 700; color: var(--muted); text-align: center; line-height: 1.15; }
+.wheart { position: absolute; left: 50%; margin-left: -41px; top: -4px; width: 24px; height: 24px; border-radius: 50%; border: 0; padding: 0;
+  font: inherit; font-size: 0.95rem; line-height: 24px; background: var(--panel); color: #d65b8f; box-shadow: var(--shadow); cursor: pointer; }
+.wheart.on { background: #d65b8f; color: #fff; }
+.wset-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -2px 2px 10px; }
+.wreward { font-size: 0.8rem; font-weight: 800; color: var(--muted); }
+.wreward.done { color: var(--green-deep); }
+.wtickall { font: inherit; font-size: 0.78rem; font-weight: 800; border: 0; border-radius: 999px; padding: 4px 12px;
+  background: var(--panel-2); color: var(--text); cursor: pointer; }
+.wtile-sets { font-size: 0.78rem; font-weight: 800; color: var(--ti, var(--muted)); }
