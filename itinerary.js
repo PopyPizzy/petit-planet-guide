@@ -75,23 +75,28 @@
   // ---------- dishes ----------
   function fam(n) { return n.replace(/ I{1,3}$/, ""); }
   function learned() { return A.learnedRecipes().filter(function (r) { return !r.feast; }); }
+  // Recipes you could get now but haven't learned yet: shown as "better once learned" when they beat your best.
+  function unlearned() { return A.available("recipes").filter(function (r) { return !r.feast && !A.isDone(r); }); }
+  function tier(e) { const m = / (I{1,3})$/.exec(e); return m ? m[1].length : 1; }
+  function fxScore(b) { return tier(b.eff) * 10000 + (b.str || 0); }
   function fxOf(r) { return (window.PP_DATA.dishFx || {})[r.name] || null; }
-  function bestFx(families) {
+  function bestFx(families, pool) {
     let best = null;
-    learned().forEach(function (r) {
+    (pool || learned()).forEach(function (r) {
       const fx = fxOf(r);
       if (!fx) return;
       const e = fx[1].filter(function (x) { return families.indexOf(fam(x)) !== -1; })[0];
       if (!e) return;
-      if (!best || (fx[0] || 0) > (best.str || 0)) best = { r: r, eff: e, str: fx[0] };
+      const c = { r: r, eff: e, str: fx[0] };
+      if (!best || fxScore(c) > fxScore(best)) best = c;
     });
     return best;
   }
-  function bestRatio() {
+  function bestRatio(pool) {
     const S = window.PPSale;
     let best = null;
     if (!S || !S.dishValue) return null;
-    learned().forEach(function (r) {
+    (pool || learned()).forEach(function (r) {
       const fx = fxOf(r), dv = S.dishValue(r);
       if (!fx || fx[0] == null || !dv) return;
       const ratio = dv.v > 0 ? fx[0] / dv.v : Infinity;
@@ -99,10 +104,14 @@
     });
     return best;
   }
+  function fxText(b) { return b.eff + (b.str ? " · Strength +" + b.str : ""); }
+  function betterNote(b, u) { return "★ Better once learned: " + u.r.name + " (" + fxText(u) + ")" + (b ? "" : ""); }
   function dishStep(id, families, why) {
-    const b = bestFx(families);
-    if (b) return { id: id, t: "Cook " + b.r.name, d: b.eff + (b.str ? " · Strength +" + b.str : "") + " — " + why, go: "cook" };
-    return { id: id, t: "No " + families.join(" / ") + " dish learned yet", d: "Learn one to get its effect " + why + ".", go: "recipes", info: true };
+    const b = bestFx(families), u = bestFx(families, unlearned());
+    const better = u && (!b || fxScore(u) > fxScore(b));
+    if (b) return { id: id, t: "Cook " + b.r.name, d: fxText(b) + " — " + why, note: better ? betterNote(b, u) : null, go: "cook" };
+    if (better) return { id: id, t: "Learn " + u.r.name, d: fxText(u) + " — " + why + ". You haven't learned a dish with this effect yet.", go: "recipes", info: true };
+    return { id: id, t: "No " + families.join(" / ") + " dish yet", d: "None you can get right now.", info: true };
   }
   // What's in the Cook basket, and the dish from it that sells best.
   function basket() { try { return JSON.parse(localStorage.getItem("pp.cook.v1")) || []; } catch (e) { return []; } }
@@ -194,11 +203,12 @@
   }
   function isletSteps() {
     const out = [dailyStep("anchor"), dailyStep("islets")];
-    const lf = bestFx(["Lightfoot"]);
-    if (lf) out.push({ id: "i-dish", t: "Cook " + lf.r.name, d: lf.eff + (lf.str ? " · Strength +" + lf.str : "") + " — before you go", go: "cook" });
+    const lf = bestFx(["Lightfoot"]), lfu = bestFx(["Lightfoot"], unlearned());
+    if (lf || lfu) out.push(dishStep("i-dish", ["Lightfoot"], "before you go"));
     else {
-      const b = bestRatio();
-      if (b) out.push({ id: "i-dish", t: "Cook " + b.r.name, d: "Strength +" + b.str + " — the most Strength for your Dough", go: "strength" });
+      const b = bestRatio(), u = bestRatio(unlearned());
+      const note = u && (!b || u.ratio > b.ratio) ? "★ Better once learned: " + u.r.name + " (Strength +" + u.str + ")" : null;
+      if (b) out.push({ id: "i-dish", t: "Cook " + b.r.name, d: "Strength +" + b.str + " — the most Strength for your Dough", note: note, go: "strength" });
     }
     return out;
   }
@@ -252,6 +262,7 @@
     const body = el("span", "it-body");
     body.appendChild(el("span", "it-t" + (step.need ? " it-need" : ""), step.t));
     if (step.d) body.appendChild(el("span", "it-d", step.d));
+    if (step.note) body.appendChild(el("span", "it-better", step.note));
     li.appendChild(body);
     if (step.go && GO[step.go]) {
       const g = el("button", "it-go", GO[step.go][0] + " ›");

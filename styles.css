@@ -1612,3 +1612,4 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 :root { --accent: #b0791d; }
 :root[data-galaxy="taffeh"] { --accent: #5d7b38; }
 
+.it-better { font-size: .8rem; font-weight: 800; color: var(--accent, #b0791d); }
