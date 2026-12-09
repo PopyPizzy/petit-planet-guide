@@ -24,15 +24,41 @@
       return { kind: kind, colours: colours, pairs: pairs };
     });
     // "All": every flower at once, colours by their full name (e.g. "White Lily").
-    ALL = { kind: "All", all: true, colours: [], pairs: [] };
+    ALL = { kind: "All", all: true, kinds: KINDS, colours: [], pairs: [] };
     KINDS.forEach(function (K) {
       K.colours.forEach(function (x) { ALL.colours.push({ c: x.name, name: x.name, grade: x.grade, pic: x.pic, kind: K.kind }); });
       K.pairs.forEach(function (p) { ALL.pairs.push({ r: p.r + " " + K.kind, a: p.a + " " + K.kind, b: p.b + " " + K.kind, mine: p.mine }); });
     });
-    if (!st.kind || !kindOf(st.kind)) st.kind = KINDS[0] && KINDS[0].kind;
+    if (!Array.isArray(st.kinds)) st.kinds = st.kind === "All" ? KINDS.map(function (x) { return x.kind; }) : [st.kind || (KINDS[0] && KINDS[0].kind)];
+    st.kinds = st.kinds.filter(function (k) { return KINDS.some(function (x) { return x.kind === k; }); });
   }
   function mine() { const m = A.settings.bpairs; return Array.isArray(m) ? m : []; }
-  function kindOf(k) { return k === "All" ? ALL : KINDS.find(function (x) { return x.kind === k; }); }
+  // Several flowers at once: like "All", colours by their full name.
+  const COMBO = {};
+  function combo(names) {
+    const key = names.join(" + ");
+    if (COMBO[key]) return COMBO[key];
+    const C = { kind: key, all: true, kinds: [], colours: [], pairs: [] };
+    KINDS.forEach(function (K) {
+      if (names.indexOf(K.kind) < 0) return;
+      C.kinds.push(K);
+      K.colours.forEach(function (x) { C.colours.push({ c: x.name, name: x.name, grade: x.grade, pic: x.pic, kind: K.kind }); });
+      K.pairs.forEach(function (p) { C.pairs.push({ r: p.r + " " + K.kind, a: p.a + " " + K.kind, b: p.b + " " + K.kind, mine: p.mine }); });
+    });
+    return (COMBO[key] = C);
+  }
+  function kindOf(k) {
+    if (k === "All") return ALL;
+    if (k && k.indexOf(" + ") > 0) return combo(k.split(" + "));
+    return KINDS.find(function (x) { return x.kind === k; });
+  }
+  function curK() {
+    const ks = st.kinds || [];
+    if (!ks.length) return null;
+    if (ks.length === KINDS.length && KINDS.length > 1) return ALL;
+    if (ks.length === 1) return kindOf(ks[0]);
+    return combo(KINDS.map(function (x) { return x.kind; }).filter(function (k) { return ks.indexOf(k) >= 0; }));
+  }
   function fl(K, c) { return K.all ? c : c + " " + K.kind; }
   function col(K, c) { return K.colours.find(function (x) { return x.c === c; }) || { c: c, name: c + " " + K.kind, grade: 0, pic: null }; }
   function has(name) { return !!(A.settings.plants && A.settings.plants[name]); }
@@ -145,8 +171,9 @@
     const box = A.el("div", "plant-tabs br-chips");
     if (id) box.id = id;
     list.forEach(function (it) {
-      const b = A.el("button", it.k === cur ? "active" : null);
-      b.type = "button"; b.setAttribute("aria-pressed", it.k === cur ? "true" : "false");
+      const on = typeof cur === "function" ? cur(it.k) : it.k === cur;
+      const b = A.el("button", on ? "active" : null);
+      b.type = "button"; b.setAttribute("aria-pressed", on ? "true" : "false");
       if (it.pic) { const img = A.el("img", "br-chipimg"); img.alt = ""; img.src = "img/plants/" + it.pic + ".webp"; b.appendChild(img); }
       b.appendChild(A.el("span", null, it.label));
       b.addEventListener("click", function () { onPick(it.k); });
@@ -334,7 +361,7 @@
   }
   function treeView(K) {
     const box = A.el("div", "br-tree");
-    if (K.all) { KINDS.forEach(function (k) { box.appendChild(chart(k)); }); return box; }
+    if (K.all) { K.kinds.forEach(function (k) { box.appendChild(chart(k)); }); return box; }
     box.appendChild(chart(K));
     const sec = A.el("section", "plant-group br-tier");
     sec.appendChild(A.el("h3", "plant-group-head", "How to plant each pair"));
@@ -458,17 +485,20 @@
     return best;
   }
   function plan(K) {
-    const m = st.bmode || "variety";
+    const m = st.bmode === "one" ? "order" : st.bmode || "variety";
     const src = st.bsrc || "have";
-    if (m === "one") {
-      const p = st.btarget && producer(K, st.btarget);
-      if (!p) return { g: null, note: "Pick the colour you want." };
+    const picked = m !== "order" ? [] : src === "have" ? Object.keys((st.pick && st.pick[K.kind]) || {})
+      : Object.keys((st.order && st.order[K.kind]) || {}).filter(function (c) { return st.order[K.kind][c] > 0; });
+    if (picked.length === 1) {
+      // One colour only: the best layout for it (a checkerboard can beat blocks).
+      const p = producer(K, picked[0]);
+      if (!p) return { g: null, note: "Tick the colours you want." };
       if (src === "have") {
         const best = mostFrom(K, p, { a: haveN(K, p.a), b: haveN(K, p.b) });
         return best || { g: null, note: "Not enough parents: add the " + fl(K, p.a) + (p.a === p.b ? "" : " and " + fl(K, p.b)) + " you have in My flowers (below)." };
       }
       // Whichever needs fewer parents: a checkerboard, or blocks of 4 (8 bud tiles each).
-      const want = st.bwant || CAP, b = checkerFor(K, p, want), list = [];
+      const want = st.order[K.kind][picked[0]], b = checkerFor(K, p, want), list = [];
       for (let n = Math.ceil(want / 8); n > 0; n--) list.push(p);
       const bl = blocks(list);
       if (!b || bl.g.filter(Boolean).length <= b.cost) return bl;
@@ -560,7 +590,8 @@
     const box = A.el("section", "plant-group br-planbox");
     box.appendChild(A.el("h3", "plant-group-head", "Plan a " + (K.all ? "mixed" : K.kind) + " bed"));
     const seg = A.el("div", "seg br-bmode");
-    [["variety", "Most new colours"], ["one", "One colour"], ["order", "My order"]].forEach(function (m) {
+    if (st.bmode === "one") st.bmode = "order";
+    [["variety", "Most new colours"], ["order", "My order"]].forEach(function (m) {
       const on = (st.bmode || "variety") === m[0];
       const b = A.el("button", on ? "active" : null, m[1]);
       b.type = "button"; b.setAttribute("aria-pressed", on ? "true" : "false");
@@ -581,16 +612,7 @@
       });
       box.appendChild(s2);
     }
-    if (mode === "one") {
-      box.appendChild(A.el("p", "hint br-ask", "Which colour?"));
-      box.appendChild(colourChips(K, st.btarget, function (c) { st.btarget = c; keep(); render(); }, function (x) { return !!producer(K, x.c); }));
-      if (src === "want") {
-        const l = A.el("div", "br-srow br-want");
-        l.appendChild(A.el("span", "br-sname", "How many do you want?"));
-        l.appendChild(stepper(st.bwant || CAP, function (v) { st.bwant = Math.max(1, Math.min(60, v)); keep(); render(); }, "flowers wanted"));
-        box.appendChild(l);
-      } else box.appendChild(A.el("p", "hint", "Uses the parents you have (My flowers, below) for the most bud tiles."));
-    } else if (mode === "order") {
+    if (mode === "order") {
       box.appendChild(A.el("p", "hint br-ask", src === "want" ? "How many of each do you want?" : "Which colours do you want? Your parents are shared between them."));
       st.order = st.order || {}; st.pick = st.pick || {};
       const ord = st.order[K.kind] = st.order[K.kind] || {};
@@ -748,7 +770,7 @@
     const root = $("br-root");
     if (!A || !root) return;
     if (!KINDS.length) build();
-    const K = kindOf(st.kind);
+    const K = curK();
     root.replaceChildren();
     redraws = [];
     const seg = A.el("div", "seg br-mode");
@@ -763,7 +785,14 @@
     root.appendChild(chips([{ k: "All", label: "All " + ALL.colours.filter(function (c) { return has(c.name); }).length + "/" + ALL.colours.length }].concat(KINDS.map(function (x) {
       const n = x.colours.filter(function (c) { return has(c.name); }).length;
       return { k: x.kind, label: x.kind + " " + n + "/" + x.colours.length, pic: (x.colours.find(function (c) { return c.grade > 0; }) || x.colours[0]).pic };
-    })), st.kind, function (k) { st.kind = k; st.want = null; st.p1 = null; st.p2 = null; st.open = null; keep(); render(); }, "br-kinds"));
+    })), function (k) { return k === "All" ? st.kinds.length === KINDS.length : st.kinds.indexOf(k) >= 0; }, function (k) {
+      // Tap to select, tap again to unselect; All selects every flower (tap again to clear).
+      if (k === "All") st.kinds = st.kinds.length === KINDS.length ? [] : KINDS.map(function (x) { return x.kind; });
+      else if (st.kinds.indexOf(k) >= 0) st.kinds = st.kinds.filter(function (x) { return x !== k; });
+      else st.kinds = st.kinds.concat(k);
+      st.want = null; st.p1 = null; st.p2 = null; st.open = null; keep(); render();
+    }, "br-kinds"));
+    if (!K) root.appendChild(A.el("p", "empty", "Pick one or more flowers above."));
     if (K) {
       root.appendChild(st.mode === "want" ? wantView(K) : st.mode === "parents" ? parentsView(K) : st.mode === "beds" ? bedsView(K) : treeView(K));
       if (st.mode !== "beds" && !K.all) root.appendChild(addPanel(K));
