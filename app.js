@@ -472,7 +472,8 @@
     } else if (isIslet(item)) {
       const tag = el("span", "gtag g-islet");
       tag.title = "Only on islets" + (ISLET_NAME[item.name] ? ": " + ISLET_NAME[item.name] : "");
-      tag.appendChild(icon("star"));
+      const gx = item.where === "islet-t31" ? "taffeh" : item.where === "islet-h83" ? "hexia" : null;
+      if (gx) tag.appendChild(el("span", "gsym g-" + gx)); else tag.appendChild(icon("star"));
       ped.appendChild(tag);
     }
     const q = qualityOf(item);
