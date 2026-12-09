@@ -1788,3 +1788,6 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .br-nextbox .br-chartbox { box-shadow: none; background: var(--panel); margin: 4px 0 6px; }
 .br-plot { text-align: center; font-size: 0.95rem; margin: 6px 0 0; }
 .br-mode { margin: 0 auto 10px; }
+.br-nexthead { font: inherit; color: var(--text); width: 100%; display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.br-nexttitle { font-size: 1.15rem; font-weight: 900; flex: 1; }
+.br-nexthead .count { font-weight: 900; color: var(--muted); }

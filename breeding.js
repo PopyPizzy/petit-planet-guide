@@ -154,8 +154,16 @@
   // ---------- sections ----------
   function nextPanel() {
     const box = A.el("div", "panel br-next");
-    box.appendChild(A.el("h2", null, "Breed next"));
     const n = next();
+    const h = A.el("button", "br-nexthead");
+    h.type = "button";
+    h.setAttribute("aria-expanded", st.nextHide ? "false" : "true");
+    h.appendChild(A.el("span", "wgsign", st.nextHide ? "+" : "−"));
+    h.appendChild(A.el("span", "br-nexttitle", "Breed next"));
+    h.appendChild(A.el("span", "count", String(n.length)));
+    h.addEventListener("click", function () { st.nextHide = !st.nextHide; keep(); render(); });
+    box.appendChild(h);
+    if (st.nextHide) return box;
     if (!n.length) {
       box.appendChild(A.el("p", "hint", "Nothing to breed from what's in your Omnidex. Tick the flowers you have in Plants › Flowers, or pick a colour in \"I want…\" to see where to start."));
       return box;
@@ -188,7 +196,7 @@
   // A colour sits in the row just above the first pair that needs it; starters (and colours needed
   // again further down) are repeated where a pair needs them, like a breeding chart does.
   function treeLayout(K) {
-    const gen = {}, prod = {};
+    const gen = {}, prod = {}, SL = new Map(), PX = new Map();
     K.colours.forEach(function (x) { if (x.grade === 0) gen[x.c] = 0; });
     for (let guard = 0, changed = true; changed && guard < 20; guard++) {
       changed = false;
@@ -209,7 +217,7 @@
     const xOf = function (list, s) { return list.indexOf(s) - (list.length - 1) / 2; };
     for (let r = 0; r <= maxRow; r++) {
       const list = Object.keys(row).filter(function (c) { return row[c] === r; })
-        .map(function (c) { return { c: c, from: prod[c], key: prod[c].px }; })
+        .map(function (c) { return { c: c, from: prod[c], key: PX.get(prod[c]) }; })
         .sort(function (x, y) { return x.key - y.key; });
       const results = list.slice();
       const pending = used.filter(function (p) { return row[p.r] === r + 1; });
@@ -232,21 +240,21 @@
           else list.push(s);
           slots[i] = s;
         });
-        p.slots = slots;
+        SL.set(p, slots);
       });
       // Each parent uses the copy of its colour nearest its partner, so brackets don't cross.
       pending.forEach(function (p) {
         [0, 1].forEach(function (i) {
-          const other = p.slots[1 - i], oi = list.indexOf(other);
-          const cands = list.filter(function (s) { return s.c === p.slots[i].c && s !== other; });
+          const ps = SL.get(p), other = ps[1 - i], oi = list.indexOf(other);
+          const cands = list.filter(function (s) { return s.c === ps[i].c && s !== other; });
           cands.sort(function (x, y) { return Math.abs(list.indexOf(x) - oi) - Math.abs(list.indexOf(y) - oi); });
-          if (cands.length) p.slots[i] = cands[0];
+          if (cands.length) ps[i] = cands[0];
         });
       });
-      pending.forEach(function (p) { p.px = (xOf(list, p.slots[0]) + xOf(list, p.slots[1])) / 2; });
+      pending.forEach(function (p) { const ps = SL.get(p); PX.set(p, (xOf(list, ps[0]) + xOf(list, ps[1])) / 2); });
       rows.push(list);
     }
-    return { rows: rows, pairs: used };
+    return { rows: rows, pairs: used, slots: SL };
   }
   function drawLinks(wrap, svg, T) {
     const box = wrap.getBoundingClientRect();
@@ -255,10 +263,11 @@
     const level = {};
     const rel = function (el) { const r = el.getBoundingClientRect(); return { x: r.left - box.left + r.width / 2, top: r.top - box.top, bottom: r.bottom - box.top }; };
     T.pairs.forEach(function (p) {
-      if (!p.slots || !p.slots[0].el || !p.slots[1].el) return;
+      const ps = T.slots.get(p);
+      if (!ps || !ps[0].el || !ps[1].el) return;
       const child = T.rows.reduce(function (f, list) { return f || list.find(function (s) { return s.from === p; }); }, null);
       if (!child || !child.el) return;
-      const a = rel(p.slots[0].el), b = rel(p.slots[1].el), c = rel(child.pod);
+      const a = rel(ps[0].el), b = rel(ps[1].el), c = rel(child.pod);
       const lk = Math.round(a.bottom); level[lk] = (level[lk] || 0) + 1;
       const bar = Math.max(a.bottom, b.bottom) + 1 + level[lk] * 5, mid = (a.x + b.x) / 2, drop = c.top - 9;
       d += "M" + a.x + " " + (a.bottom + 1) + "V" + bar + "M" + b.x + " " + (b.bottom + 1) + "V" + bar + "M" + a.x + " " + bar + "H" + b.x;
