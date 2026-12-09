@@ -354,7 +354,7 @@
   function start() {
     A = window.PPApp;
     document.addEventListener("click", function (e) {
-      if (e.target.closest('[data-tool="itin"], .hd-plan')) setTimeout(render, 0);
+      if (e.target.closest('[data-tool="itin"], #hd-plantab')) setTimeout(render, 0);
     });
     A.onChange(function () { render(); });
     render();

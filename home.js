@@ -110,6 +110,7 @@
   function renderDaily() {
     const d = daily(), box = $("home-daily");
     box.hidden = !!d.off;
+    if ($("hd-plantab")) $("hd-plantab").hidden = !!d.off;
     box.replaceChildren();
     if (d.off) return;
     const left = DAILY.filter(function (t) { return d.hidden.indexOf(t[0]) === -1; });
@@ -120,10 +121,6 @@
     const head = el("div", "hd-head");
     head.appendChild(el("h2", null, "Daily tasks"));
     head.appendChild(el("span", "count", n + "/" + left.length));
-    const plan = el("button", "hd-plan", "✦ Plan my day");
-    plan.type = "button";
-    plan.addEventListener("click", function () { A.showView("itin"); });
-    head.appendChild(plan);
     const ed = el("button", "hd-edit", editing ? "Done" : "Edit");
     ed.type = "button";
     ed.addEventListener("click", function () { editing = !editing; renderDaily(); });
@@ -400,6 +397,8 @@
     setInterval(function () { if (A.settings.daily && A.settings.daily.day !== dayKey()) renderDaily(); }, 60000);
     render();
   }
+  // "Plan my day": a card tucked behind Daily tasks, its top edge showing like a folder tab.
+  document.addEventListener("click", function (e) { if (e.target.closest("#hd-plantab") && A) A.showView("itin"); });
   window.PPHome = { render: render, dayKey: dayKey, daily: daily, tasks: function () { return DAILY; }, renderDaily: function () { renderDaily(); } };
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);
 })();
