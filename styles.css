@@ -1264,3 +1264,68 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .sk-needs li.maybe { font-style: italic; }
 .sk-reward { margin: 2px 0 0; font-size: 0.72rem; font-weight: 700; line-height: 1.3; color: var(--card-muted); }
 .sk-max { margin: 4px 0 0; font-size: 0.82rem; font-weight: 900; color: var(--kink); }
+/* ---------- v62: a colour for every page and every Omnidex category ---------- */
+/* c-* = soft fill, edge, ink and header band, per category / page. Plain colours, no pattern. */
+:root {
+  --c-fish: #dcecf9; --e-fish: #9cc6ea; --i-fish: #2f6fa6; --b-fish: #c2dcf1;
+  --c-bugs: #e4f1d6; --e-bugs: #a9cf86; --i-bugs: #4f7d2c; --b-bugs: #cfe4b4;
+  --c-shore: #fde3da; --e-shore: #f1ab95; --i-shore: #b4532f; --b-shore: #f6cdbd;
+  --c-recipes: #fff0c9; --e-recipes: #f0c768; --i-recipes: #a2651c; --b-recipes: #f6dc9c;
+  --c-plants: #eef5c4; --e-plants: #c9d85a; --i-plants: #6d8418; --b-plants: #dde9a0;
+  --c-wardrobe: #fbe0ee; --e-wardrobe: #eaa6c8; --i-wardrobe: #a8457a; --b-wardrobe: #f4c8dd;
+  --c-now: #dff1f6; --e-now: #9fd3e2; --i-now: #2f7ea2; --b-now: #c3e4ef;
+  --c-cook: #fde8d4; --e-cook: #f2b787; --i-cook: #a85a22; --b-cook: #f6d2b0;
+  --c-dough: #fff2c4; --e-dough: #f0cf5c; --i-dough: #9a6a0c; --b-dough: #f7e19a;
+  --c-settings: #ece4fa; --e-settings: #c6b2ef; --i-settings: #6a4fb0; --b-settings: #d9cbf4;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-fish: #1d3a5c; --e-fish: #3d6f9e; --i-fish: #a9d2f5;
+    --c-bugs: #22402a; --e-bugs: #4f8a45; --i-bugs: #bfe3a0;
+    --c-shore: #4a2c2a; --e-shore: #9a5a48; --i-shore: #ffc3ac;
+    --c-recipes: #45391d; --e-recipes: #8f6f2a; --i-recipes: #ffd27a;
+    --c-plants: #3a4520; --e-plants: #7c8f2c; --i-plants: #dfee86;
+    --c-wardrobe: #4a2a40; --e-wardrobe: #9a5580; --i-wardrobe: #ffc2e0;
+    --c-now: #1c4256; --e-now: #3d87a5; --i-now: #a9e2f3;
+    --c-cook: #4a3222; --e-cook: #9a6440; --i-cook: #ffc89a;
+    --c-dough: #45391a; --e-dough: #8f7424; --i-dough: #ffe08a;
+    --c-settings: #2f2a55; --e-settings: #51479a; --i-settings: #d6c8ff;
+  }
+}
+/* the page's colour: header band, panels, rows, section ribbons */
+:root[data-tint="fish"] { --tint: var(--c-fish); --tint-edge: var(--e-fish); --tint-ink: var(--i-fish); --tint-band: var(--b-fish); }
+:root[data-tint="bugs"] { --tint: var(--c-bugs); --tint-edge: var(--e-bugs); --tint-ink: var(--i-bugs); --tint-band: var(--b-bugs); }
+:root[data-tint="shore"] { --tint: var(--c-shore); --tint-edge: var(--e-shore); --tint-ink: var(--i-shore); --tint-band: var(--b-shore); }
+:root[data-tint="recipes"] { --tint: var(--c-recipes); --tint-edge: var(--e-recipes); --tint-ink: var(--i-recipes); --tint-band: var(--b-recipes); }
+:root[data-tint="plants"] { --tint: var(--c-plants); --tint-edge: var(--e-plants); --tint-ink: var(--i-plants); --tint-band: var(--b-plants); }
+:root[data-tint="wardrobe"] { --tint: var(--c-wardrobe); --tint-edge: var(--e-wardrobe); --tint-ink: var(--i-wardrobe); --tint-band: var(--b-wardrobe); }
+:root[data-tint="now"] { --tint: var(--c-now); --tint-edge: var(--e-now); --tint-ink: var(--i-now); --tint-band: var(--b-now); }
+:root[data-tint="cook"] { --tint: var(--c-cook); --tint-edge: var(--e-cook); --tint-ink: var(--i-cook); --tint-band: var(--b-cook); }
+:root[data-tint="dough"] { --tint: var(--c-dough); --tint-edge: var(--e-dough); --tint-ink: var(--i-dough); --tint-band: var(--b-dough); }
+:root[data-tint="settings"] { --tint: var(--c-settings); --tint-edge: var(--e-settings); --tint-ink: var(--i-settings); --tint-band: var(--b-settings); }
+@media (prefers-color-scheme: light) {
+  :root[data-tint] { --band: var(--tint-band); --band-2: var(--tint-edge); }
+}
+:root[data-tint] main .view:not(#view-home) .panel,
+:root[data-tint] main .view:not(#view-home) .row,
+:root[data-tint] main .view:not(#view-home) .sale-list > li { background-color: var(--tint); box-shadow: inset 0 0 0 2px var(--tint-edge), var(--shadow); }
+:root[data-tint] main .view:not(#view-home) .tile { background-color: var(--tint); box-shadow: inset 0 0 0 2px var(--tint-edge), var(--shadow); }
+:root[data-tint] main .view:not(#view-home) .tile .bar span { background: var(--tint-ink); }
+:root[data-tint] main .view:not(#view-home) .section-title { width: max-content; max-width: 100%; padding: 5px 20px 5px 14px; color: var(--tint-ink);
+  background: var(--tint); box-shadow: inset 0 0 0 2px var(--tint-edge); clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%);
+  border-radius: 10px 0 0 10px; margin-left: 0; }
+:root[data-tint] main .view:not(#view-home) .section-title .ico { color: var(--tint-ink); }
+:root[data-tint] .catlabel, :root[data-tint] .topbar h1 { color: var(--tint-ink); }
+:root[data-tint] .topbar h1 .ico { color: var(--tint-ink); }
+/* Home tiles: one colour per category */
+.tile[data-cat] { background-color: var(--tc); box-shadow: inset 0 0 0 2px var(--te), var(--shadow); }
+.tile[data-cat] .tile-name { color: var(--ti); }
+.tile[data-cat] .bar { background: rgba(255, 255, 255, 0.55); }
+@media (prefers-color-scheme: dark) { .tile[data-cat] .bar { background: rgba(255, 255, 255, 0.1); } }
+.tile[data-cat] .bar span { background: var(--ti); }
+.tile[data-cat="fish"] { --tc: var(--c-fish); --te: var(--e-fish); --ti: var(--i-fish); }
+.tile[data-cat="bugs"] { --tc: var(--c-bugs); --te: var(--e-bugs); --ti: var(--i-bugs); }
+.tile[data-cat="shore"] { --tc: var(--c-shore); --te: var(--e-shore); --ti: var(--i-shore); }
+.tile[data-cat="recipes"] { --tc: var(--c-recipes); --te: var(--e-recipes); --ti: var(--i-recipes); }
+.tile[data-cat="plants"] { --tc: var(--c-plants); --te: var(--e-plants); --ti: var(--i-plants); }
+.tile[data-cat="wardrobe"] { --tc: var(--c-wardrobe); --te: var(--e-wardrobe); --ti: var(--i-wardrobe); }

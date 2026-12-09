@@ -521,6 +521,7 @@
       const p = progressOf(cat);
       const t = el("button", "tile");
       t.type = "button";
+      t.dataset.cat = cat;
       const ic = el("span", "tile-icon");
       ic.appendChild(icon(cat));
       t.appendChild(ic);
@@ -715,6 +716,7 @@
   }
 
   function renderCollection() {
+    if (currentView === "collection") setTint();
     const q = $("col-search").value.trim().toLowerCase();
     const grp = $("col-group").value;
     const where = $("col-where").value;
@@ -1043,8 +1045,14 @@
 
   // ---------- Navigation ----------
   let currentView = "home";
+  // Each page (and each Omnidex category) has its own colour: <html data-tint="...">.
+  function setTint() {
+    const t = currentView === "collection" ? currentCat : currentView === "home" ? "" : currentView;
+    if (t) document.documentElement.dataset.tint = t; else delete document.documentElement.dataset.tint;
+  }
   function showView(name) {
     currentView = name;
+    setTint();
     document.querySelectorAll(".view").forEach(function (v) { v.hidden = v.id !== "view-" + name; });
     document.querySelectorAll(".tabbar button").forEach(function (b) {
       const on = b.dataset.view === (name === "plants" ? "collection" : name);

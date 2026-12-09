@@ -325,6 +325,7 @@
     const p = window.PPPlants.progress();
     const t = el("button", "tile");
     t.type = "button";
+    t.dataset.cat = "plants";
     const ic = el("span", "tile-icon");
     ic.appendChild(A.icon("plants"));
     t.appendChild(ic);
