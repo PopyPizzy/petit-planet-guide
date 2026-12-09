@@ -1350,3 +1350,10 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 :root[data-view="home"] .topbar { display: none; }
 :root[data-view="home"] main { padding-top: calc(14px + env(safe-area-inset-top)); }
 .home-skills { background-color: var(--panel); }
+
+/* v66: My Omnidex panel on Home, like Skills & levels */
+.home-omni { color: var(--card-text); }
+.home-omni .tiles { gap: 10px; }
+.home-omni .tile { background: var(--panel-2); box-shadow: none; }
+.home-omni .tile .bar { background: var(--panel); }
+.home-omni .sets-line { margin: 10px 0 0; background: var(--panel-2); box-shadow: none; }
