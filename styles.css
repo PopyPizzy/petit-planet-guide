@@ -1381,3 +1381,7 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .home-daily { background-color: var(--band); border: 0; }
 .home-finish { background-color: var(--panel); border: 0; }
 :root[data-galaxy="hexia"] .tabbar .nav-planet { filter: hue-rotate(55deg) saturate(.85); }
+
+/* v71: Daily tasks in a much paler galaxy green, green tick boxes */
+.home-daily { background-color: color-mix(in srgb, var(--band) 35%, var(--panel)); }
+.home-daily .hd-box { border-color: var(--green-deep); }
