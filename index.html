@@ -31,7 +31,11 @@
   <main>
     <!-- Home -->
     <section id="view-home" class="view" data-title="My Omnidex">
-      <p class="home-greeting">Everything you can reach right now — nothing more. ✦</p>
+      <button type="button" class="home-banner" id="home-banner" aria-label="My planet"></button>
+      <div class="panel home-daily" id="home-daily"></div>
+      <div class="panel home-finish" id="home-finish" hidden></div>
+      <div class="panel home-skills" id="home-skills"></div>
+      <h2 class="section-title"><span data-ico="sparkle"></span>My Omnidex</h2>
       <div class="tiles" id="home-tiles"></div>
       <button type="button" class="sets-line" id="home-sets"><span data-ico="sparkle"></span>Collections complete
         <span class="ppill" id="home-sets-count"></span><span data-ico="chevron"></span></button>
@@ -40,7 +44,23 @@
         <button type="button" class="app-tile" data-go="cook"><span class="app-icon art"><img src="icons/nav-cook.png" alt=""></span>Cook</button>
         <button type="button" class="app-tile" data-go="settings"><span class="app-icon art"><img src="icons/nav-planet.png" alt=""></span>My planet</button>
       </div>
-      <div class="levels" id="home-levels"></div>
+    </section>
+
+    <!-- Plants (plants.js) -->
+    <section id="view-plants" class="view" data-title="Omnidex" hidden>
+      <div class="catbar" role="tablist" aria-label="Category" id="cat-switch-p">
+        <button type="button" role="tab" data-cat="fish" aria-label="Fish"><span data-ico="fish"></span></button>
+        <button type="button" role="tab" data-cat="bugs" aria-label="Bugs"><span data-ico="bugs"></span></button>
+        <button type="button" role="tab" data-cat="shore" aria-label="Shore-dwellers"><span data-ico="shore"></span></button>
+        <button type="button" role="tab" data-cat="recipes" aria-label="Recipes"><span data-ico="recipes"></span></button>
+        <button type="button" role="tab" data-cat="plants" aria-label="Plants" class="active" aria-selected="true"><span data-ico="plants"></span></button>
+      </div>
+      <div class="catlabel">Plants</div>
+      <div class="plant-tabs" id="plant-tabs" role="group" aria-label="Kind of plant"></div>
+      <div class="plant-top"><b id="plant-count"></b><span id="plant-sets"></span></div>
+      <div id="plant-groups"></div>
+      <p class="hint" id="plant-note"></p>
+      <p class="hint">Tap a plant once it's in your in-game Omnidex. Pictures: NiaDB (meowdb.com). © COGNOSPHERE.</p>
     </section>
 
     <!-- Collection -->
@@ -50,6 +70,7 @@
         <button type="button" role="tab" data-cat="bugs" aria-label="Bugs"><span data-ico="bugs"></span></button>
         <button type="button" role="tab" data-cat="shore" aria-label="Shore-dwellers"><span data-ico="shore"></span></button>
         <button type="button" role="tab" data-cat="recipes" aria-label="Recipes"><span data-ico="recipes"></span></button>
+        <button type="button" role="tab" data-cat="plants" aria-label="Plants"><span data-ico="plants"></span></button>
       </div>
       <div class="catlabel" id="cat-label">Fish</div>
       <div class="seg" id="view-switch" role="group" aria-label="Group by">
@@ -283,6 +304,7 @@
         </button>
         <div class="who">
           <input type="text" id="set-name" class="name-input" maxlength="24" autocomplete="off" placeholder="Traveler" aria-label="Your name">
+          <input type="text" id="set-planet" class="name-input planet-input" maxlength="24" autocomplete="off" placeholder="Planet name" aria-label="Your planet's name">
           <div class="seg galaxy-seg" id="set-galaxy" role="group" aria-label="Galaxy">
             <button type="button" data-galaxy="hexia" class="g-hexia"><span class="gsym" aria-hidden="true"></span>Hexia</button>
             <button type="button" data-galaxy="taffeh" class="g-taffeh"><span class="gsym" aria-hidden="true"></span>Taffeh</button>
@@ -310,11 +332,19 @@
             </div>
           </div>
           <div class="lv-badge">
-            <img src="icons/nav-dough.png" alt="">
+            <img src="icons/skill-farming.png" alt="">
             <div class="lv-text"><span class="lv-label">Farming</span><span class="lv-num">Lv. <b id="farming-val"></b></span></div>
             <div class="stepper">
               <button type="button" data-step="farming" data-d="-1" aria-label="Farming level down">−</button>
               <button type="button" data-step="farming" data-d="1" aria-label="Farming level up">+</button>
+            </div>
+          </div>
+          <div class="lv-badge">
+            <img src="icons/skill-delivery.png" alt="">
+            <div class="lv-text"><span class="lv-label">Delivery</span><span class="lv-num">Lv. <b id="delivery-val"></b></span></div>
+            <div class="stepper">
+              <button type="button" data-step="delivery" data-d="-1" aria-label="Delivery level down">−</button>
+              <button type="button" data-step="delivery" data-d="1" aria-label="Delivery level up">+</button>
             </div>
           </div>
         </div>
@@ -334,6 +364,7 @@
       <div class="panel switches">
         <label class="switch"><span>I can sail to islets <small>Starsea Voyage</small></span><input type="checkbox" id="set-voyage" role="switch"></label>
         <label class="switch"><span>I visit friends in the other galaxy</span><input type="checkbox" id="set-friends" role="switch"></label>
+        <label class="switch"><span>Daily tasks on Home</span><input type="checkbox" id="set-daily" role="switch"></label>
         <p class="hint">Anything you can't reach yet stays hidden — no spoilers.</p>
       </div>
 
@@ -394,11 +425,15 @@
   <script src="data/collections.js"></script>
   <script src="data/art.js"></script>
   <script src="data/caught-in-game.js"></script>
+  <script src="data/art-meow.js"></script>
+  <script src="data/plants.js"></script>
   <script src="data/quality-in-game.js"></script>
   <script src="app.js"></script>
   <script src="cloud.js"></script>
   <script src="sale.js"></script>
   <script src="crop-icons.js"></script>
   <script src="grow.js"></script>
+  <script src="plants.js"></script>
+  <script src="home.js"></script>
 </body>
 </html>

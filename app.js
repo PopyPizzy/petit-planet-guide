@@ -147,7 +147,8 @@
   }
   readCaught(load(STORE_CAUGHT, {}));
   const settings = Object.assign(
-    { galaxy: "hexia", luca: 0, chef: 1, farming: 1, voyage: false, friends: false, secrets: [], name: "", avatar: "character" },
+    { galaxy: "hexia", luca: 0, chef: 1, farming: 1, delivery: 1, voyage: false, friends: false, secrets: [], name: "",
+      avatar: "character", planetName: "", plants: {}, daily: null, skillNote: {} },
     load(STORE_SETTINGS, {})
   );
   function saveCaught() {
@@ -330,9 +331,16 @@
   const ART = {};
   Object.keys(D.art || {}).forEach(function (cat) { ART[cat] = new Set(D.art[cat]); });
   function slug(name) { return name.toLowerCase().replace(/'/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); }
+  const ARTW = {};
+  Object.keys(D.artMeow || {}).forEach(function (cat) { ARTW[cat] = new Set(D.artMeow[cat]); });
   function artUrl(item) {
     const s = slug(item.name);
+    if (ARTW[item.cat] && ARTW[item.cat].has(s)) return "img/" + item.cat + "/" + s + ".webp";
     return ART[item.cat] && ART[item.cat].has(s) ? "img/" + item.cat + "/" + s + ".jpg" : null;
+  }
+  // A MeowDB picture has no background: it sits on a cream pod whose base shows the rarity.
+  function podClass(item, url) {
+    return /\.webp$/.test(url || "") ? " pod r" + (item.cat === "recipes" ? 1 : Math.max(1, Math.min(4, item.rarity || 1))) : "";
   }
   function el(tag, cls, text) {
     const e = document.createElement(tag);
@@ -406,7 +414,7 @@
     const ped = el("span", "ped");
     const art = artUrl(item);
     if (art) {
-      ped.classList.add("art");
+      ped.className = "ped art" + podClass(item, art);
       const img = el("img");
       img.src = art; img.alt = ""; img.loading = "lazy"; img.decoding = "async";
       ped.appendChild(img);
@@ -529,14 +537,22 @@
     });
     const sp = setsProgress();
     $("home-sets-count").textContent = sp.n + "/" + sp.total;
-    const lv = $("home-levels");
-    lv.replaceChildren(
-      el("span", "chip-info", (settings.galaxy === "hexia" ? "Hexia" : "Taffeh") + " · Planet Lv. " + settings.luca),
-      el("span", "chip-info", "Cooking Lv. " + settings.chef),
-      el("span", "chip-info", "Farming Lv. " + settings.farming)
-    );
-    if (settings.voyage) lv.appendChild(el("span", "chip-info", "Islets ✓"));
-    if (settings.friends) lv.appendChild(el("span", "chip-info", "Friends ✓"));
+    if (window.PPHome) window.PPHome.render();
+  }
+
+  // Creatures out right now (server time, this month's season, the weather last picked in Catch now)
+  // that you haven't caught yet. Used by Home's "finish a collection" box.
+  function catchableNow() {
+    const season = ["winter", "winter", "spring", "spring", "spring", "summer", "summer", "summer", "autumn", "autumn", "autumn", "winter"][new Date().getMonth()];
+    let weather = load(STORE_NOW, {}).weather;
+    if (["clear", "rainy", "snowy"].indexOf(weather) === -1) weather = "clear";
+    const time = autoTime();
+    let items = [];
+    SET_CATS.forEach(function (k) { items = items.concat(available(k)); });
+    return { season: season, weather: weather, time: time, items: items.filter(function (c) {
+      return !isDone(c) && (c.seasons.indexOf("all") !== -1 || c.seasons.indexOf(season) !== -1) &&
+        (c.time === "all" || c.time === time) && (c.weather === "any" || c.weather === weather);
+    }) };
   }
 
   // ---------- Collection ----------
@@ -1022,7 +1038,7 @@
     currentView = name;
     document.querySelectorAll(".view").forEach(function (v) { v.hidden = v.id !== "view-" + name; });
     document.querySelectorAll(".tabbar button").forEach(function (b) {
-      const on = b.dataset.view === name;
+      const on = b.dataset.view === (name === "plants" ? "collection" : name);
       b.classList.toggle("active", on);
       if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
@@ -1088,7 +1104,7 @@
   }
 
   // ---------- My planet: player profile ----------
-  const LEVEL_RANGE = { luca: [0, 40], chef: [1, 10], farming: [1, 20] };
+  const LEVEL_RANGE = { luca: [0, 40], chef: [1, 10], farming: [1, 12], delivery: [1, 8] };
   const UNLOCKS = { 1: "Coastal Waters & shore-dwellers", 13: "Highland (Mountain Lake, Waterfall, cliffs)" };
   // Avatar ids: "character", "outfit", "planet", or "art:<cat>:<name>" (any creature/dish picture you've ticked).
   function avatarSrc(id) {
@@ -1196,6 +1212,8 @@
     $("luca-val").textContent = settings.luca;
     $("chef-val").textContent = settings.chef;
     $("farming-val").textContent = settings.farming;
+    $("delivery-val").textContent = settings.delivery;
+    $("set-planet").value = settings.planetName || "";
     document.querySelectorAll("[data-step]").forEach(function (b) {
       const k = b.dataset.step, d = Number(b.dataset.d), r = LEVEL_RANGE[k];
       b.disabled = d < 0 ? settings[k] <= r[0] : settings[k] >= r[1];
@@ -1219,6 +1237,7 @@
 
     document.querySelectorAll("#cat-switch button").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (b.dataset.cat === "plants") { showView("plants"); return; }   // plants.js
         currentCat = b.dataset.cat;
         $("col-search").value = "";
         setupCollectionControls();
@@ -1302,6 +1321,13 @@
       saveSettings();
     });
     $("set-name").addEventListener("keydown", function (e) { if (e.key === "Enter") this.blur(); });
+    $("set-planet").addEventListener("change", function () {
+      settings.planetName = this.value.trim().slice(0, 24);
+      this.value = settings.planetName;
+      saveSettings();
+      renderHome();
+    });
+    $("set-planet").addEventListener("keydown", function (e) { if (e.key === "Enter") this.blur(); });
     $("avatar-btn").addEventListener("click", function () { toggleAvatarPicker(); });
     $("btn-export").addEventListener("click", exportBackup);
     $("btn-import").addEventListener("change", function () {
@@ -1348,7 +1374,11 @@
     settings: settings,
     saveSettings: saveSettings,
     serverOffset: SERVER_UTC_OFFSET,
-    icon: icon
+    icon: icon,
+    // for home.js and plants.js
+    el: el, showView: showView, avatarSrc: avatarSrc, setOf: setOf, setState: setState, isDone: isDone,
+    catchableNow: catchableNow, renderHome: renderHome, artUrl: artUrl,
+    openCat: function (cat) { currentCat = cat; $("col-search").value = ""; setupCollectionControls(); renderCollection(); showView("collection"); }
   };
   document.dispatchEvent(new Event("ppapp-ready"));
 })();

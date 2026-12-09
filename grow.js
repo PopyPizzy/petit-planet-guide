@@ -5,9 +5,10 @@
 //   then wither. One crop per plot per harvest.
 //   Glenn sells seeds for 2 Dough, at most 20 a day (a second batch at another planet's Glenn).
 //   Dragon Fruit, Blueberry and Garlic seeds come from islet chests; Passion Fruit from Yunguo's garden.
-// Farming skill (in-game Farming Skill book): Lv. 1 Strange and Plump crops; Lv. 2 Wheat and Tomato seeds,
-//   YieldBoost; Lv. 3 Potato, Carrot, Pineapple, QualityPro; Lv. 4 Melon, Corn; Lv. 5 Cabbage, Eggplant, FastGro;
-//   Lv. 6 Dreamcrown, Cucumber, Strawberry; Lv. 12 Radiant Dreamcrown.
+// Farming skill (in-game Farming Skill book). A level's page lists tasks; its rewards come once they're done,
+//   so they're yours from the next level: Lv. 2 Strange and Plump crops; Lv. 3 Wheat and Tomato seeds, YieldBoost;
+//   Lv. 4 Potato, Carrot, Pineapple, QualityPro; Lv. 5 Melon, Corn; Lv. 6 Cabbage, Eggplant, FastGro;
+//   Lv. 7 Dreamcrown, Cucumber, Strawberry; Radiant Dreamcrown from the Lv. 12 page (the last one).
 // Quality comes from the layout: a 3×3 block of one crop can turn Plump, rows alternating two crops can turn
 // Strange (the middle row, its centre most of all, turns Strange most often). Both are purple.
 // The value of a crop is the best of selling it to Glenn and cooking it (the same numbers as Best sale).
@@ -17,23 +18,23 @@
 
   // name: [days per harvest, harvests, where the seeds come from, Glenn's Farming Lv., initials, colour]
   const INFO = {
-    Rice: [1, 1, "glenn", 1, "Ri", "#efe3b8"], Wheat: [1, 1, "glenn", 2, "Wh", "#f1cf6b"], Corn: [2, 3, "glenn", 4, "Co", "#f5d23c"],
+    Rice: [1, 1, "glenn", 1, "Ri", "#efe3b8"], Wheat: [1, 1, "glenn", 3, "Wh", "#f1cf6b"], Corn: [2, 3, "glenn", 5, "Co", "#f5d23c"],
     "Dragon Fruit": [1, 1, "bag", 0, "DF", "#f07aa8"], Blueberry: [2, 3, "bag", 0, "Bb", "#7c8ff0"],
-    Strawberry: [2, 3, "glenn", 6, "St", "#f2707a"], Melon: [2, 3, "glenn", 4, "Me", "#9fd77e"],
-    Pineapple: [2, 3, "glenn", 3, "Pi", "#f6b64a"], "Passion Fruit": [2, 3, "bag", 0, "PF", "#b77bd6"],
-    Pepper: [1, 1, "glenn", 1, "Pe", "#e9574a"], Tomato: [2, 3, "glenn", 2, "To", "#f0644f"],
-    Cabbage: [2, 3, "glenn", 5, "Cb", "#8fd08a"], Cucumber: [2, 3, "glenn", 6, "Cu", "#5fb56a"],
-    Carrot: [2, 3, "glenn", 3, "Ca", "#f39a3d"], Garlic: [1, 1, "bag", 0, "Ga", "#ece5d8"],
-    Eggplant: [2, 3, "glenn", 5, "Eg", "#9b6bc7"], Potato: [2, 3, "glenn", 3, "Po", "#caa16b"]
+    Strawberry: [2, 3, "glenn", 7, "St", "#f2707a"], Melon: [2, 3, "glenn", 5, "Me", "#9fd77e"],
+    Pineapple: [2, 3, "glenn", 4, "Pi", "#f6b64a"], "Passion Fruit": [2, 3, "bag", 0, "PF", "#b77bd6"],
+    Pepper: [1, 1, "glenn", 1, "Pe", "#e9574a"], Tomato: [2, 3, "glenn", 3, "To", "#f0644f"],
+    Cabbage: [2, 3, "glenn", 6, "Cb", "#8fd08a"], Cucumber: [2, 3, "glenn", 7, "Cu", "#5fb56a"],
+    Carrot: [2, 3, "glenn", 4, "Ca", "#f39a3d"], Garlic: [1, 1, "bag", 0, "Ga", "#ece5d8"],
+    Eggplant: [2, 3, "glenn", 6, "Eg", "#9b6bc7"], Potato: [2, 3, "glenn", 4, "Po", "#caa16b"]
   };
-  const FERT_LV = { YieldBoost: 2, QualityPro: 3, FastGro: 5 };
-  const DREAM_LV = 6;
+  const FERT_LV = { YieldBoost: 3, QualityPro: 4, FastGro: 6 };
+  const DREAM_LV = 7;
   const NAMES = Object.keys(INFO);
   const BAG_CROPS = NAMES.filter(function (n) { return INFO[n][2] === "bag"; });
   const SEEDS_A_DAY = 20;
   const MAX_SIDE = 20;
   const MARK = { plump: "Plump", strange: "Strange", dream: "Dreamcrown", radiant: "Radiant Dreamcrown" };
-  const MARK_LV = { plump: 1, strange: 1, dream: 6, radiant: 12 };
+  const MARK_LV = { plump: 2, strange: 2, dream: 7, radiant: 12 };
   // Fertiliser logged on a tile (tile.f), shown as a see-through tint.
   const FERT = { quality: "QualityPro", yield: "YieldBoost", fast: "FastGro" };
   // Luca Arbor: farming starts with 35 plots at Lv. 2, then +5 at these levels (in-game level rewards).
@@ -174,6 +175,7 @@
     const day = today();
     const beds = detectBeds(field);
     let picked = 0, purple = 0, cleared = 0;
+    const got = [];   // Omnidex Plants entries to tick
     Object.keys(field.tiles).forEach(function (i) {
       const t = field.tiles[i];
       const st = stage(t, day);
@@ -182,6 +184,7 @@
       const bed = beds.byCell[i] || { b: "plain", p: null };
       f.log.push({ t: Date.now(), c: t.c, b: bed.b, p: bed.p, m: t.m || null, f: t.f || null });
       picked++; if (isPurple(t.m)) purple++;
+      got.push(t.m === "plump" ? "Plump " + t.c : t.m === "strange" ? "Strange " + t.c : t.m ? "Dreamcrown " + t.c : t.c);
       const info = INFO[t.c];
       t.k++; t.m = null; delete t.f;
       if (t.k >= info[1]) { if (info[1] > 1) t.w = true; else delete field.tiles[i]; }
@@ -189,6 +192,7 @@
     });
     f.log = f.log.slice(-3000);
     saveFarm(f);
+    if (window.PPPlants) window.PPPlants.collect(got);
     return { picked: picked, purple: purple, cleared: cleared };
   }
 
@@ -462,6 +466,7 @@
       }
       detectBeds(fl).beds.forEach(function (b) { grid.appendChild(outline(b.kind, b.x, b.y, false)); });
       if (preview) preview.beds.forEach(function (b) { if (b.f === fl.id) grid.appendChild(outline(b.kind, b.i % fl.w, Math.floor(b.i / fl.w), true)); });
+      grid.dataset.fid = fl.id;
       wirePainting(grid, fl.id);
       scroller.appendChild(grid);
       card.appendChild(scroller);
@@ -508,7 +513,15 @@
       if (tool === "plots") {
         if (eraseMark == null) eraseMark = isPlot;              // first square decides: add or remove
         if (eraseMark && isPlot) { field.plots = field.plots.filter(function (x) { return x !== i; }); delete field.tiles[i]; }
-        if (!eraseMark && !isPlot) field.plots.push(i);
+        if (!eraseMark && !isPlot) {
+          // Never more plots in all fields together than the planet has.
+          if (field.plots.length >= capLeft(draft, field.id)) {
+            capNote = "All " + plotsAt(A.settings.luca) + " plots are placed — blank a square elsewhere first.";
+            $("field-free").textContent = capNote;
+            return;
+          }
+          field.plots.push(i);
+        }
       } else if (!isPlot) return;
       else if (tool === "plant") plant(field, i, brushCrop, day - brushDay);
       else if (tool === "erase") delete field.tiles[i];
@@ -524,6 +537,7 @@
         t.m = eraseMark ? null : markKind;
       }
       paintCell(cell, field, i, day);
+      liveReplan(draft);
     }
     grid.addEventListener("pointerdown", function (e) {
       draft = farm(); field = draft.fields.find(function (z) { return z.id === fid; });
@@ -541,6 +555,24 @@
     grid.addEventListener("pointercancel", end);
   }
 
+  // While painting, the suggestion follows every square at once (saved when the finger lifts).
+  let replanQueued = false;
+  function liveReplan(draft) {
+    if (replanQueued) return;
+    replanQueued = true;
+    requestAnimationFrame(function () {
+      replanQueued = false;
+      renderPlan(draft);
+      const day = today();
+      document.querySelectorAll("#fields .fgrid").forEach(function (grid) {
+        const fl = draft.fields.find(function (z) { return z.id === grid.dataset.fid; });
+        if (!fl) return;
+        grid.querySelectorAll(".bed-outline.dashed").forEach(function (o) { o.remove(); });
+        grid.querySelectorAll(".cell").forEach(function (c) { paintCell(c, fl, Number(c.dataset.i), day); });
+        if (preview) preview.beds.forEach(function (b) { if (b.f === fl.id) grid.appendChild(outline(b.kind, b.i % fl.w, Math.floor(b.i / fl.w), true)); });
+      });
+    });
+  }
   function renderPlan(f) {
     const list = $("grow-list");
     list.replaceChildren();
