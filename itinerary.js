@@ -207,7 +207,7 @@
     if (window.PPInspo) {
       const ic = window.PPInspo.counts();
       if (ic.total > ic.learned) out.push({ id: "c-cards", t: (ic.total - ic.learned) + " Inspo Cards still to collect", go: "cards", info: true });
-      if (ic.ready) out.push({ id: "c-craft", t: ic.ready + " card" + (ic.ready > 1 ? "s" : "") + " learned but not crafted yet", d: "Opens your Craft list with them in it.", go: "craft", info: true });
+      if (ic.ready) out.push({ id: "c-craft", t: ic.ready + " card" + (ic.ready > 1 ? "s" : "") + " owned but not crafted yet", d: "Opens your Craft list with them in it.", go: "craft", info: true });
     }
     if (window.PPPlants && window.PPPlants.progress) {
       const p = window.PPPlants.progress();

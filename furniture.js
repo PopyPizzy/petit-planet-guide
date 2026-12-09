@@ -20,6 +20,25 @@
     const o = bag("furniture");
     if (on) { if (!o[slug] && window.PPInspo) window.PPInspo.onOwned(slug); o[slug] = 1; delete bag("fwish")[slug]; } else delete o[slug];
   }
+  // One group at a time shows every piece in detail (tap its title); remembered per view (furn / cards).
+  const STORE_DET = "pp.fdetail.v1";
+  function detState() { try { return JSON.parse(localStorage.getItem(STORE_DET)) || {}; } catch (e) { return {}; } }
+  function isDetailed(view, key) { return detState()[view] === key; }
+  function groupHead(view, key, count, open, label) {
+    const h = A.el("button", "plant-group-head wghead");
+    h.type = "button";
+    h.setAttribute("aria-expanded", open ? "true" : "false");
+    h.appendChild(A.el("span", "wgsign", open ? "−" : "+"));
+    h.appendChild(A.el("span", "wgtitle", label || key));
+    h.appendChild(A.el("span", "count", count));
+    h.addEventListener("click", function () {
+      const s = detState(); s[view] = open ? null : key;
+      try { localStorage.setItem(STORE_DET, JSON.stringify(s)); } catch (e) { /* full */ }
+      render();
+      if (!open) { const el = document.querySelector('[data-gkey="' + view + ":" + key.replace(/"/g, "") + '"]'); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); }
+    });
+    return h;
+  }
   // Quality, sell and buy price from petitplanet.wiki (data/inspo.js); NiaDB's sell price when the wiki has none.
   function wiki(slug) { const I = window.PP_DATA.inspo; return I && I.pieces && I.pieces[slug] || null; }
   function priceLine(p) {
@@ -58,9 +77,9 @@
     return true;
   }
 
-  function card(p) {
+  function card(p, detailed) {
     const on = owned(p.slug), wish = wished(p.slug);
-    const box = A.el("div", "wpiece" + (on ? " on" : ""));
+    const box = A.el("div", "wpiece" + (on ? " on" : "") + (detailed ? " fdet" : ""));
     const b = A.el("button", "wbtn");
     b.type = "button";
     b.setAttribute("aria-pressed", on ? "true" : "false");
@@ -77,16 +96,21 @@
     if (on) pod.appendChild(A.el("span", "ptick", "✓"));
     b.appendChild(pod);
     b.appendChild(A.el("span", "plant-name", p.name));
+    if (detailed) {
     const bits = [];
     if (p.sub) bits.push(p.sub);
     if (p.size) bits.push(p.size.replace(" by ", "×"));
     if (bits.length) b.appendChild(A.el("span", "wsub", bits.join(" · ")));
     const pl = priceLine(p);
     if (pl) b.appendChild(A.el("span", "wsub", pl));
-    if (p.craft) b.appendChild(A.el("span", "wsub fcraft", "Craft: " + p.craft));
-    if (p.craft && window.PPInspo) { const L = window.PPInspo.learned(p.slug); b.appendChild(A.el("span", "cbadge" + (L ? " ready" : ""), L ? "🃏 Card learned" : "🃏 Inspo Card")); }
+    const dl = p.craft && window.PPInspo && window.PPInspo.detailLines(p.slug);
+    if (dl) { b.appendChild(dl.mats); b.appendChild(A.el("span", "wsub csrc", dl.source)); }
+    else if (p.craft) b.appendChild(A.el("span", "wsub fcraft", "Craft: " + p.craft));
+    }
     b.addEventListener("click", function () { setOwned(p.slug, !owned(p.slug)); save(); });
     box.appendChild(b);
+    const mk = window.PPInspo && window.PPInspo.marker(p.slug);
+    if (mk) box.appendChild(mk);
     if (!on) {
       const h = A.el("button", "wheart" + (wish ? " on" : ""), wish ? "♥" : "♡");
       h.type = "button";
@@ -97,15 +121,14 @@
     }
     return box;
   }
-  function group(title, items, extra) {
+  function group(key, title, items, extra) {
+    const open = isDetailed("furn", key);
     const box = A.el("section", "plant-group wgroup");
-    const head = A.el("h3", "plant-group-head");
-    head.appendChild(A.el("span", null, title));
-    head.appendChild(A.el("span", "count", items.filter(function (p) { return owned(p.slug); }).length + "/" + items.length));
-    box.appendChild(head);
+    box.dataset.gkey = "furn:" + key.replace(/"/g, "");
+    box.appendChild(groupHead("furn", key, items.filter(function (p) { return owned(p.slug); }).length + "/" + items.length, open, title));
     if (extra) box.appendChild(extra);
-    const grid = A.el("div", "plant-grid wgrid");
-    items.filter(passes).forEach(function (p) { grid.appendChild(card(p)); });
+    const grid = A.el("div", "plant-grid wgrid" + (open ? " wdetail" : ""));
+    items.filter(passes).forEach(function (p) { grid.appendChild(card(p, open)); });
     box.appendChild(grid);
     return box;
   }
@@ -116,7 +139,7 @@
     $("furn-types").hidden = mode !== "type";
     const cards = mode === "cards" && !!window.PPInspo;
     $("card-group").hidden = !cards;
-    document.querySelectorAll("#furn-show button").forEach(function (b) { b.textContent = cards ? { all: "All", not: "Not learned", owned: "Learned", wish: "♥ Wishlist" }[b.dataset.show] : { all: "All", not: "Not yet", owned: "Owned", wish: "♥ Wishlist" }[b.dataset.show]; });
+    document.querySelectorAll("#furn-show button").forEach(function (b) { b.textContent = cards ? { all: "All", not: "Not owned", owned: "Owned", wish: "♥ Wishlist" }[b.dataset.show] : { all: "All", not: "Not yet", owned: "Owned", wish: "♥ Wishlist" }[b.dataset.show]; });
     $("furn-search").placeholder = cards ? "Search cards, materials or where to get them..." : "Search furniture or sets...";
     document.querySelectorAll("#furn-types button").forEach(function (b) {
       const on = b.dataset.type === type; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on ? "true" : "false");
@@ -125,7 +148,7 @@
     const pr = progress(), sd = setsDone();
     $("furn-count").textContent = "Pieces " + pr.n + "/" + pr.total;
     $("furn-sets").textContent = "Complete sets " + sd.n + "/" + sd.total;
-    if (window.PPInspo) { const c = window.PPInspo.counts(); $("furn-cards").textContent = "Inspo Cards " + c.learned + "/" + c.total; }
+    if (window.PPInspo) { const c = window.PPInspo.counts(); $("furn-cards").textContent = "Inspo Cards owned " + c.learned + "/" + c.total; }
     const host = $("furn-groups");
     host.replaceChildren();
     if (cards) { window.PPInspo.render(host, show, q); return; }
@@ -142,12 +165,12 @@
           all.addEventListener("click", function () { items.forEach(function (p) { setOwned(p.slug, true); }); save(); });
           ex.appendChild(all);
         }
-        host.appendChild(group(F.sets[s][0] + (done ? " ✓" : ""), items, ex));
+        host.appendChild(group(s, F.sets[s][0] + (done ? " ✓" : ""), items, ex));
       });
       const loose = PIECES.filter(function (p) { return !p.set; });
-      if (loose.some(passes)) host.appendChild(group("Not in a set", loose));
+      if (loose.some(passes)) host.appendChild(group("loose", "Not in a set", loose));
     } else {
-      host.appendChild(group(TYPES.find(function (t) { return t.key === type; }).title, PIECES.filter(function (p) { return p.kind === type; })));
+      host.appendChild(group("type-" + type, TYPES.find(function (t) { return t.key === type; }).title, PIECES.filter(function (p) { return p.kind === type; })));
     }
     if (!host.querySelector(".wpiece")) {
       host.replaceChildren(A.el("p", "empty", show === "wish" ? "Your wishlist is empty. Tap ♡ on a piece you'd like." : "Nothing matches."));
@@ -216,6 +239,8 @@
   }
   window.PPFurniture = { progress: progress, setsDone: setsDone, render: render, tile: tile, open: open,
     pieces: function () { return PIECES; }, piece: function (s) { return BY[s]; }, owned: owned, wished: wished, sets: function () { return F.sets; },
-    types: function () { return TYPES; }, toggleWish: function (s) { const w = bag("fwish"); if (w[s]) delete w[s]; else w[s] = 1; save(); } };
+    types: function () { return TYPES; }, isDetailed: isDetailed, groupHead: groupHead,
+    setReward: function (s) { const g = grade(s); return g[0].toUpperCase() + g.slice(1) + ", " + REWARD[g] + " Lucasprouts"; },
+    markOwned: function (s) { const o = bag("furniture"); o[s] = 1; delete bag("fwish")[s]; }, toggleWish: function (s) { const w = bag("fwish"); if (w[s]) delete w[s]; else w[s] = 1; save(); } };
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);
 })();

@@ -1,5 +1,5 @@
 // Inspo Cards (in Furniture), the Craft list, and Best craft (in the Dough maker).
-// A card teaches a piece to craft. Learned cards: settings.fcard (1 learned, 0 unticked default card).
+// A card teaches a piece to craft. Owned cards: settings.fcard (1 owned, 0 unticked); crafted: settings.fcraft {slug: 1}.
 // Craft list: settings.craft {slug: how many}; what you have of each material: settings.mhave {name: n}.
 (function () {
   "use strict";
@@ -73,42 +73,101 @@
     return box;
   }
 
+  // ---------- icons ----------
+  const SVG = {
+    hammer: '<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-40 12 12)"><rect x="7" y="3.5" width="11" height="6.5" rx="2" fill="#d9a43c"/><rect x="11" y="9" width="3.4" height="12" rx="1.7" fill="#d9a43c"/></g></svg>',
+    tick: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" fill="none" stroke="#4f8a2e" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    cardTick: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="2.5" width="13" height="17" rx="2.5" fill="#fffaf0" stroke="#8a7a5c" stroke-width="1.6"/><path d="M8 7h6M8 10h6" stroke="#cbbf9f" stroke-width="1.4" stroke-linecap="round"/><path d="M12 16.5l3 3 6-6.5" fill="none" stroke="#4f8a2e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    cardCross: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="2.5" width="13" height="17" rx="2.5" fill="#fffaf0" stroke="#8a7a5c" stroke-width="1.6"/><path d="M8 7h6M8 10h6" stroke="#cbbf9f" stroke-width="1.4" stroke-linecap="round"/><path d="M13.5 13.5l6 6M19.5 13.5l-6 6" stroke="#c94a3a" stroke-width="3" stroke-linecap="round"/></svg>'
+  };
+  function icon(kind, cls) { const s = A.el("span", "cico " + (cls || "")); s.innerHTML = SVG[kind]; return s; }
+  // The card marker on a furniture tile: owned (green tick) or not (red cross). Tapping it opens the card.
+  function marker(slug) {
+    if (!BYC[slug]) return null;
+    const on = learned(slug);
+    const m = A.el("button", "cmark");
+    m.type = "button";
+    m.innerHTML = SVG[on ? "cardTick" : "cardCross"];
+    m.setAttribute("aria-label", "Inspo Card " + (on ? "owned" : "not owned") + " — open the card");
+    m.addEventListener("click", function (e) { e.stopPropagation(); openDetail(slug); });
+    return m;
+  }
+
+  // ---------- owned / crafted ----------
+  function crafted(slug) { return !!(A.settings.fcraft && A.settings.fcraft[slug]); }
+  // Crafted: also owns the card and ticks the Omnidex (one way); asks before taking it off the Craft list.
+  function setCrafted(slug, on) {
+    const f = bag("fcraft");
+    if (!on) { delete f[slug]; return; }
+    f[slug] = 1;
+    setLearned(slug, true);
+    const L = A.settings.craft || {};
+    if (L[slug] && window.confirm(BYC[slug].name + " is on your Craft list. Take it off?")) delete L[slug];
+    if (!BYC[slug].gift) FP.markOwned(slug);
+  }
+  function toggleOwned(c) { if (isDefault(c.slug)) return; setLearned(c.slug, !learned(c.slug)); save(); }
+  function toggleCrafted(c) { setCrafted(c.slug, !crafted(c.slug)); save(); }
+
   // ---------- the Inspo Cards view (drawn into Furniture) ----------
-  function cardTile(c) {
-    const isL = learned(c.slug), own = owned(c), wish = FP.wished(c.slug);
-    const box = A.el("div", "wpiece ccard" + (isL ? " on" : ""));
-    const b = A.el("button", "wbtn");
-    b.type = "button";
-    b.setAttribute("aria-pressed", isL ? "true" : "false");
-    b.setAttribute("aria-label", c.name + " card" + (isL ? ": learned" : ": not learned yet"));
+  function pod(c, big) {
     const r = rarityOf(c);
-    const pod = A.el("span", "ppod wpod g-" + (r || "none"));
+    const p = A.el("span", "ppod wpod g-" + (r || "none") + (big ? " cbig" : ""));
     if (c.pic) {
       const img = A.el("img");
       img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.src = "img/furniture/" + c.slug + ".webp";
       img.addEventListener("error", function () { img.replaceWith(A.icon("furniture")); });
-      pod.appendChild(img);
-    } else pod.appendChild(c.gift ? A.el("span", "cgift", "🎁") : A.icon("furniture"));
-    if (isL) pod.appendChild(A.el("span", "ptick", "✓"));
-    b.appendChild(pod);
-    b.appendChild(A.el("span", "plant-name", c.name));
-    b.appendChild(matsLine(c));
+      p.appendChild(img);
+    } else p.appendChild(c.gift ? A.el("span", "cgift", "🎁") : A.icon("furniture"));
+    return p;
+  }
+  function priceText(c) {
     const sell = sellOf(c), buy = buyOf(c);
-    b.appendChild(A.el("span", "wsub", (sell != null ? "Sells " + sell.toLocaleString("en") + " Dough" : "Sell price not known yet") +
-      (buy ? " · Buy " + buy[0].toLocaleString("en") + " " + buy[1] + (buy[2] ? " (" + buy[2] + ")" : "") : "")));
-    const s = source(c.slug);
-    b.appendChild(A.el("span", "wsub csrc", "Card: " + (s ? s[0] + (s[1] ? " · " + s[1] : "") : "where to get it not known yet")));
-    if (own) b.appendChild(A.el("span", "cbadge own", "Owned"));
-    else if (isL) b.appendChild(A.el("span", "cbadge ready", "Ready to craft"));
-    b.addEventListener("click", function () { setLearned(c.slug, !isL); save(); });
+    return (sell != null ? "Sells " + sell.toLocaleString("en") + " Dough" : "Sell price not known yet") +
+      (buy ? " · Buy " + buy[0].toLocaleString("en") + " " + buy[1] + " at " + buy[2] : "");
+  }
+  function sourceText(c) { const s = source(c.slug); return "Card: " + (s ? s[0] + (s[1] ? " · " + s[1] : "") : "where to get it not known yet"); }
+  function typeText(c) { const p = FP.piece(c.slug); return [c.sub, p && p.size ? p.size.replace(" by ", "×") : ""].filter(Boolean).join(" · "); }
+  function cardTile(c, detailed) {
+    const isL = learned(c.slug), isC = crafted(c.slug), wish = FP.wished(c.slug);
+    const box = A.el("div", "wpiece ccard" + (isL ? " on" : "") + (detailed ? " cdet" : ""));
+    const b = A.el("button", "wbtn");
+    b.type = "button";
+    b.setAttribute("aria-label", c.name + " card: " + (isL ? "owned" : "not owned") + (isC ? ", crafted" : "") + ". Open details");
+    b.appendChild(pod(c));
+    b.appendChild(A.el("span", "plant-name", c.name));
+    if (detailed) {
+      const tt = typeText(c);
+      if (tt) b.appendChild(A.el("span", "wsub", tt));
+      b.appendChild(matsLine(c));
+      b.appendChild(A.el("span", "wsub", priceText(c)));
+      b.appendChild(A.el("span", "wsub csrc", sourceText(c)));
+    }
+    b.addEventListener("click", function () { openDetail(c.slug); });
     box.appendChild(b);
+    // the two round icons on the picture's corner: owned (tick), crafted (hammer)
+    const icons = A.el("span", "cicons");
+    const o = A.el("button", "cicon" + (isL ? " on" : ""));
+    o.type = "button"; o.innerHTML = SVG.tick;
+    o.setAttribute("aria-pressed", isL ? "true" : "false");
+    o.setAttribute("aria-label", c.name + ": card " + (isL ? "owned" : "not owned") + (isDefault(c.slug) ? " (you always have it)" : ""));
+    o.addEventListener("click", function (e) { e.stopPropagation(); toggleOwned(c); });
+    icons.appendChild(o);
+    if (!c.gift) {
+      const k = A.el("button", "cicon" + (isC ? " on" : ""));
+      k.type = "button"; k.innerHTML = SVG.hammer;
+      k.setAttribute("aria-pressed", isC ? "true" : "false");
+      k.setAttribute("aria-label", c.name + ": " + (isC ? "crafted" : "not crafted yet"));
+      k.addEventListener("click", function (e) { e.stopPropagation(); toggleCrafted(c); });
+      icons.appendChild(k);
+    }
+    box.appendChild(icons);
     const inList = (A.settings.craft || {})[c.slug];
     const add = A.el("button", "cadd" + (inList ? " on" : ""), inList ? "✓ " + inList : "+");
     add.type = "button";
     add.setAttribute("aria-label", inList ? c.name + " is on your Craft list (" + inList + ")" : "Add " + c.name + " to your Craft list");
     add.addEventListener("click", function () { const L = bag("craft"); L[c.slug] = (L[c.slug] || 0) + 1; save(); });
     box.appendChild(add);
-    if (!own) {
+    if (!isC) {
       const h = A.el("button", "wheart" + (wish ? " on" : ""), wish ? "♥" : "♡");
       h.type = "button";
       h.setAttribute("aria-label", (wish ? "Remove " : "Add ") + c.name + (wish ? " from" : " to") + " your wishlist");
@@ -117,6 +176,63 @@
     }
     return box;
   }
+
+  // ---------- the details panel ----------
+  let detailSlug = null;
+  function closeDetail() { detailSlug = null; const s = $("card-detail"); if (s) s.hidden = true; }
+  function openDetail(slug) { detailSlug = slug; renderDetail(); }
+  function tickRow(label, on, locked, note, fn) {
+    const r = A.el("label", "cd-tick" + (locked ? " locked" : ""));
+    const i = document.createElement("input");
+    i.type = "checkbox"; i.checked = on; i.disabled = !!locked;
+    i.addEventListener("change", fn);
+    r.appendChild(i);
+    r.appendChild(A.el("span", null, label));
+    if (note) r.appendChild(A.el("span", "cd-note", note));
+    return r;
+  }
+  function renderDetail() {
+    const c = BYC[detailSlug];
+    let sh = $("card-detail");
+    if (!c) { if (sh) sh.hidden = true; return; }
+    if (!sh) { sh = A.el("div", "craft-sheet card-detail"); sh.id = "card-detail"; sh.setAttribute("role", "dialog"); document.body.appendChild(sh); }
+    sh.setAttribute("aria-label", c.name + " card");
+    sh.hidden = false;
+    sh.replaceChildren();
+    const head = A.el("div", "cs-head");
+    head.appendChild(A.el("h2", null, "🃏 Inspo Card"));
+    const x = A.el("button", "cs-close", "✕"); x.type = "button"; x.setAttribute("aria-label", "Close");
+    x.addEventListener("click", closeDetail);
+    head.appendChild(x);
+    sh.appendChild(head);
+    const top = A.el("div", "cd-top");
+    top.appendChild(pod(c, true));
+    const info = A.el("div", "cd-info");
+    info.appendChild(A.el("b", "cd-name", c.name));
+    const r = rarityOf(c);
+    info.appendChild(A.el("span", "cd-line", [r ? RNAME[r] : null, typeText(c)].filter(Boolean).join(" · ")));
+    if (c.set && FP.sets()[c.set]) info.appendChild(A.el("span", "cd-line", FP.sets()[c.set][0] + " set · " + FP.setReward(c.set)));
+    top.appendChild(info);
+    sh.appendChild(top);
+    sh.appendChild(tickRow("Card owned", learned(c.slug), isDefault(c.slug), isDefault(c.slug) ? "you always have it" : null,
+      function () { setLearned(c.slug, this.checked); save(); }));
+    if (!c.gift) sh.appendChild(tickRow("Crafted", crafted(c.slug), false, "also ticks the Omnidex",
+      function () { setCrafted(c.slug, this.checked); save(); }));
+    sh.appendChild(A.el("h3", "section-title", "Materials"));
+    sh.appendChild(matsLine(c));
+    sh.appendChild(A.el("p", "cd-line", priceText(c)));
+    sh.appendChild(A.el("p", "cd-line", sourceText(c)));
+    const btns = A.el("div", "cd-btns");
+    const wish = FP.wished(c.slug);
+    const w = A.el("button", "btn small light", wish ? "♥ On your wishlist" : "♡ Wishlist"); w.type = "button";
+    w.addEventListener("click", function () { FP.toggleWish(c.slug); renderDetail(); });
+    const inList = (A.settings.craft || {})[c.slug];
+    const add = A.el("button", "btn small light", inList ? "+ Craft list (" + inList + ")" : "+ Craft list"); add.type = "button";
+    add.addEventListener("click", function () { const L = bag("craft"); L[c.slug] = (L[c.slug] || 0) + 1; save(); });
+    btns.appendChild(w); btns.appendChild(add);
+    sh.appendChild(btns);
+  }
+
   function passes(c, show, q) {
     if (show === "not" && learned(c.slug)) return false;
     if (show === "owned" && !learned(c.slug)) return false;
@@ -131,13 +247,12 @@
   function group(title, items, show, q) {
     const vis = items.filter(function (c) { return passes(c, show, q); });
     if (!vis.length) return null;
+    const open = FP.isDetailed("cards", title);
     const box = A.el("section", "plant-group wgroup");
-    const head = A.el("h3", "plant-group-head");
-    head.appendChild(A.el("span", null, title));
-    head.appendChild(A.el("span", "count", items.filter(function (c) { return learned(c.slug); }).length + "/" + items.length));
-    box.appendChild(head);
-    const grid = A.el("div", "plant-grid wgrid");
-    vis.forEach(function (c) { grid.appendChild(cardTile(c)); });
+    box.dataset.gkey = "cards:" + title.replace(/"/g, "");
+    box.appendChild(FP.groupHead("cards", title, items.filter(function (c) { return learned(c.slug); }).length + "/" + items.length, open));
+    const grid = A.el("div", "plant-grid wgrid" + (open ? " wdetail" : ""));
+    vis.forEach(function (c) { grid.appendChild(cardTile(c, open)); });
     box.appendChild(grid);
     return box;
   }
@@ -158,9 +273,11 @@
     }
     groups.forEach(function (g) { const s = group(g[0], g[1], show, q); if (s) host.appendChild(s); });
     if (!host.children.length) host.appendChild(A.el("p", "empty", show === "wish" ? "Your wishlist is empty." : "Nothing matches."));
+    if (detailSlug) renderDetail();
   }
   function counts() { return { learned: CARDS.filter(function (c) { return learned(c.slug); }).length, total: CARDS.length, ready: ready().length }; }
-  function ready() { return CARDS.filter(function (c) { return !c.gift && learned(c.slug) && !owned(c); }).map(function (c) { return c.slug; }); }
+  // Ready to craft: you own the card and haven't ticked Crafted (gifts can be crafted again and again, so they don't count).
+  function ready() { return CARDS.filter(function (c) { return !c.gift && learned(c.slug) && !crafted(c.slug); }).map(function (c) { return c.slug; }); }
   function missing(groups) { return CARDS.filter(function (c) { const s = source(c.slug); return !learned(c.slug) && (!groups || (s && groups.indexOf(s[0]) !== -1)); }).length; }
 
   // ---------- the Craft list ----------
@@ -373,11 +490,13 @@
     startBest();
     A.onChange(function () { renderBar(); if (bcVisible()) renderBest(); });
     document.addEventListener("click", function (e) { if (e.target.closest(".tabbar, [data-view], .catbar button")) setTimeout(renderBar, 0); });
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && sheetOpen) closeSheet(); });
+    document.addEventListener("keydown", function (e) { if (e.key !== "Escape") return; if (detailSlug) closeDetail(); else if (sheetOpen) closeSheet(); });
+    document.addEventListener("click", function (e) { if (e.target.closest(".tabbar button, button[data-view], [data-go], .catbar button, #furn-mode button, #card-group button")) closeDetail(); });
     renderBar();
   }
   window.PPInspo = { render: render, counts: counts, ready: ready, missing: missing, openList: openList, onOwned: onOwned,
-    renderBest: renderBest, renderBar: renderBar, learned: learned, matInfo: matInfo };
+    renderBest: renderBest, renderBar: renderBar, learned: learned, crafted: crafted, matInfo: matInfo, marker: marker, openDetail: openDetail,
+    detailLines: function (slug) { const c = BYC[slug]; return c ? { mats: matsLine(c), source: sourceText(c) } : null; } };
   function ready2() { if (window.PPApp && window.PPFurniture && window.PPFurniture.pieces) start(); }
   if (window.PPApp) setTimeout(ready2, 0); else document.addEventListener("ppapp-ready", function () { setTimeout(ready2, 0); });
 })();
