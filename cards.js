@@ -1,0 +1,367 @@
+// Inspo Cards (in Furniture), the Craft list, and Best craft (in the Dough maker).
+// A card teaches a piece to craft. Learned cards: settings.fcard (1 learned, 0 unticked default card).
+// Craft list: settings.craft {slug: how many}; what you have of each material: settings.mhave {name: n}.
+(function () {
+  "use strict";
+  let A = null, D = null, FP = null;
+  let CARDS = [], BYC = {};
+  let cgroup = "source", sheetOpen = false;
+  const $ = function (id) { return document.getElementById(id); };
+  const STORE_CG = "pp.cardgroup.v1", STORE_BC = "pp.bestcraft.v1";
+  const RNAME = { grey: "Grey", blue: "Blue", purple: "Purple", gold: "Gold" };
+  function load(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+  function keep(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full */ } }
+  function bag(k) { if (!A.settings[k] || typeof A.settings[k] !== "object") A.settings[k] = {}; return A.settings[k]; }
+  function save() { A.saveSettings(); if (FP) FP.render(); renderBar(); if (sheetOpen) renderSheet(); if (bcVisible()) renderBest(); }
+
+  // ---------- cards ----------
+  function parseCraft(s) {
+    return (s || "").split(/,\s*/).map(function (x) { const m = /^(.+?) x(\d+)$/.exec(x.trim()); return m ? [m[1], parseInt(m[2], 10)] : null; }).filter(Boolean);
+  }
+  function source(slug) { return D.cards[slug] || null; }
+  function isDefault(slug) { const s = source(slug); return !!s && s[0] === "Available by Default"; }
+  function learned(slug) { const f = A.settings.fcard || {}; return f[slug] === 1 || (f[slug] !== 0 && isDefault(slug)); }
+  function setLearned(slug, on) { bag("fcard")[slug] = on ? 1 : 0; }
+  function owned(c) { return c.gift ? false : FP.owned(c.slug); }
+  function build() {
+    CARDS = FP.pieces().filter(function (p) { return p.craft; }).map(function (p) {
+      return { slug: p.slug, name: p.name, kind: p.kind, sub: p.sub, set: p.set, sell: p.sell, craft: p.craft, pic: p.pic, mats: parseCraft(p.craft) };
+    });
+    D.gifts.forEach(function (g) { CARDS.push({ slug: g[0], name: g[1], kind: "gifts", sub: "Gift", set: null, sell: g[4], craft: g[3], pic: 0, gift: true, rarity: g[2], mats: parseCraft(g[3]) }); });
+    CARDS.forEach(function (c) { BYC[c.slug] = c; });
+  }
+  function rarityOf(c) { if (c.rarity) return c.rarity; const w = D.pieces && D.pieces[c.slug]; return w && w[0] || null; }
+  function sellOf(c) { const w = D.pieces && D.pieces[c.slug]; return w && w[1] != null ? w[1] : c.sell; }
+  function buyOf(c) { const w = D.pieces && D.pieces[c.slug]; return w && w[2] ? w[2] : null; }   // [amount, currency, shop]
+
+  // ---------- materials ----------
+  let MATR = null;
+  function matRarityFromOmnidex(name) {
+    if (!MATR) {
+      MATR = {};
+      const G = ["grey", "blue", "purple", "gold"], P = window.PP_DATA.plants || {};
+      Object.keys(P).forEach(function (k) { if (!Array.isArray(P[k])) return; P[k].forEach(function (row) { if (Array.isArray(row) && Array.isArray(row[1])) row[1].forEach(function (v) { if (Array.isArray(v) && v[0] != null && MATR[v[1]] == null) MATR[v[1]] = G[v[0]]; }); }); });
+      ["fish", "bugs", "shore"].forEach(function (k) { (window.PP_DATA[k] || []).forEach(function (r) { const s = r[6]; MATR[r[0]] = s >= 5 ? "gold" : s === 4 ? "purple" : s === 3 ? "blue" : "grey"; }); });
+    }
+    return MATR[name] || null;
+  }
+  function matInfo(name) {
+    const m = D.mats[name] || [null, null];
+    let rarity = m[0] || matRarityFromOmnidex(name), sell = m[1], est = false;
+    if (sell == null && window.PPSale) {
+      const it = window.PPSale.byName(name);
+      if (it && window.PPSale.shopValue) sell = window.PPSale.shopValue(it, 1).v;
+    }
+    return { name: name, rarity: rarity, sell: sell, est: est };
+  }
+  function rarityChip(r, text) { return A.el("span", "rchip r-" + (r || "none"), text || (r ? RNAME[r] : "Rarity not known yet")); }
+  function matsLine(c) {
+    const box = A.el("span", "cmats");
+    c.mats.forEach(function (m) { const i = matInfo(m[0]); box.appendChild(A.el("span", "cmat r-" + (i.rarity || "none"), m[0] + " ×" + m[1])); });
+    return box;
+  }
+
+  // ---------- the Inspo Cards view (drawn into Furniture) ----------
+  function cardTile(c) {
+    const isL = learned(c.slug), own = owned(c), wish = FP.wished(c.slug);
+    const box = A.el("div", "wpiece ccard" + (isL ? " on" : ""));
+    const b = A.el("button", "wbtn");
+    b.type = "button";
+    b.setAttribute("aria-pressed", isL ? "true" : "false");
+    b.setAttribute("aria-label", c.name + " card" + (isL ? ": learned" : ": not learned yet"));
+    const r = rarityOf(c);
+    const pod = A.el("span", "ppod wpod g-" + (r || "none"));
+    if (c.pic) {
+      const img = A.el("img");
+      img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.src = "img/furniture/" + c.slug + ".webp";
+      img.addEventListener("error", function () { img.replaceWith(A.icon("furniture")); });
+      pod.appendChild(img);
+    } else pod.appendChild(c.gift ? A.el("span", "cgift", "🎁") : A.icon("furniture"));
+    if (isL) pod.appendChild(A.el("span", "ptick", "✓"));
+    b.appendChild(pod);
+    b.appendChild(A.el("span", "plant-name", c.name));
+    b.appendChild(matsLine(c));
+    const sell = sellOf(c), buy = buyOf(c);
+    b.appendChild(A.el("span", "wsub", (sell != null ? "Sells " + sell.toLocaleString("en") + " Dough" : "Sell price not known yet") +
+      (buy ? " · Buy " + buy[0].toLocaleString("en") + " " + buy[1] + (buy[2] ? " (" + buy[2] + ")" : "") : "")));
+    const s = source(c.slug);
+    b.appendChild(A.el("span", "wsub csrc", "Card: " + (s ? s[0] + (s[1] ? " · " + s[1] : "") : "where to get it not known yet")));
+    if (own) b.appendChild(A.el("span", "cbadge own", "Owned"));
+    else if (isL) b.appendChild(A.el("span", "cbadge ready", "Ready to craft"));
+    b.addEventListener("click", function () { setLearned(c.slug, !isL); save(); });
+    box.appendChild(b);
+    const inList = (A.settings.craft || {})[c.slug];
+    const add = A.el("button", "cadd" + (inList ? " on" : ""), inList ? "✓ " + inList : "+");
+    add.type = "button";
+    add.setAttribute("aria-label", inList ? c.name + " is on your Craft list (" + inList + ")" : "Add " + c.name + " to your Craft list");
+    add.addEventListener("click", function () { const L = bag("craft"); L[c.slug] = (L[c.slug] || 0) + 1; save(); });
+    box.appendChild(add);
+    if (!own) {
+      const h = A.el("button", "wheart" + (wish ? " on" : ""), wish ? "♥" : "♡");
+      h.type = "button";
+      h.setAttribute("aria-label", (wish ? "Remove " : "Add ") + c.name + (wish ? " from" : " to") + " your wishlist");
+      h.addEventListener("click", function () { FP.toggleWish(c.slug); });
+      box.appendChild(h);
+    }
+    return box;
+  }
+  function passes(c, show, q) {
+    if (show === "not" && learned(c.slug)) return false;
+    if (show === "owned" && !learned(c.slug)) return false;
+    if (show === "wish" && !FP.wished(c.slug)) return false;
+    if (q) {
+      const s = source(c.slug);
+      const hay = (c.name + " " + c.craft + " " + (s ? s.join(" ") : "") + " " + (c.set && FP.sets()[c.set] ? FP.sets()[c.set][0] : "")).toLowerCase();
+      if (hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  }
+  function group(title, items, show, q) {
+    const vis = items.filter(function (c) { return passes(c, show, q); });
+    if (!vis.length) return null;
+    const box = A.el("section", "plant-group wgroup");
+    const head = A.el("h3", "plant-group-head");
+    head.appendChild(A.el("span", null, title));
+    head.appendChild(A.el("span", "count", items.filter(function (c) { return learned(c.slug); }).length + "/" + items.length));
+    box.appendChild(head);
+    const grid = A.el("div", "plant-grid wgrid");
+    vis.forEach(function (c) { grid.appendChild(cardTile(c)); });
+    box.appendChild(grid);
+    return box;
+  }
+  function render(host, show, q) {
+    const seg = $("card-group");
+    if (seg) seg.querySelectorAll("button").forEach(function (b) { const on = b.dataset.cg === cgroup; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+    const groups = [];
+    if (cgroup === "source") {
+      const order = D.groups.slice(), by = {};
+      CARDS.forEach(function (c) { const s = source(c.slug); const k = s ? s[0] : (c.gift ? "Gifts" : "Where to get it: not known yet"); (by[k] = by[k] || []).push(c); if (order.indexOf(k) < 0) order.push(k); });
+      order.forEach(function (k) { if (by[k]) groups.push([k, by[k]]); });
+    } else if (cgroup === "set") {
+      const sets = FP.sets();
+      Object.keys(sets).forEach(function (s) { const items = CARDS.filter(function (c) { return c.set === s; }); if (items.length) groups.push([sets[s][0], items]); });
+      groups.push(["Not in a set", CARDS.filter(function (c) { return !c.set || !sets[c.set]; })]);
+    } else {
+      FP.types().concat([{ key: "gifts", title: "Gifts" }]).forEach(function (t) { const items = CARDS.filter(function (c) { return c.kind === t.key; }); if (items.length) groups.push([t.title, items]); });
+    }
+    groups.forEach(function (g) { const s = group(g[0], g[1], show, q); if (s) host.appendChild(s); });
+    if (!host.children.length) host.appendChild(A.el("p", "empty", show === "wish" ? "Your wishlist is empty." : "Nothing matches."));
+  }
+  function counts() { return { learned: CARDS.filter(function (c) { return learned(c.slug); }).length, total: CARDS.length, ready: ready().length }; }
+  function ready() { return CARDS.filter(function (c) { return !c.gift && learned(c.slug) && !owned(c); }).map(function (c) { return c.slug; }); }
+  function missing(groups) { return CARDS.filter(function (c) { const s = source(c.slug); return !learned(c.slug) && (!groups || (s && groups.indexOf(s[0]) !== -1)); }).length; }
+
+  // ---------- the Craft list ----------
+  function list() { return A.settings.craft || {}; }
+  function listSlugs() { return Object.keys(list()).filter(function (s) { return BYC[s] && list()[s] > 0; }); }
+  function totals() {
+    const t = {}, order = [];
+    listSlugs().forEach(function (s) { const n = list()[s]; BYC[s].mats.forEach(function (m) { if (t[m[0]] == null) { t[m[0]] = 0; order.push(m[0]); } t[m[0]] += m[1] * n; }); });
+    return order.map(function (k) { return [k, t[k]]; });
+  }
+  function renderBar() {
+    let bar = $("craft-bar");
+    const n = listSlugs().reduce(function (a, s) { return a + list()[s]; }, 0);
+    const onFurn = !$("view-furniture").hidden;
+    if (!bar) {
+      bar = A.el("button", "craft-bar");
+      bar.id = "craft-bar"; bar.type = "button";
+      bar.addEventListener("click", function () { openSheet(); });
+      document.body.appendChild(bar);
+    }
+    bar.textContent = "🛠 Craft list · " + n + (n === 1 ? " piece" : " pieces") + " ›";
+    bar.hidden = !n || !onFurn || sheetOpen;
+  }
+  function openSheet() { sheetOpen = true; renderSheet(); renderBar(); }
+  function closeSheet() { sheetOpen = false; const s = $("craft-sheet"); if (s) s.hidden = true; renderBar(); }
+  function stepper(val, onSet, label) {
+    const w = A.el("div", "stepper small");
+    const m = A.el("button", null, "−"); m.type = "button"; m.setAttribute("aria-label", "One less " + label);
+    const i = document.createElement("input"); i.type = "number"; i.min = "0"; i.inputMode = "numeric"; i.value = val; i.setAttribute("aria-label", label);
+    const p = A.el("button", null, "+"); p.type = "button"; p.setAttribute("aria-label", "One more " + label);
+    m.addEventListener("click", function () { onSet(Math.max(0, (parseInt(i.value, 10) || 0) - 1)); });
+    p.addEventListener("click", function () { onSet((parseInt(i.value, 10) || 0) + 1); });
+    i.addEventListener("change", function () { onSet(Math.max(0, parseInt(i.value, 10) || 0)); });
+    w.appendChild(m); w.appendChild(i); w.appendChild(p);
+    return w;
+  }
+  function renderSheet() {
+    let sh = $("craft-sheet");
+    if (!sh) { sh = A.el("div", "craft-sheet"); sh.id = "craft-sheet"; sh.setAttribute("role", "dialog"); sh.setAttribute("aria-label", "Craft list"); document.body.appendChild(sh); }
+    sh.hidden = false;
+    sh.replaceChildren();
+    const head = A.el("div", "cs-head");
+    head.appendChild(A.el("h2", null, "🛠 Craft list"));
+    const x = A.el("button", "cs-close", "✕"); x.type = "button"; x.setAttribute("aria-label", "Close the Craft list");
+    x.addEventListener("click", closeSheet);
+    head.appendChild(x);
+    sh.appendChild(head);
+    const slugs = listSlugs();
+    if (!slugs.length) { sh.appendChild(A.el("p", "empty", "Nothing on your list. Tap + on a card to add it.")); return; }
+    const ul = A.el("ul", "cs-list");
+    let value = 0, valueUnknown = 0;
+    slugs.forEach(function (s) {
+      const c = BYC[s], n = list()[s];
+      const li = A.el("li", "cs-item");
+      const nm = A.el("span", "cs-name");
+      nm.appendChild(A.el("b", null, c.name));
+      nm.appendChild(matsLine(c));
+      li.appendChild(nm);
+      li.appendChild(stepper(n, function (v) { if (v) list()[s] = v; else delete bag("craft")[s]; save(); }, c.name));
+      ul.appendChild(li);
+      const sell = sellOf(c);
+      if (sell != null) value += sell * n; else valueUnknown++;
+    });
+    sh.appendChild(ul);
+    sh.appendChild(A.el("h3", "section-title", "Materials you need"));
+    const have = bag("mhave");
+    const tl = A.el("ul", "cs-mats");
+    totals().forEach(function (t) {
+      const info = matInfo(t[0]);
+      const li = A.el("li", "cs-mat");
+      li.appendChild(rarityChip(info.rarity, " "));
+      const nm = A.el("span", "cs-mname");
+      nm.appendChild(A.el("b", null, t[0] + " ×" + t[1]));
+      const h = have[t[0]];
+      if (h != null) nm.appendChild(A.el("span", "cs-togo" + (h >= t[1] ? " ok" : ""), h >= t[1] ? "you have enough" : (t[1] - h) + " to go"));
+      li.appendChild(nm);
+      const lab = A.el("label", "cs-have");
+      lab.appendChild(document.createTextNode("Have "));
+      const i = document.createElement("input"); i.type = "number"; i.min = "0"; i.inputMode = "numeric"; i.value = h != null ? h : "";
+      i.setAttribute("aria-label", "How many " + t[0] + " you have");
+      i.addEventListener("change", function () { const v = parseInt(i.value, 10); if (isNaN(v)) delete have[t[0]]; else have[t[0]] = Math.max(0, v); save(); });
+      lab.appendChild(i);
+      li.appendChild(lab);
+      tl.appendChild(li);
+    });
+    sh.appendChild(tl);
+    sh.appendChild(A.el("p", "cs-value", "All of it sells for " + value.toLocaleString("en") + " Dough" + (valueUnknown ? " (+ " + valueUnknown + " with no known price)" : "")));
+    const clr = A.el("button", "btn small light", "Clear the list"); clr.type = "button";
+    clr.addEventListener("click", function () { if (window.confirm("Clear your Craft list?")) { A.settings.craft = {}; save(); } });
+    sh.appendChild(clr);
+  }
+  function openList(slugs) {
+    const L = bag("craft");
+    slugs.forEach(function (s) { if (!L[s]) L[s] = 1; });
+    A.saveSettings();
+    FP.open("cards");
+    openSheet();
+  }
+  // Marking a piece owned: ask before taking it off the Craft list.
+  function onOwned(slug) {
+    const L = A.settings.craft || {};
+    if (L[slug] && window.confirm((FP.piece(slug) || {}).name + " is on your Craft list. Take it off?")) delete L[slug];
+  }
+
+  // ---------- Best craft (Dough maker) ----------
+  const bc = Object.assign({ mat: "", n: 10, np: false, ng: false }, load(STORE_BC, {}));
+  function bcVisible() { const v = $("craft-view"); return v && !v.hidden && !$("view-dough").hidden; }
+  function allMats() { const s = {}; CARDS.forEach(function (c) { c.mats.forEach(function (m) { s[m[0]] = 1; }); }); return Object.keys(s).sort(); }
+  function rankFor(pool, mat, n) {
+    const out = [];
+    pool.forEach(function (c) {
+      const mine = c.mats.filter(function (m) { return m[0] === mat; })[0];
+      if (!mine) return;
+      const others = c.mats.filter(function (m) { return m[0] !== mat; }).map(function (m) { return [m, matInfo(m[0])]; });
+      if (bc.np && others.some(function (o) { return o[1].rarity === "purple"; })) return;
+      if (bc.ng && others.some(function (o) { return o[1].rarity === "gold"; })) return;
+      const sell = sellOf(c);
+      const raw = matInfo(mat).sell || 0;
+      const crafts = Math.floor(n / mine[1]), left = n - crafts * mine[1];
+      let otherVal = 0; const unknown = [];
+      others.forEach(function (o) { if (o[1].sell == null) unknown.push(o[0][0]); else otherVal += o[1].sell * o[0][1]; });
+      out.push({ c: c, crafts: crafts, per: mine[1], left: left, sell: sell, otherVal: otherVal, unknown: unknown, others: others,
+        total: sell == null || !crafts ? null : crafts * (sell - otherVal) + left * raw });
+    });
+    return out.sort(function (a, b) { if (a.total == null) return 1; if (b.total == null) return -1; return b.total - a.total; });
+  }
+  function renderBest() {
+    const host = $("bc-list");
+    if (!host) return;
+    host.replaceChildren();
+    $("bc-np").checked = bc.np; $("bc-ng").checked = bc.ng;
+    const mat = allMats().filter(function (m) { return m.toLowerCase() === (bc.mat || "").toLowerCase(); })[0];
+    if (!mat) { host.appendChild(A.el("p", "empty", bc.mat ? "No card uses that material." : "Pick a material to see what to craft with it.")); return; }
+    const info = matInfo(mat), n = bc.n;
+    const top = A.el("p", "bc-mat");
+    top.appendChild(rarityChip(info.rarity));
+    top.appendChild(document.createTextNode(" " + mat + (info.sell != null ? " sells for " + info.sell + " Dough each" + (info.est ? " (about)" : "") : " — sell price not known")));
+    host.appendChild(top);
+    const learnedPool = CARDS.filter(function (c) { return learned(c.slug); }), unlearnedPool = CARDS.filter(function (c) { return !learned(c.slug); });
+    const rows = rankFor(learnedPool, mat, n);
+    const raw = info.sell != null ? n * info.sell : null;
+    const best = rows.filter(function (r) { return r.total != null; })[0];
+    const better = rankFor(unlearnedPool, mat, n).filter(function (r) { return r.total != null; })[0];
+    if (better && (!best || better.total > best.total) && (raw == null || better.total > raw))
+      host.appendChild(A.el("p", "better-learn", "★ Better once learned: " + better.c.name + " — " + better.total.toLocaleString("en") + " Dough in all"));
+    const ul = A.el("ul", "sale-list");
+    const items = rows.map(function (r) { return { r: r, total: r.total }; });
+    if (raw != null) items.push({ raw: true, total: raw });
+    items.sort(function (a, b) { if (a.total == null) return 1; if (b.total == null) return -1; return b.total - a.total || (a.raw ? -1 : 1); });
+    let rank = 0;
+    items.forEach(function (x) {
+      const li = A.el("li", "bc-row" + (x.total != null && rank === 0 ? " best" : ""));
+      if (x.raw) {
+        li.appendChild(A.el("b", null, (x.total != null ? "#" + (++rank) + " · " : "") + "Sell all " + n + " " + mat + " raw"));
+        li.appendChild(A.el("span", "bc-total", x.total.toLocaleString("en") + " Dough"));
+      } else {
+        const r = x.r;
+        li.appendChild(A.el("b", null, (r.total != null ? "#" + (++rank) + " · " : "") + "Craft " + r.c.name));
+        li.appendChild(A.el("span", "bc-total", r.total != null ? r.total.toLocaleString("en") + " Dough" : "—"));
+        const d = A.el("span", "bc-line");
+        d.textContent = !r.crafts ? "Needs " + r.per + " " + mat + " each — you have " + n + "."
+          : r.sell == null ? "Its sell price isn't known yet."
+          : r.crafts + " × " + r.sell + " Dough" + (r.per > 1 ? " (" + r.per + " " + mat + " each)" : "") +
+            (r.otherVal ? " − " + (r.crafts * r.otherVal) + " for the other materials" : "") +
+            (r.left && info.sell ? " + " + r.left + " left over sold for " + (r.left * info.sell) : "") +
+            (r.unknown.length ? " (" + r.unknown.join(", ") + ": price not known, not counted)" : "");
+        li.appendChild(d);
+        if (r.others.length) {
+          const o = A.el("span", "cmats");
+          r.others.forEach(function (x) { o.appendChild(A.el("span", "cmat r-" + (x[1].rarity || "none"), x[0][0] + " ×" + x[0][1] * Math.max(1, r.crafts))); });
+          li.appendChild(o);
+        }
+      }
+      ul.appendChild(li);
+    });
+    host.appendChild(ul);
+    if (!rows.length) host.appendChild(A.el("p", "hint", "None of your learned cards uses " + mat + (bc.np || bc.ng ? " (with the rarities you skip)" : "") + "."));
+  }
+  function startBest() {
+    if (!$("bc-mat")) return;
+    const dl = $("bc-mats");
+    allMats().forEach(function (m) { dl.appendChild(new Option(m)); });
+    $("bc-mat").value = bc.mat;
+    $("bc-n").value = bc.n;
+    function setN(v) { bc.n = Math.max(1, Math.min(9999, v || 1)); $("bc-n").value = bc.n; keep(STORE_BC, bc); renderBest(); }
+    $("bc-mat").addEventListener("input", function () {
+      bc.mat = this.value.trim();
+      const h = (A.settings.mhave || {})[bc.mat];
+      if (h) setN(h); else { keep(STORE_BC, bc); renderBest(); }
+    });
+    $("bc-n").addEventListener("change", function () { setN(parseInt(this.value, 10)); });
+    $("bc-minus").addEventListener("click", function () { setN(bc.n - 1); });
+    $("bc-plus").addEventListener("click", function () { setN(bc.n + 1); });
+    $("bc-np").addEventListener("change", function () { bc.np = this.checked; keep(STORE_BC, bc); renderBest(); });
+    $("bc-ng").addEventListener("change", function () { bc.ng = this.checked; keep(STORE_BC, bc); renderBest(); });
+  }
+
+  function start() {
+    A = window.PPApp; D = window.PP_DATA && window.PP_DATA.inspo; FP = window.PPFurniture;
+    if (!D || !FP) return;
+    cgroup = load(STORE_CG, "source");
+    build();
+    document.querySelectorAll("#card-group button").forEach(function (b) {
+      b.addEventListener("click", function () { cgroup = b.dataset.cg; keep(STORE_CG, cgroup); FP.render(); });
+    });
+    startBest();
+    A.onChange(function () { renderBar(); if (bcVisible()) renderBest(); });
+    document.addEventListener("click", function (e) { if (e.target.closest(".tabbar, [data-view], .catbar button")) setTimeout(renderBar, 0); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && sheetOpen) closeSheet(); });
+    renderBar();
+  }
+  window.PPInspo = { render: render, counts: counts, ready: ready, missing: missing, openList: openList, onOwned: onOwned,
+    renderBest: renderBest, renderBar: renderBar, learned: learned, matInfo: matInfo };
+  function ready2() { if (window.PPApp && window.PPFurniture && window.PPFurniture.pieces) start(); }
+  if (window.PPApp) setTimeout(ready2, 0); else document.addEventListener("ppapp-ready", function () { setTimeout(ready2, 0); });
+})();

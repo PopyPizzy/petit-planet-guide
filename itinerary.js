@@ -65,11 +65,13 @@
   function goDough(mode) { return function () { A.showView("dough"); const b = document.querySelector('#dough-switch [data-dmode="' + mode + '"]'); if (b) b.click(); }; }
   function goCook(mode) { return function () { A.showView("cook"); const b = document.querySelector('#cook-switch [data-cmode="' + mode + '"]'); if (b) b.click(); }; }
   const GO = {
-    sale: ["Best sale", goDough("sale")], grow: ["What to grow", goDough("grow")],
+    sale: ["Best dish", goDough("sale")], grow: ["What to grow", goDough("grow")],
     cook: ["Cook", goCook("cook")], strength: ["Most strength", goCook("strength")],
     now: ["Catch now", function () { A.showView("now"); }], nb: ["Neighbors", function () { A.showView("neighbors"); }],
     plants: ["Plants", function () { if (window.PPPlants) window.PPPlants.open(); }],
-    recipes: ["Recipes", function () { A.openCat("recipes"); }]
+    recipes: ["Recipes", function () { A.openCat("recipes"); }],
+    cards: ["Inspo Cards", function () { if (window.PPFurniture) window.PPFurniture.open("cards"); }],
+    craft: ["Craft list", function () { if (window.PPInspo) window.PPInspo.openList(window.PPInspo.ready()); }]
   };
 
   // ---------- dishes ----------
@@ -149,6 +151,9 @@
     } else out.push({ id: "f-plant", t: "Draw your fields in What to grow", d: "Then the plan says what to plant where.", go: "grow", need: true });
     out.push(dailyStep("gather"));
     out.push(dailyStep("meteorite"));
+    const IC = window.PPInspo;
+    const dig = IC ? IC.missing(["Logging", "Dig up with shovel", "Chopping/Shaking Trees", "Chopping Trees", "Dirt Mound"]) : 0;
+    if (dig) out.push({ id: "f-cards", t: "Logging and digging can give " + dig + " Inspo Card" + (dig > 1 ? "s" : "") + " you're missing", go: "cards", info: true });
     out.push(dishStep("f-dish", ["Power Spread", "Quick Tilling"], "for farming"));
     out.push(dishStep("f-dish2", ["Mighty Strike"], "for chopping and mining"));
     return out;
@@ -199,6 +204,11 @@
     out.push(dailyStep("stars", "All day long."));
     const notLearned = A.available("recipes").filter(function (r) { return !A.isDone(r); }).length;
     if (notLearned) out.push({ id: "c-rec", t: notLearned + " recipes still to learn", go: "recipes", info: true });
+    if (window.PPInspo) {
+      const ic = window.PPInspo.counts();
+      if (ic.total > ic.learned) out.push({ id: "c-cards", t: (ic.total - ic.learned) + " Inspo Cards still to collect", go: "cards", info: true });
+      if (ic.ready) out.push({ id: "c-craft", t: ic.ready + " card" + (ic.ready > 1 ? "s" : "") + " learned but not crafted yet", d: "Opens your Craft list with them in it.", go: "craft", info: true });
+    }
     if (window.PPPlants && window.PPPlants.progress) {
       const p = window.PPPlants.progress();
       if (p && p.total && p.n < p.total) out.push({ id: "c-pl", t: (p.total - p.n) + " plants missing from your Omnidex", go: "plants", info: true });

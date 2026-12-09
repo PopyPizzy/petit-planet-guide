@@ -1,4 +1,4 @@
-// Omnidex · Furniture: every piece, by set or by type (the in-game kinds).
+// Omnidex · Furniture: every piece, by set or by type (the in-game kinds), and the Inspo Cards view (cards.js).
 // Tap a piece once you own it; the heart puts it on your wishlist (owning it takes it off).
 // Kept in settings.furniture and settings.fwish (synced like the rest of your settings).
 (function () {
@@ -16,7 +16,17 @@
   function owned(slug) { return !!(A.settings.furniture && A.settings.furniture[slug]); }
   function wished(slug) { return !!(A.settings.fwish && A.settings.fwish[slug]); }
   function save() { A.saveSettings(); render(); A.renderHome(); }
-  function setOwned(slug, on) { const o = bag("furniture"); if (on) { o[slug] = 1; delete bag("fwish")[slug]; } else delete o[slug]; }
+  function setOwned(slug, on) {
+    const o = bag("furniture");
+    if (on) { if (!o[slug] && window.PPInspo) window.PPInspo.onOwned(slug); o[slug] = 1; delete bag("fwish")[slug]; } else delete o[slug];
+  }
+  // Quality, sell and buy price from petitplanet.wiki (data/inspo.js); NiaDB's sell price when the wiki has none.
+  function wiki(slug) { const I = window.PP_DATA.inspo; return I && I.pieces && I.pieces[slug] || null; }
+  function priceLine(p) {
+    const w = wiki(p.slug), sell = w && w[1] != null ? w[1] : p.sell, buy = w && w[2];
+    return (sell != null ? "Sells " + sell.toLocaleString("en") + " Dough" : "") +
+      (buy ? (sell != null ? " · " : "") + "Buy " + buy[0].toLocaleString("en") + " " + buy[1] + " at " + buy[2] : "");
+  }
 
   // A set's colour gives its full-set reward (from the game's Furniture Sets screen): Floradise is gold,
   // Sprouting Star to Fluffy Snowdrift are purple, every other set is blue.
@@ -55,7 +65,8 @@
     b.type = "button";
     b.setAttribute("aria-pressed", on ? "true" : "false");
     b.setAttribute("aria-label", p.name + (on ? ": owned" : ": not yet"));
-    const pod = A.el("span", "ppod wpod g-none");
+    const w = wiki(p.slug);
+    const pod = A.el("span", "ppod wpod g-" + (w && w[0] || "none"));
     if (p.pic) {
       const img = A.el("img");
       img.alt = ""; img.loading = "lazy"; img.decoding = "async";
@@ -69,9 +80,11 @@
     const bits = [];
     if (p.sub) bits.push(p.sub);
     if (p.size) bits.push(p.size.replace(" by ", "×"));
-    if (p.sell) bits.push(p.sell.toLocaleString("en") + " Dough");
     if (bits.length) b.appendChild(A.el("span", "wsub", bits.join(" · ")));
+    const pl = priceLine(p);
+    if (pl) b.appendChild(A.el("span", "wsub", pl));
     if (p.craft) b.appendChild(A.el("span", "wsub fcraft", "Craft: " + p.craft));
+    if (p.craft && window.PPInspo) { const L = window.PPInspo.learned(p.slug); b.appendChild(A.el("span", "cbadge" + (L ? " ready" : ""), L ? "🃏 Card learned" : "🃏 Inspo Card")); }
     b.addEventListener("click", function () { setOwned(p.slug, !owned(p.slug)); save(); });
     box.appendChild(b);
     if (!on) {
@@ -101,6 +114,10 @@
     if (!A || !F) return;
     document.querySelectorAll("#furn-mode button").forEach(function (b) { b.classList.toggle("active", b.dataset.mode === mode); });
     $("furn-types").hidden = mode !== "type";
+    const cards = mode === "cards" && !!window.PPInspo;
+    $("card-group").hidden = !cards;
+    document.querySelectorAll("#furn-show button").forEach(function (b) { b.textContent = cards ? { all: "All", not: "Not learned", owned: "Learned", wish: "♥ Wishlist" }[b.dataset.show] : { all: "All", not: "Not yet", owned: "Owned", wish: "♥ Wishlist" }[b.dataset.show]; });
+    $("furn-search").placeholder = cards ? "Search cards, materials or where to get them..." : "Search furniture or sets...";
     document.querySelectorAll("#furn-types button").forEach(function (b) {
       const on = b.dataset.type === type; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on ? "true" : "false");
     });
@@ -108,8 +125,10 @@
     const pr = progress(), sd = setsDone();
     $("furn-count").textContent = "Pieces " + pr.n + "/" + pr.total;
     $("furn-sets").textContent = "Complete sets " + sd.n + "/" + sd.total;
+    if (window.PPInspo) { const c = window.PPInspo.counts(); $("furn-cards").textContent = "Inspo Cards " + c.learned + "/" + c.total; }
     const host = $("furn-groups");
     host.replaceChildren();
+    if (cards) { window.PPInspo.render(host, show, q); return; }
     if (mode === "set") {
       Object.keys(F.sets).forEach(function (s) {
         const items = setPieces(s);
@@ -157,10 +176,10 @@
     t.appendChild(bar);
     t.appendChild(A.el("span", "wtile-sets", "Sets " + sd.n + "/" + sd.total));
     t.setAttribute("aria-label", "Furniture: " + p.n + " of " + p.total + " pieces, " + sd.n + " sets complete");
-    t.addEventListener("click", open);
+    t.addEventListener("click", function () { open(); });
     host.appendChild(t);
   }
-  function open() { render(); A.showView("furniture"); }
+  function open(m) { if (m) mode = m; render(); A.showView("furniture"); if (window.PPInspo) window.PPInspo.renderBar(); }
 
   function start() {
     A = window.PPApp;
@@ -195,6 +214,8 @@
     render();
     A.renderHome();
   }
-  window.PPFurniture = { progress: progress, setsDone: setsDone, render: render, tile: tile, open: open };
+  window.PPFurniture = { progress: progress, setsDone: setsDone, render: render, tile: tile, open: open,
+    pieces: function () { return PIECES; }, piece: function (s) { return BY[s]; }, owned: owned, wished: wished, sets: function () { return F.sets; },
+    types: function () { return TYPES; }, toggleWish: function (s) { const w = bag("fwish"); if (w[s]) delete w[s]; else w[s] = 1; save(); } };
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);
 })();

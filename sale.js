@@ -563,13 +563,13 @@
     else window.prompt("Copy the log:", text);
   }
 
-  // ---------- Dough maker: Best sale | What to grow ----------
+  // ---------- Dough maker: Best dish | Best craft (cards.js) | What to grow ----------
   const STORE_DOUGH = "pp.dough.v1";
   let mode = load(STORE_DOUGH, "sale");
   const listeners = [];
   function changed() { listeners.forEach(function (f) { f(); }); }
   function setMode(m) {
-    mode = m === "grow" ? "grow" : "sale";
+    mode = m === "grow" || m === "craft" ? m : "sale";
     keep(STORE_DOUGH, mode);
     document.querySelectorAll("#dough-switch button").forEach(function (b) {
       const on = b.dataset.dmode === mode;
@@ -578,11 +578,13 @@
     });
     $("sale-view").hidden = mode !== "sale";
     $("grow-view").hidden = mode !== "grow";
-    const title = mode === "sale" ? "Best sale" : "What to grow";
+    $("craft-view").hidden = mode !== "craft";
+    const title = mode === "sale" ? "Best dish" : mode === "craft" ? "Best craft" : "What to grow";
     $("view-dough").dataset.title = title;
     if (!$("view-dough").hidden) $("view-title").textContent = title;
     buildItems();
     if (mode === "sale") { renderMarket(); renderLogForm(); renderLog(); render(); }
+    else if (mode === "craft") { if (window.PPInspo) window.PPInspo.renderBest(); }
     else changed();
   }
 
@@ -615,14 +617,14 @@
     A.onChange(function () {
       if ($("view-dough").hidden) return;
       buildItems();
-      if (mode === "sale") { renderLogForm(); renderLog(); render(); } else changed();
+      if (mode === "sale") { renderLogForm(); renderLog(); render(); } else if (mode === "grow") changed();
     });
     setInterval(stamp, 60000);
     setMode(mode);
     // What to grow (grow.js) works with the same values as Best sale.
     window.PPSale = {
       crops: CROPS, glenn: glenn, options: options, items: function () { return items; }, byName: function (n) { return byName[n.toLowerCase()]; },
-      weekCrops: weekCrops, dishValue: dishValue,
+      weekCrops: weekCrops, dishValue: dishValue, shopValue: shopValue, setMode: setMode,
       // Greenmarket: typed prices, whether they're older than the last board update, when the next one comes (ms)
       market: function () {
         const off = A.serverOffset * 3600000, now = Date.now(), s = new Date(now + off);

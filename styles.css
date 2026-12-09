@@ -1621,3 +1621,60 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .fgrade.g-blue { background: #aad6e8; color: #234a5c; box-shadow: none; }
 .fgrade.g-purple { background: #cdb9f0; color: #45306e; box-shadow: none; }
 .fgrade.g-gold { background: #f1cd6a; color: #5e4510; box-shadow: none; }
+
+/* Inspo Cards, Craft list, Best craft (cards.js) */
+.ppod.g-green { --pod-base: #bfe0a8; }
+#card-group { margin-top: 6px; }
+.plant-top #furn-cards { margin-left: 10px; }
+.ccard .wbtn { padding-bottom: 4px; }
+.cmats { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; margin: 3px 0 1px; }
+.cmat { font-size: 0.6rem; font-weight: 800; border-radius: 8px; padding: 1px 6px; background: #e8e2d2; color: #4a4236; white-space: nowrap; }
+.cmat.r-grey, .rchip.r-grey { background: #d9d4c6; }
+.cmat.r-green, .rchip.r-green { background: #bfe0a8; }
+.cmat.r-blue, .rchip.r-blue { background: #aad6e8; }
+.cmat.r-purple, .rchip.r-purple { background: #cdb9f0; }
+.cmat.r-gold, .rchip.r-gold { background: #f1cd6a; }
+.cmat.r-none { background: #eee9dc; color: var(--muted); font-style: italic; }
+.rchip { display: inline-block; min-width: 14px; font-size: 0.66rem; font-weight: 800; border-radius: 8px; padding: 1px 7px; color: #4a4236; background: #eee9dc; }
+.csrc { font-style: italic; }
+.cbadge { display: inline-block; margin: 3px auto 0; font-size: 0.6rem; font-weight: 800; border-radius: 9px; padding: 1px 7px; background: #eee9dc; color: var(--muted); }
+.cbadge.ready { background: var(--accent); color: #fff; }
+.cbadge.own { background: var(--green-deep); color: #fff; }
+.cgift { font-size: 30px; line-height: 1; }
+.cadd { position: absolute; right: 50%; margin-right: -41px; top: -4px; width: 26px; height: 24px; border-radius: 12px; border: 0; padding: 0 4px;
+  background: #fff; color: var(--accent); font-weight: 900; font-size: 0.85rem; box-shadow: 0 1px 3px rgba(0,0,0,.18); cursor: pointer; }
+.cadd.on { background: var(--accent); color: #fff; font-size: 0.66rem; width: auto; min-width: 26px; }
+.craft-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 30; white-space: nowrap;
+  border: 0; border-radius: 22px; padding: 10px 18px; background: var(--accent); color: #fff; font-weight: 800; font-size: 0.9rem;
+  box-shadow: 0 4px 14px rgba(0,0,0,.25); cursor: pointer; }
+.craft-sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 82vh; overflow-y: auto; z-index: 40; background: var(--card, #fffdf6);
+  border-radius: 22px 22px 0 0; padding: 14px 16px calc(20px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 24px rgba(0,0,0,.25); max-width: 640px; margin: 0 auto; }
+.cs-head { display: flex; align-items: center; justify-content: space-between; }
+.cs-head h2 { margin: 0; font-size: 1.1rem; }
+.cs-close { border: 0; background: #eee9dc; border-radius: 50%; width: 32px; height: 32px; font-size: 1rem; cursor: pointer; }
+.cs-list, .cs-mats { list-style: none; margin: 8px 0; padding: 0; }
+.cs-item, .cs-mat { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid rgba(0,0,0,.07); }
+.cs-name, .cs-mname { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cs-name .cmats { justify-content: flex-start; }
+.stepper.small button { width: 28px; height: 28px; }
+.stepper.small input { width: 42px; }
+.cs-togo { font-size: 0.72rem; font-weight: 700; color: #b3541e; }
+.cs-togo.ok { color: var(--green-deep); }
+.cs-have { font-size: 0.75rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.cs-have input { width: 54px; margin-left: 4px; }
+.cs-value { font-weight: 800; margin: 10px 0; }
+.bc-skip { display: flex; gap: 8px; align-items: center; font-size: 0.85rem; margin: 6px 0; }
+.bc-mat { margin: 10px 0 6px; font-weight: 700; }
+.bc-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 8px 10px; border-radius: 12px; margin: 6px 0; background: rgba(0,0,0,.035); }
+.bc-row.best { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.bc-total { font-weight: 800; white-space: nowrap; }
+.bc-line { grid-column: 1 / -1; font-size: 0.78rem; color: var(--muted); }
+.bc-row .cmats { grid-column: 1 / -1; justify-content: flex-start; }
+.craft-sheet, .craft-sheet * { box-sizing: border-box; }
+.craft-sheet { width: 100%; }
+.cs-mat .rchip { width: 12px; height: 12px; min-width: 12px; padding: 0; border-radius: 50%; }
+.cs-have input { width: 56px !important; display: inline-block; padding: 4px 6px; }
+.craft-sheet .stepper { flex: none; }
+.ccard, .ccard .wbtn { min-width: 0; max-width: 100%; }
+.ccard .cmat { white-space: normal; overflow-wrap: anywhere; }
+.ccard .plant-name, .ccard .wsub { overflow-wrap: anywhere; }

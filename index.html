@@ -120,6 +120,12 @@
       <div class="seg" id="furn-mode" role="group" aria-label="Group by">
         <button type="button" data-mode="set">By set</button>
         <button type="button" data-mode="type">By type</button>
+        <button type="button" data-mode="cards">Inspo Cards</button>
+      </div>
+      <div class="plant-tabs" id="card-group" role="group" aria-label="Group the cards" hidden>
+        <button type="button" data-cg="source">By source</button>
+        <button type="button" data-cg="set">By set</button>
+        <button type="button" data-cg="type">By type</button>
       </div>
       <div class="plant-tabs" id="furn-types" role="group" aria-label="Type of furniture" hidden></div>
       <input type="search" class="ward-search" id="furn-search" placeholder="Search furniture or sets..." aria-label="Search furniture or sets">
@@ -129,9 +135,9 @@
         <button type="button" data-show="owned">Owned</button>
         <button type="button" data-show="wish">♥ Wishlist</button>
       </div>
-      <div class="plant-top"><b id="furn-count"></b><span id="furn-sets"></span></div>
+      <div class="plant-top"><b id="furn-count"></b><span id="furn-sets"></span><span id="furn-cards"></span></div>
       <div id="furn-groups"></div>
-      <p class="hint">Tap a piece once you own it, ♡ to wish for it. Price = what it sells for. Data and pictures: NiaDB (meowdb.com). © COGNOSPHERE.</p>
+      <p class="hint">Tap a piece once you own it, ♡ to wish for it. In Inspo Cards, tap a card once you've learned it and + to add it to your Craft list. Pod colour = quality. Data and pictures: NiaDB (meowdb.com); quality, prices and extra card sources: petitplanet.wiki (CC BY-NC-SA). © COGNOSPHERE.</p>
     </section>
 
     <!-- Collection -->
@@ -286,10 +292,32 @@
     </section>
 
     <!-- Dough maker -->
-    <section id="view-dough" class="view" data-title="Best sale" hidden>
+    <section id="view-dough" class="view" data-title="Best dish" hidden>
       <div class="seg" id="dough-switch" role="group" aria-label="Dough maker tools">
-        <button type="button" data-dmode="sale" class="active" aria-pressed="true">Best sale</button>
+        <button type="button" data-dmode="sale" class="active" aria-pressed="true">Best dish</button>
+        <button type="button" data-dmode="craft" aria-pressed="false">Best craft</button>
         <button type="button" data-dmode="grow" aria-pressed="false">What to grow</button>
+      </div>
+      <div id="craft-view" hidden>
+        <div class="panel">
+          <h2><span data-ico="furniture"></span>What material do you have?</h2>
+          <label class="searchbox sale-search"><span data-ico="search"></span>
+            <input type="search" id="bc-mat" list="bc-mats" autocomplete="off" placeholder="Wildgrass, Iron Ore, Fir Wood…" aria-label="Material">
+          </label>
+          <datalist id="bc-mats"></datalist>
+          <div class="sale-count">
+            <span>How many</span>
+            <div class="stepper">
+              <button type="button" id="bc-minus" aria-label="One less">−</button>
+              <input type="number" id="bc-n" min="1" max="9999" value="10" inputmode="numeric" aria-label="How many">
+              <button type="button" id="bc-plus" aria-label="One more">+</button>
+            </div>
+          </div>
+          <label class="bc-skip"><input type="checkbox" id="bc-np"> Skip pieces that need purple materials</label>
+          <label class="bc-skip"><input type="checkbox" id="bc-ng"> Skip pieces that need gold materials</label>
+          <div id="bc-list"></div>
+        </div>
+        <p class="hint">Only cards you've learned are ranked. Gain = what the pieces sell for, minus the other materials at what they'd sell for raw; anything left over is sold raw. Crafting costs nothing but materials. Material prices: NiaDB.</p>
       </div>
       <div id="sale-view">
         <div class="panel">
@@ -517,7 +545,7 @@
           <summary>About this guide</summary>
           <p class="hint">Data last updated: <strong id="data-date"></strong>.<br>
             Free, non-commercial fan-made guide, not affiliated with or endorsed by HoYoverse. Data compiled from community guide sites: <a href="https://meowdb.com/db/petit-planet" target="_blank" rel="noopener">NiaDB</a> (used with permission) and GameWith. Creature, dish and plant pictures from NiaDB, used with permission.<br>
-            Dish recipes updated from <a href="https://petitplanet.wiki/Dish" target="_blank" rel="noopener">petitplanet.wiki</a>, used under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>; the adapted recipe data is shared under the same licence.<br>
+            Dish recipes, and furniture quality, prices and Inspo Card sources, from <a href="https://petitplanet.wiki/Dish" target="_blank" rel="noopener">petitplanet.wiki</a>, used under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>; the adapted recipe and furniture data is shared under the same licence.<br>
             Petit Planet content © All rights reserved by COGNOSPHERE. Other properties belong to their respective owners.<br>
             Privacy: this guide has no server and collects nothing. If you choose “Save to Google Drive”, your progress is stored only in your own Google Drive (a hidden folder just for this app), and Google's sign-in is loaded only then.<br>
             Font: Nunito (SIL Open Font License). “Unverified” entries still need checking; “?” means an ingredient isn't documented yet.</p>
@@ -557,6 +585,8 @@
   <script src="wardrobe.js"></script>
   <script src="data/furniture.js"></script>
   <script src="furniture.js"></script>
+  <script src="data/inspo.js"></script>
+  <script src="cards.js"></script>
   <script src="itinerary.js"></script>
   <script src="data/neighbors.js"></script>
   <script src="neighbors.js"></script>
