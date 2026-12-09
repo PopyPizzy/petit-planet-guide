@@ -13,7 +13,7 @@ window.PP_DATA.plants = {
   ["Dragon Fruit",[[0,"Stunted Dragon Fruit",null],[1,"Dragon Fruit","dragon-fruit"],[2,"Strange Dragon Fruit","strange-dragon-fruit"],[2,"Plump Dragon Fruit",null],[3,"Dreamcrown Dragon Fruit",null]]],
   ["Eggplant",[[0,"Stunted Eggplant",null],[1,"Eggplant","eggplant"],[2,"Strange Eggplant",null],[2,"Plump Eggplant",null],[3,"Dreamcrown Eggplant",null]]],
   ["Garlic",[[0,"Stunted Garlic",null],[1,"Garlic","garlic"],[2,"Strange Garlic",null],[2,"Plump Garlic","plump-garlic"],[3,"Dreamcrown Garlic",null]]],
-  ["Melon",[[0,"Stunted Melon","stunted-melon"],[1,"Melon","melon"],[2,"Strange Melon",null],[2,"Plump Melon","plump-melon"],[3,"Dreamcrown Melon",null]]],
+  ["Melon",[[0,"Stunted Melon","stunted-melon"],[1,"Melon","melon"],[2,"Strange Melon","strange-melon"],[2,"Plump Melon","plump-melon"],[3,"Dreamcrown Melon",null]]],
   ["Passion Fruit",[[0,"Stunted Passion Fruit",null],[1,"Passion Fruit",null],[2,"Strange Passion Fruit",null],[2,"Plump Passion Fruit",null],[3,"Dreamcrown Passion Fruit",null]]],
   ["Pepper",[[0,"Stunted Pepper","stunted-pepper"],[1,"Pepper","pepper"],[2,"Strange Pepper",null],[2,"Plump Pepper","plump-pepper"],[3,"Dreamcrown Pepper",null]]],
   ["Pineapple",[[0,"Stunted Pineapple","stunted-pineapple"],[1,"Pineapple","pineapple"],[2,"Strange Pineapple",null],[2,"Plump Pineapple","plump-pineapple"],[3,"Dreamcrown Pineapple",null]]],
@@ -50,5 +50,8 @@ window.PP_DATA.plants = {
   ["Cactus","cactus"],
   ["Welcoming Pine","welcoming-pine"],
   ["Agave Plant","agave-plant"],
-  ["Heavenly Bamboo Shrub","heavenly-bamboo-shrub"]],"mushrooms":[["Oyster Mushroom",null],
-  ["Enoki Mushroom",null]]};
+  ["Heavenly Bamboo Shrub","heavenly-bamboo-shrub"]],"mushrooms":[["Oyster Mushroom","oyster-mushroom"],
+  ["Enoki Mushroom","enoki-mushroom"]]};
+
+// Fruit (from the owner's in-game Omnidex, Dec 2026): all grey grade. Pictures cut from the owner's inventory screenshots.
+window.PP_DATA.plants.fruit = [["Apple", "fruit-apple"], ["Avocado", null], ["Bamboo Shoot", "fruit-bamboo-shoot"], ["Cactus Fruit", "fruit-cactus-fruit"], ["Mango", "fruit-mango"], ["Plum", "fruit-plum"]];

@@ -400,6 +400,25 @@
     return btn;
   }
 
+  // Strength and effects of a dish, as the game prints them ("Strength +40", "Power Spread I"); "?" = not known yet.
+  function dishFx(item) { return (D.dishFx && D.dishFx[item.name]) || null; }
+  function fxFamily(name) { return name.replace(/ I{1,3}$/, ""); }
+  function fxIcon(name) {
+    const f = D.fxInfo && D.fxInfo[fxFamily(name)];
+    if (!f || !f[0]) return null;
+    const i = el("img"); i.src = "icons/" + f[0] + ".png"; i.alt = ""; return i;
+  }
+  function fxLine(item) {
+    const fx = dishFx(item);
+    const s = el("span", "dish-fx");
+    s.appendChild(document.createTextNode("Strength " + (fx && fx[0] != null ? "+" + fx[0] : "?")));
+    (fx ? fx[1] : []).forEach(function (b) {
+      const ic = fxIcon(b);
+      if (ic) s.appendChild(ic);
+      s.appendChild(document.createTextNode((ic ? "" : " · ") + b));
+    });
+    return s;
+  }
   function renderRow(item, opts) {
     opts = opts || {};
     const key = item.cat + ":" + item.name;
@@ -413,8 +432,14 @@
     main.type = "button";
     main.setAttribute("aria-expanded", open ? "true" : "false");
     const ped = el("span", "ped");
-    const art = artUrl(item);
-    if (art) {
+    // Not caught yet: the spot's icon instead of the picture (no spoilers), when the spot has one.
+    const spotOnly = !done && !isRecipe && !!window.PP_ICONS[item.location];
+    const art = spotOnly ? null : artUrl(item);
+    if (spotOnly) {
+      ped.className = "ped spot";
+      ped.appendChild(icon(item.location));
+      ped.title = item.location;
+    } else if (art) {
       ped.className = "ped art" + podClass(item, art);
       const img = el("img");
       img.src = art; img.alt = ""; img.loading = "lazy"; img.decoding = "async";
@@ -442,8 +467,10 @@
     } else if (isRecipe) {
       if (item.type === "Secret") sub.appendChild(el("span", null, "Secret" + (item.from ? " · " + item.from : "")));
       else sub.appendChild(el("span", null, item.level == null ? "Freestyle" : "Cooking Lv. " + item.level));
+      sub.appendChild(fxLine(item));
       if (!done) sub.appendChild(withIcon("span", null, "lock", "ingredients hidden"));
       if (opts.missing) sub.appendChild(el("span", "need", "Missing: " + opts.missing));
+      if (opts.note) sub.appendChild(opts.note);
     } else {
       const t = TIME_INFO[item.time] || TIME_INFO.all;
       sub.appendChild(withIcon("span", null, t[0], t[1]));
@@ -476,6 +503,16 @@
         "Can appear by luck when cooking a dish of this kind: " + item.feastOf));
     } else if (isRecipe) {
       facts.appendChild(withIcon("span", "fact", dishIcon(item.dish), DISH_TITLE[item.dish] || item.dish));
+      ((dishFx(item) || [0, []])[1]).forEach(function (b) {
+        const info = D.fxInfo && D.fxInfo[fxFamily(b)];
+        const f = el("span", "fact fx-desc");
+        const ic = fxIcon(b);
+        if (ic) f.appendChild(ic);
+        f.appendChild(el("b", null, b + ": "));
+        f.appendChild(document.createTextNode(info ? info[1] : ""));
+        f.appendChild(document.createTextNode(" (a chance after eating)"));
+        facts.appendChild(f);
+      });
       if (item.type) facts.appendChild(el("span", "fact", item.type));
       if (!done) {
         facts.appendChild(withIcon("span", "fact locked", "lock", "Cook it once to reveal the ingredients"));
@@ -1027,6 +1064,12 @@
       if (miss.length === 0) can.push(r);
       else if (miss.length === 1 && pantry.size) almost.push({ r: r, note: miss[0].label });
     });
+    const fxPick = $("cook-fx") ? $("cook-fx").value : "";
+    if (fxPick) {
+      const hasFx = function (r) { const fx = dishFx(r); return !!fx && fx[1].some(function (b) { return fxFamily(b) === fxPick; }); };
+      for (let i = can.length - 1; i >= 0; i--) if (!hasFx(can[i])) can.splice(i, 1);
+      for (let i = almost.length - 1; i >= 0; i--) if (!hasFx(almost[i].r)) almost.splice(i, 1);
+    }
     const byName = function (a, b) { return a.name.localeCompare(b.name); };
     can.sort(byName);
     almost.sort(function (a, b) { return byName(a.r, b.r); });
@@ -1042,6 +1085,68 @@
       ? "See the " + can.length + (can.length === 1 ? " dish" : " dishes") + " I can cook ↓"
       : almost.length ? "See " + almost.length + " almost there ↓" : "Nothing to cook yet — add more";
     jump.disabled = !can.length && !almost.length;
+  }
+
+  // ---------- Cook → Strength: most Strength per Dough ----------
+  const STORE_CMODE = "pp.cookmode.v1";
+  let cookMode = load(STORE_CMODE, "cook");
+  function setCookMode(m) {
+    cookMode = m === "strength" ? "strength" : "cook";
+    save(STORE_CMODE, cookMode);
+    document.querySelectorAll("#cook-switch button").forEach(function (b) {
+      const on = b.dataset.cmode === cookMode;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    $("cook-view").hidden = cookMode !== "cook";
+    $("strength-view").hidden = cookMode !== "strength";
+    const title = cookMode === "cook" ? "What can I cook?" : "Strength";
+    $("view-cook").dataset.title = title;
+    if (!$("view-cook").hidden) $("view-title").textContent = title;
+    if (cookMode === "strength") renderStrength();
+  }
+  function renderStrength() {
+    const S = window.PPSale;
+    const list = $("str-list"), empty = $("str-empty");
+    if (!S || !S.dishValue) { fillList(list, empty, []); empty.textContent = "Loading prices…"; return; }
+    const fxPick = $("str-fx").value;
+    const rows = [], noStr = [];
+    learnedRecipes().forEach(function (r) {
+      if (r.feast) return;
+      const fx = dishFx(r);
+      if (fxPick && !(fx && fx[1].some(function (b) { return fxFamily(b) === fxPick; }))) return;
+      if (!fx || fx[0] == null) { noStr.push(r); return; }
+      const dv = S.dishValue(r);
+      if (!dv) { noStr.push(r); return; }
+      rows.push({ r: r, str: fx[0], dv: dv, ratio: dv.v > 0 ? fx[0] / dv.v : Infinity });
+    });
+    rows.sort(function (a, b) { return b.ratio - a.ratio || b.str - a.str || a.r.name.localeCompare(b.r.name); });
+    const nodes = rows.map(function (x, i) {
+      const note = el("span", "str-note" + (i === 0 ? " best" : ""));
+      note.appendChild(el("b", null, "#" + (i + 1) + " · " + (x.ratio === Infinity ? "free" : (Math.round(x.ratio * 100) / 100) + " Strength per Dough")));
+      note.appendChild(document.createTextNode(" — sells for " + (x.dv.est ? "≈ " : "") + x.dv.v + " Dough" +
+        (x.dv.missing.length ? " (" + x.dv.missing.join(", ") + " not counted)" : "")));
+      return renderRow(x.r, { note: note });
+    });
+    noStr.sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (r) {
+      nodes.push(renderRow(r, { note: el("span", "str-note na", "Strength or price not known yet") }));
+    });
+    fillList(list, empty, nodes);
+    empty.textContent = learnedRecipes().length ? "No learned dish with this effect." : "No learned recipes yet. In Omnidex → Recipes, tick a recipe once you've cooked it.";
+  }
+  function startStrength() {
+    const sel = $("str-fx");
+    Object.keys(D.fxInfo || {}).forEach(function (k) { sel.appendChild(new Option(k, k)); });
+    sel.addEventListener("change", renderStrength);
+    document.querySelectorAll("#cook-switch button").forEach(function (b) {
+      b.addEventListener("click", function () { setCookMode(b.dataset.cmode); });
+    });
+    onChangeStrength();
+    setCookMode(cookMode);
+  }
+  function onChangeStrength() {
+    changeListeners.push(function () { if (cookMode === "strength" && !$("view-cook").hidden) renderStrength(); });
+    document.addEventListener("ppsale-ready", function () { if (cookMode === "strength") renderStrength(); });
   }
 
   // ---------- Navigation ----------
@@ -1071,6 +1176,7 @@
       if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
     $("view-title").textContent = $("view-" + name).dataset.title;
+    if (name === "cook" && cookMode === "strength") renderStrength();
     $("progress").hidden = name !== "collection";
     window.scrollTo(0, 0);
   }
@@ -1313,6 +1419,12 @@
     $("secret-input").addEventListener("keydown", function (e) { if (e.key === "Enter") addSecret(); });
 
     document.querySelectorAll("#view-now input").forEach(function (i) { i.addEventListener("change", renderNow); });
+    (function () {
+      const sel = $("cook-fx");
+      if (!sel) return;
+      Object.keys(D.fxInfo || {}).forEach(function (k) { const o = el("option", null, k); o.value = k; sel.appendChild(o); });
+      sel.addEventListener("change", renderCook);
+    })();
     $("cook-clear").addEventListener("click", function () {
       pantry.clear(); save(STORE_COOK, []); renderCookIngredients(); renderCook();
     });
@@ -1394,6 +1506,7 @@
   }
 
   init();
+  startStrength();
   // Small bridge for cloud.js (Google Drive save) and sale.js (Best sale).
   window.PPApp = {
     snapshot: snapshot,

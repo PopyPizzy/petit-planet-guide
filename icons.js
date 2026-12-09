@@ -82,7 +82,9 @@ window.PP_MASKS = { fish: "icons/cat-fish.png", bugs: "icons/cat-bugs.png", shor
   "type-simple": "icons/type-simple.png", "type-signature": "icons/type-signature.png",
   "type-banquet": "icons/type-banquet.png", "type-secret": "icons/type-secret.png",
   // the game's sprout (Vegetables, and Plants in the Omnidex) and apple (Fruit), cut from the owner's screenshots
-  "ing-veg": "icons/ing-vegetables.png", plants: "icons/ing-vegetables.png", "ing-fruit": "icons/ing-fruit.png",
+  "ing-veg": "icons/ing-vegetables.png", plants: "icons/cat-plants.png",
+  // the Omnidex Plants tabs (crops, flowers, wild, mushrooms), cut from the owner's screenshot
+  "pl-crops": "icons/pl-crops.png", "pl-flowers": "icons/pl-flowers.png", "pl-wild": "icons/pl-wild.png", "pl-mushrooms": "icons/pl-mushrooms.png", "ing-fruit": "icons/ing-fruit.png",
   // Location icons: Coastal Waters, Lowland Lake, Near Crops, Near Flowers and Grassland cut from the owner's
   // pictures; the others drawn to match (thick rounded shapes, cut-in details). River keeps its drawn icon above.
   "Coastal Waters": "icons/loc-coastal-waters.png", "Lowland Lake": "icons/loc-lowland-lake.png",

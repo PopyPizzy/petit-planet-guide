@@ -42,6 +42,7 @@
       <div class="panel home-daily" id="home-daily"></div>
       <div class="panel home-finish" id="home-finish" hidden></div>
       <div class="panel home-skills" id="home-skills"></div>
+      <div class="panel home-nb" id="home-nb"></div>
       <div class="panel home-omni">
         <div class="hd-head"><h2>My Omnidex</h2></div>
         <div class="tiles" id="home-tiles"></div>
@@ -195,6 +196,19 @@
 
     <!-- Cook -->
     <section id="view-cook" class="view" data-title="What can I cook?" hidden>
+      <div class="seg" id="cook-switch" role="group" aria-label="Cook tools">
+        <button type="button" data-cmode="cook" class="active" aria-pressed="true">What can I cook?</button>
+        <button type="button" data-cmode="strength" aria-pressed="false">Strength</button>
+      </div>
+      <div id="strength-view" hidden>
+        <div class="panel">
+          <h2><span data-ico="sparkle"></span>Most Strength for your Dough</h2>
+          <p class="hint">Your learned dishes, ranked by Strength per Dough: each dish's Strength divided by what it would sell for, made with the cheapest ingredients that fit (the same prices as Best sale). Eating a dish means not selling it.</p>
+          <label class="fx-filter">Effect <select id="str-fx"><option value="">Any</option></select></label>
+        </div>
+        <ul class="rows" id="str-list"></ul>
+        <p class="empty" id="str-empty" hidden></p>
+      </div>
       <div id="cook-view">
       <div class="panel">
         <h2><span data-ico="sparkle"></span>My ingredients</h2>
@@ -209,6 +223,7 @@
         <button type="button" class="btn jump" id="cook-jump"></button>
       </div>
       <h2 class="section-title"><span data-ico="sparkle"></span>You can cook</h2>
+      <label class="fx-filter">Effect <select id="cook-fx"><option value="">Any</option></select></label>
       <ul class="rows" id="cook-can"></ul>
       <p class="empty" id="cook-can-empty" hidden></p>
       <h2 class="section-title" id="cook-almost-title"><span data-ico="sparkle"></span>Missing just one ingredient</h2>
@@ -334,6 +349,11 @@
     </section>
 
     <!-- Settings -->
+    <!-- Neighbors (neighbors.js) -->
+    <section id="view-neighbors" class="view" data-title="Neighbors" hidden>
+      <div id="nb-root"></div>
+    </section>
+
     <section id="view-settings" class="view" data-title="My planet" hidden>
       <!-- Profile card: who I am, where I live, how far I've come -->
       <div class="profile panel">
@@ -403,6 +423,9 @@
         <div class="stat"><b id="stat-perfect"></b><span>dishes perfected</span></div>
       </div>
 
+      <h2 class="section-title"><span data-ico="sparkle"></span>Luca effects from Neighbors</h2>
+      <div class="panel" id="set-nb-luca"></div>
+
       <h2 class="section-title"><span data-ico="sparkle"></span>My journey</h2>
       <div class="panel switches">
         <label class="switch"><span>I can sail to islets <small>Starsea Voyage</small></span><input type="checkbox" id="set-voyage" role="switch"></label>
@@ -455,6 +478,7 @@
     <button type="button" data-view="home" class="active"><span class="ring"><img class="nav-img" src="icons/nav-home.png" alt=""></span>Home</button>
     <button type="button" data-view="collection"><span class="ring"><img class="nav-img" src="icons/nav-omnidex.png" alt=""></span>Omnidex</button>
     <button type="button" data-view="tools" aria-label="Tools: Catch now, Cook, Dough maker"><span class="ring"><img class="nav-img" src="icons/nav-tools.png" alt=""></span>Tools</button>
+    <button type="button" data-view="neighbors"><span class="ring"><img class="nav-img" src="icons/nav-neighbors.png" alt=""></span>Neighbors</button>
     <button type="button" data-view="settings"><span class="ring"><img class="nav-img nav-planet" src="icons/nav-planet.png" alt=""></span>Planet</button>
   </nav>
 
@@ -463,6 +487,7 @@
   <script src="data/bugs.js"></script>
   <script src="data/shore.js"></script>
   <script src="data/recipes.js"></script>
+  <script src="data/dish-effects.js"></script>
   <script src="data/collections.js"></script>
   <script src="data/art.js"></script>
   <script src="data/caught-in-game.js"></script>
@@ -477,6 +502,8 @@
   <script src="plants.js"></script>
   <script src="data/wardrobe.js"></script>
   <script src="wardrobe.js"></script>
+  <script src="data/neighbors.js"></script>
+  <script src="neighbors.js"></script>
   <script src="home.js"></script>
 </body>
 </html>

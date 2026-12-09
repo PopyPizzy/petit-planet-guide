@@ -27,7 +27,7 @@
   const GLENN_CROP = { Garlic: { 1: 12 } };                             // crops that sell for something else
   function glenn(name, q) { const t = GLENN_CROP[name] || GLENN; return t[q] == null ? null : t[q]; }
   // Things you pick up rather than grow or catch. One price for now: their better qualities aren't known yet.
-  const FORAGE = [["Enoki Mushroom", 20, ["Mushroom"]]];
+  const FORAGE = [["Enoki Mushroom", 20, ["Mushroom"]], ["Oyster Mushroom", 2, ["Mushroom"]]];   // Oyster: 2 each (owner, Dec 2026)
   const MARKET_MULT = { 1: 1, 2: 1.5, 3: 2 };                           // blue is a guess
   const MARKET_EST = { 2: true };
   // A recipe slot "(Rare or better)" takes a purple crop; "(Stellar or better)" a Dreamcrown one.
@@ -196,6 +196,22 @@
       });
     });
     return out;
+  }
+
+  // What a dish you know is worth if sold, made from the cheapest ingredients that fit (used by Cook → Strength).
+  function dishValue(r) {
+    if (r.feast) return null;
+    const slots = r.ingredients.map(A.parseSlot);
+    if (!slots.length || slots.some(function (s) { return s.unknown; })) return null;
+    let sum = 0;
+    const missing = [];
+    slots.forEach(function (s) {
+      const sv = slotValue(s);
+      if (sv.v == null) missing.push(s.options.join(" / ")); else sum += sv.v;
+    });
+    const hats = A.qualityOf(r) || 1;
+    const bo = bonusOf(hats);
+    return { ing: sum, v: Math.round(sum * (1 + bo.b)), est: !bo.known || missing.length > 0, missing: missing };
   }
 
   // ---------- rendering ----------
@@ -578,7 +594,7 @@
     // What to grow (grow.js) works with the same values as Best sale.
     window.PPSale = {
       crops: CROPS, glenn: glenn, options: options, items: function () { return items; }, byName: function (n) { return byName[n.toLowerCase()]; },
-      weekCrops: weekCrops, onChange: function (f) { listeners.push(f); }, el: el, load: load, keep: keep
+      weekCrops: weekCrops, dishValue: dishValue, onChange: function (f) { listeners.push(f); }, el: el, load: load, keep: keep
     };
     document.dispatchEvent(new Event("ppsale-ready"));
   }

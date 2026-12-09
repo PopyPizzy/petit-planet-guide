@@ -4,10 +4,11 @@
 (function () {
   "use strict";
   const TABS = [
-    { key: "crops", title: "Crops", ico: "plants" },
-    { key: "flowers", title: "Flowers", ico: "flower" },
-    { key: "wild", title: "Wild plants", short: "Wild", ico: "tree" },
-    { key: "mushrooms", title: "Mushrooms", ico: "mushroom" }
+    { key: "crops", title: "Crops", ico: "pl-crops" },
+    { key: "fruit", title: "Fruit", ico: "ing-fruit" },
+    { key: "flowers", title: "Flowers", ico: "pl-flowers" },
+    { key: "wild", title: "Wild plants", short: "Wild", ico: "pl-wild" },
+    { key: "mushrooms", title: "Mushrooms", ico: "pl-mushrooms" }
   ];
   const GRADE = ["grey", "blue", "purple", "gold"];
   let A = null, P = null, tab = "crops";
@@ -20,6 +21,8 @@
         return { title: g[0], items: g[1].map(function (e) { return { name: e[1], grade: e[0], pic: e[2], crop: key === "crops" ? g[0] : null }; }) };
       });
     }
+    // Fruit from the owner's Omnidex: grey (the only grade they come in).
+    if (key === "fruit") return [{ title: "Fruit", items: (P.fruit || []).map(function (e) { return { name: e[0], grade: 0, pic: e[1] }; }) }];
     const title = key === "wild" ? "Wild plants" : "Mushrooms";
     return [{ title: title, items: P[key].map(function (e) { return { name: e[0], grade: null, pic: e[1] }; }) }];
   }
@@ -53,13 +56,14 @@
 
   function fallback(it) {
     if (it.crop && window.ppCropIcon) return window.ppCropIcon(it.crop);
-    return A.icon(tab === "flowers" ? "flower" : tab === "wild" ? "tree" : tab === "mushrooms" ? "mushroom" : "plants");
+    return A.icon(tab === "fruit" ? "ing-fruit" : tab === "flowers" ? "flower" : tab === "wild" ? "tree" : tab === "mushrooms" ? "mushroom" : "plants");
   }
   function card(it) {
     const on = has(it.name);
     const b = A.el("button", "plant" + (on ? " on" : ""));
     b.type = "button";
     b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.title = it.name;
     b.setAttribute("aria-label", it.name + (it.grade != null ? " (" + GRADE[it.grade] + ")" : "") + (on ? ": registered" : ": not yet"));
     const pod = A.el("span", "ppod g-" + (it.grade == null ? "none" : GRADE[it.grade]));
     if (it.pic) {
@@ -104,6 +108,7 @@
     });
     $("plant-note").textContent = tab === "crops"
       ? "Each crop comes in 5 grades: Stunted, Normal, Strange, Plump and Dreamcrown. Logging a harvest in What to grow ticks the crops you picked."
+      : tab === "fruit" ? "Fruit you pick from trees and plants. They only come in the grey grade."
       : tab === "flowers" ? "Colours as the Omnidex groups them. Pod colour = how rare the colour is (from what it sells for)."
       : tab === "wild" ? "Trees, bushes and other plants you can find growing. They have no grades."
       : "Mushrooms you can forage. They have no grades.";

@@ -104,7 +104,7 @@
     A.settings.daily = d;
     return d;
   }
-  let editing = false, showTicked = false;
+  let editing = false, showTicked = false, nbOpen = false;
   function saveDaily() { A.saveSettings(); renderDaily(); }
   function renderDaily() {
     const d = daily(), box = $("home-daily");
@@ -139,6 +139,25 @@
           if (hidden) d.hidden = d.hidden.filter(function (x) { return x !== t[0]; }); else d.hidden.push(t[0]);
           saveDaily();
         });
+      } else if (t[0] === "neighbors" && window.PPNeighbors && window.PPNeighbors.residents().length) {
+        b.setAttribute("aria-expanded", nbOpen ? "true" : "false");
+        b.appendChild(el("span", "hd-box", done ? "✓" : ""));
+        b.appendChild(el("span", null, t[1]));
+        b.appendChild(el("span", "hd-chev", nbOpen ? "▴" : "▾"));
+        b.addEventListener("click", function () { nbOpen = !nbOpen; renderDaily(); });
+        if (nbOpen) {
+          const sub = el("div", "hd-nb");
+          window.PPNeighbors.dailyList(sub, function (all) {
+            const has = d.done.indexOf("neighbors") !== -1;
+            if (all && !has) { d.done.push("neighbors"); nbOpen = false; }
+            if (!all && has) d.done = d.done.filter(function (x) { return x !== "neighbors"; });
+            saveDaily();
+          });
+          li.appendChild(b);
+          li.appendChild(sub);
+          ul.appendChild(li);
+          return;
+        }
       } else {
         b.setAttribute("aria-pressed", done ? "true" : "false");
         b.appendChild(el("span", "hd-box", done ? "✓" : ""));
@@ -359,6 +378,7 @@
     renderSkills();
     renderPlantsTile();
     if (window.PPWardrobe) window.PPWardrobe.tile();
+    if (window.PPNeighbors) window.PPNeighbors.render();
   }
 
   function start() {
@@ -374,6 +394,6 @@
     setInterval(function () { if (A.settings.daily && A.settings.daily.day !== dayKey()) renderDaily(); }, 60000);
     render();
   }
-  window.PPHome = { render: render };
+  window.PPHome = { render: render, dayKey: dayKey };
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);
 })();

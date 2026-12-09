@@ -1,0 +1,499 @@
+// Neighbors: who you've met, who lives on your planet, Bond, Journey counters, Keepsakes (paid in Archiboos),
+// birthdays, gifts, and the Luca effects they bring. Shown on its own page, on Home and in My planet.
+(function () {
+  "use strict";
+  const N = window.PP_NEIGHBORS;
+  let A = null;
+  if (!N) return;
+  const $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { return A.el(tag, cls, text); }
+  function btn(cls, text, label, onClick) {
+    const b = el("button", cls, text);
+    b.type = "button";
+    if (label) b.setAttribute("aria-label", label);
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  // ---------- saved state ----------
+  // settings.nb = { archiboos, people: { slug: { met, lives, bond, keep, j: { gifts, requests, chats, islet, own } } } }
+  function st() {
+    const s = A.settings;
+    if (!s.nb || typeof s.nb !== "object") {
+      s.nb = JSON.parse(JSON.stringify(N.start || { archiboos: 0, people: {} }));
+    }
+    if (!s.nb.people) s.nb.people = {};
+    if (typeof s.nb.archiboos !== "number") s.nb.archiboos = 0;
+    return s.nb;
+  }
+  function P(slug) {
+    const p = st().people;
+    if (!p[slug]) p[slug] = { met: false, lives: false, bond: 1, keep: 0, j: {} };
+    const x = p[slug];
+    if (!x.j) x.j = {};
+    if (typeof x.bond !== "number") x.bond = 1;
+    if (typeof x.keep !== "number") x.keep = 0;
+    return x;
+  }
+  function save() { A.saveSettings(); renderAll(); }
+  const residents = function () { return N.list.filter(function (n) { return P(n.slug).lives; }); };
+  const metList = function () { return N.list.filter(function (n) { return P(n.slug).met; }); };
+  function spaces() { const l = A.settings.luca || 0; return 5 + [17, 24, 28, 31].filter(function (x) { return x <= l; }).length; }
+
+  // ---------- small pieces ----------
+  const CUR = { flower: "icons/cur-flower.png", sprout: "icons/cur-sprout.png", coin: "icons/cur-coin.png", archiboo: "icons/cur-archiboo.png" };
+  const CUR_NAME = { flower: "", sprout: "Lucasprouts", coin: "coins", archiboo: "Archiboos" };
+  function cur(kind) {
+    const i = el("img", "nb-cur"); i.src = CUR[kind]; i.alt = CUR_NAME[kind] || ""; return i;
+  }
+  function amount(n, kind) {
+    const s = el("span", "nb-amt");
+    s.appendChild(document.createTextNode(n));
+    if (CUR[kind]) s.appendChild(cur(kind));
+    return s;
+  }
+  function face(n, cls) {
+    const i = el("img", "nb-face" + (cls ? " " + cls : ""));
+    i.src = "img/neighbors/" + n.slug + ".png"; i.alt = ""; i.loading = "lazy";
+    return i;
+  }
+  function stepper(label, value, min, max, onStep) {
+    const w = el("span", "nb-step");
+    w.appendChild(btn(null, "−", label + " down", function () { onStep(-1); })).disabled = value <= min;
+    w.appendChild(el("b", null, String(value)));
+    w.appendChild(btn(null, "+", label + " up", function () { onStep(1); })).disabled = max != null && value >= max;
+    return w;
+  }
+  function tick(label, on, onTap, disabled) {
+    const b = btn("nb-tick" + (on ? " on" : ""), null, null, onTap);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.disabled = !!disabled;
+    b.appendChild(el("span", "hd-box", on ? "✓" : ""));
+    b.appendChild(el("span", null, label));
+    return b;
+  }
+  function keepReward(n, i) {
+    const k = N.keepsakes[i];
+    if (k[0] === "item") return el("span", null, "Their own furniture piece");
+    if (k[0] === "reaction") return el("span", null, "A Reaction");
+    if (k[0] === "luca") return el("span", null, n.luca ? "Luca effect: " + n.luca[0] : "Their Luca effect");
+    return amount(k[0], k[1] === "coin0" ? "" : k[1]);
+  }
+
+  // ---------- birthdays ----------
+  // NiaDB gives "MM-DD"; days until the next one (0 = today).
+  function daysTo(md) {
+    const m = /^(\d\d)-(\d\d)$/.exec(md || "");
+    if (!m) return null;
+    const now = new Date(); now.setHours(0, 0, 0, 0);
+    let d = new Date(now.getFullYear(), +m[1] - 1, +m[2]);
+    if (d < now) d = new Date(now.getFullYear() + 1, +m[1] - 1, +m[2]);
+    return Math.round((d - now) / 86400000);
+  }
+  function soonBirthdays() {
+    return metList().map(function (n) { return { n: n, d: daysTo(n.birthday) }; })
+      .filter(function (x) { return x.d !== null && x.d <= 3; })
+      .sort(function (a, b) { return a.d - b.d; });
+  }
+  function bdayText(x) {
+    return x.n.name + "'s birthday " + (x.d === 0 ? "is today!" : x.d === 1 ? "is tomorrow" : "in " + x.d + " days");
+  }
+
+  // ---------- the Neighbors page ----------
+  let open = null;   // the expanded Neighbor
+  function renderPage() {
+    const root = $("nb-root");
+    if (!root) return;
+    root.replaceChildren();
+    const s = st();
+
+    // Archiboos and the head count
+    const top = el("div", "panel nb-top");
+    const ar = el("div", "nb-arch");
+    ar.appendChild(cur("archiboo"));
+    ar.appendChild(el("span", "nb-arch-label", "Archiboos"));
+    const inp = el("input", "nb-arch-in");
+    inp.type = "number"; inp.min = "0"; inp.inputMode = "numeric"; inp.value = s.archiboos;
+    inp.setAttribute("aria-label", "Archiboos you have");
+    inp.addEventListener("change", function () { s.archiboos = Math.max(0, parseInt(inp.value, 10) || 0); save(); });
+    const w = el("span", "nb-step");
+    w.appendChild(btn(null, "−", "One Archiboo less", function () { s.archiboos = Math.max(0, s.archiboos - 1); save(); }));
+    w.appendChild(inp);
+    w.appendChild(btn(null, "+", "One Archiboo more", function () { s.archiboos += 1; save(); }));
+    ar.appendChild(w);
+    top.appendChild(ar);
+    top.appendChild(el("p", "hint", "Archiboos pay for Keepsakes. Steps you can afford light up."));
+    top.appendChild(el("p", "nb-counts", "Residents " + residents().length + "/" + spaces() + " · Met " + metList().length + "/" + N.list.length));
+    root.appendChild(top);
+
+    // residents first, then met, then not met yet
+    const order = N.list.slice().sort(function (a, b) {
+      const r = function (n) { const p = P(n.slug); return p.lives ? 0 : p.met ? 1 : 2; };
+      return r(a) - r(b);
+    });
+    let lastGroup = -1;
+    order.forEach(function (n) {
+      const p = P(n.slug), g = p.lives ? 0 : p.met ? 1 : 2;
+      if (g !== lastGroup) {
+        root.appendChild(el("h2", "section-title nb-group", ["Living on my planet", "Met", "Not met yet"][g]));
+        lastGroup = g;
+      }
+      root.appendChild(card(n));
+    });
+  }
+
+  function card(n) {
+    const p = P(n.slug), s = st(), isOpen = open === n.slug;
+    const c = el("div", "panel nb-card" + (p.met ? "" : " unmet") + (isOpen ? " open" : ""));
+    const head = btn("nb-head", null, null, function () { open = isOpen ? null : n.slug; renderPage(); });
+    head.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    head.appendChild(face(n));
+    const id = el("span", "nb-id");
+    id.appendChild(el("span", "nb-name", n.name));
+    const sub = [];
+    if (p.met) sub.push("Bond Lv. " + p.bond + " · " + (N.bondTitle[p.bond] || ""));
+    else sub.push("Not met yet");
+    if (n.galaxy) sub.push(n.galaxy.charAt(0).toUpperCase() + n.galaxy.slice(1));
+    id.appendChild(el("span", "nb-sub", sub.join(" · ")));
+    head.appendChild(id);
+    // the next Keepsake you can afford is worth a nudge even when the card is closed
+    const cost = n.cost && n.cost[p.keep];
+    if (p.met && p.keep < 11 && cost && s.archiboos >= cost) head.appendChild(el("span", "nb-badge", "Keepsake ✓"));
+    head.appendChild(el("span", "nb-chev", isOpen ? "▴" : "▾"));
+    c.appendChild(head);
+    if (!isOpen) return c;
+
+    const body = el("div", "nb-body");
+    // Met / lives here
+    const ticks = el("div", "nb-ticks");
+    ticks.appendChild(tick("Met", p.met, function () {
+      p.met = !p.met; if (!p.met) p.lives = false; if (p.met && !p.keep) p.keep = 1; save();
+    }));
+    const full = !p.lives && residents().length >= spaces();
+    ticks.appendChild(tick("Lives on my planet", p.lives, function () { p.lives = !p.lives; if (p.lives) p.met = true; save(); }, full));
+    body.appendChild(ticks);
+    if (full) body.appendChild(el("p", "hint", "Your planet is full (" + spaces() + " spaces). More at Luca Arbor Lv. 17, 24, 28 and 31."));
+    if (n.birthday) {
+      const d = daysTo(n.birthday);
+      body.appendChild(el("p", "nb-line", "🎂 Birthday " + fmtDay(n.birthday) + (d <= 3 ? " — " + (d === 0 ? "today!" : "in " + d + " day" + (d > 1 ? "s" : "")) : "")));
+    }
+    if (!p.met) { c.appendChild(body); return c; }
+
+    // Bond
+    const bond = el("div", "nb-sec");
+    const bh = el("div", "nb-row");
+    bh.appendChild(el("h3", null, "Bond"));
+    bh.appendChild(el("span", "nb-title", N.bondTitle[p.bond] || ""));
+    bh.appendChild(stepper("Bond level", p.bond, 1, N.bondMax, function (d) { p.bond = Math.min(N.bondMax, Math.max(1, p.bond + d)); save(); }));
+    bond.appendChild(bh);
+    if (p.bond < N.bondMax) bond.appendChild(el("p", "nb-next", "Lv. " + (p.bond + 1) + ": " + N.bondUnlock[p.bond + 1]));
+    else bond.appendChild(el("p", "nb-next", "Top Bond reached ✦"));
+    body.appendChild(bond);
+
+    // Journey
+    const jr = el("div", "nb-sec");
+    jr.appendChild(el("h3", null, "Journey"));
+    const branches = N.journey.concat(n.own ? [{ key: "own", label: n.own.label, task: n.own.task, titles: n.own.titles, steps: n.own.steps, ico: n.slug }] : []);
+    jr.appendChild(sky(n, p, branches));
+    const all = el("details", "nb-all");
+    all.appendChild(el("summary", null, "All Journey steps"));
+    const ul = el("ul", "nb-steps");
+    branches.forEach(function (b) {
+      const v = p.j[b.key] || 0;
+      b.steps.forEach(function (x) {
+        const li = el("li", v >= x[0] ? "done" : null);
+        li.appendChild(el("span", null, (v >= x[0] ? "✓ " : "") + b.label + " " + x[0]));
+        if (x[1]) li.appendChild(amount(x[1], x[2]));
+        ul.appendChild(li);
+      });
+    });
+    all.appendChild(ul);
+    jr.appendChild(all);
+    body.appendChild(jr);
+
+    // Keepsakes
+    const ks = el("div", "nb-sec");
+    const kh = el("div", "nb-row");
+    kh.appendChild(el("h3", null, "Keepsakes"));
+    kh.appendChild(el("span", "nb-title", p.keep + "/11"));
+    ks.appendChild(kh);
+    if (p.keep < 11) {
+      const cost = n.cost && n.cost[p.keep];
+      const can = !!cost && s.archiboos >= cost;
+      const nx = el("div", "nb-keep" + (can ? " can" : ""));
+      const t = el("span", "nb-kt");
+      t.appendChild(el("b", null, "Step " + (p.keep + 1) + ": "));
+      t.appendChild(keepReward(n, p.keep));
+      nx.appendChild(t);
+      const c2 = el("span", "nb-cost");
+      c2.appendChild(document.createTextNode(cost ? String(cost) : "?"));
+      c2.appendChild(cur("archiboo"));
+      nx.appendChild(c2);
+      nx.appendChild(btn("btn small", "Claimed", "Mark step " + (p.keep + 1) + " as claimed", function () {
+        if (cost) s.archiboos = Math.max(0, s.archiboos - cost);
+        p.keep += 1; save();
+      }));
+      ks.appendChild(nx);
+      if (can) ks.appendChild(el("p", "nb-next", "You have enough Archiboos for this one."));
+    } else ks.appendChild(el("p", "nb-next", "All Keepsakes claimed ✦"));
+    if (p.keep > 1) ks.appendChild(btn("linkish", "Undo last step", "Undo the last Keepsake step", function () {
+      p.keep -= 1;
+      const back = n.cost && n.cost[p.keep];
+      if (back) s.archiboos += back;
+      save();
+    }));
+    const ka = el("details", "nb-all");
+    ka.appendChild(el("summary", null, "All 11 steps"));
+    const kl = el("ul", "nb-steps");
+    N.keepsakes.forEach(function (k, i) {
+      const li = el("li", i < p.keep ? "done" : null);
+      li.appendChild(el("span", null, (i < p.keep ? "✓ " : "") + (i + 1) + ". "));
+      li.appendChild(keepReward(n, i));
+      const cst = n.cost && n.cost[i];
+      if (i > 0) { const c3 = el("span", "nb-cost"); c3.appendChild(document.createTextNode(cst ? String(cst) : "?")); c3.appendChild(cur("archiboo")); li.appendChild(c3); }
+      kl.appendChild(li);
+    });
+    ka.appendChild(kl);
+    ks.appendChild(ka);
+    if (n.luca) ks.appendChild(el("p", "hint", "Step 11 — " + n.luca[0] + ": " + n.luca[1]));
+    body.appendChild(ks);
+
+    // Gifts
+    const gf = el("div", "nb-sec");
+    gf.appendChild(el("h3", null, "Gifts"));
+    if (!n.loved.length && !n.liked.length) gf.appendChild(el("p", "hint", "Gift lists are on their way from NiaDB."));
+    [["Loves", n.loved], ["Likes", n.liked]].forEach(function (g) {
+      if (!g[1].length) return;
+      const p2 = el("p", "nb-gifts");
+      p2.appendChild(el("b", null, g[0] + ": "));
+      g[1].forEach(function (name, i) {
+        if (i) p2.appendChild(document.createTextNode(", "));
+        p2.appendChild(el("span", haveIt(name) ? "have" : null, name));
+      });
+      gf.appendChild(p2);
+    });
+    if (n.loved.length || n.liked.length) gf.appendChild(el("p", "hint", "Underlined: you can make or already have it."));
+    if (n.bff && window.PPWardrobe) gf.appendChild(btn("btn small light", "BFF Outfit in the Wardrobe", null, function () { window.PPWardrobe.open(n.bff); }));
+    body.appendChild(gf);
+
+    c.appendChild(body);
+    return c;
+  }
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  // Journey drawn like the game's constellation: a centre star, one branch per counter, a star per step
+  // (lit once reached). Tapping a star shows its title, task, reward and the counter with −/+.
+  const ANGLE = { islet: -115, chats: -35, requests: 35, gifts: 125, own: 180 };
+  // Folded: the centre star and one icon per branch, with a diamond per lit step. Tap a branch to unfold
+  // its steps (tap again to fold). A finished branch is radiant (rainbow); the centre too once all are.
+  let skyOpen = null; // "slug:branch"
+  let skyPick = null; // "slug:branch:step" or "slug:met"
+  const skyView = {}; // last zoom per Neighbor, so a change animates from it
+  function sky(n, p, branches) {
+    const wrap = el("div", "nb-skywrap");
+    const box = el("div", "nb-sky");
+    // The sky's contents sit on a "world" layer that zooms: in when folded, out (towards the branch) when one unfolds.
+    const world = el("div", "nb-world");
+    box.appendChild(world);
+    [[14, 22, 0], [82, 16, 1.3], [90, 70, 2.1], [22, 80, .7], [60, 88, 1.7], [8, 50, 2.6]].forEach(function (s) {
+      const tw = el("span", "nb-twinkle"); tw.style.left = s[0] + "%"; tw.style.top = s[1] + "%"; tw.style.animationDelay = s[2] + "s";
+      box.appendChild(tw);
+    });
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true");
+    world.appendChild(svg);
+    function line(x1, y1, x2, y2, lit) {
+      const l = document.createElementNS(NS, "line");
+      l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2);
+      if (lit) l.setAttribute("class", "lit");
+      svg.appendChild(l);
+    }
+    function icon(b) { const i = el("img"); i.src = "icons/jr-" + (b.ico || b.key) + ".png"; i.alt = ""; return i; }
+    const done = function (b) { return (p.j[b.key] || 0) >= b.steps[b.steps.length - 1][0]; };
+    const allDone = !!p.met && branches.every(done);
+    const centre = btn("nb-star" + (allDone ? " radiant" : "") + (skyPick === n.slug + ":met" ? " sel" : ""), "★", "A Chance Encounter",
+      function () { skyPick = n.slug + ":met"; renderPage(); });
+    world.appendChild(centre);
+    let openB = null;
+    branches.forEach(function (b) {
+      const v = p.j[b.key] || 0;
+      const a0 = (ANGLE[b.key] != null ? ANGLE[b.key] : 90) * Math.PI / 180;
+      const hx = 50 + Math.cos(a0) * 24, hy = 50 + Math.sin(a0) * 24;
+      const lit = b.steps.filter(function (x) { return v >= x[0]; }).length;
+      const isOpen = skyOpen === n.slug + ":" + b.key;
+      line(50, 50, hx, hy, lit > 0);
+      const hub = btn("nb-node hub" + (lit ? " lit" : "") + (done(b) ? " radiant" : "") + (isOpen ? " open" : ""), null,
+        b.label + ": " + lit + " of " + b.steps.length + " steps lit" + (isOpen ? ", tap to fold" : ", tap to unfold"),
+        function () {
+          if (isOpen) { skyOpen = null; skyPick = null; }
+          else { skyOpen = n.slug + ":" + b.key; skyPick = null; }
+          renderPage();
+        });
+      hub.style.left = hx + "%"; hub.style.top = hy + "%";
+      hub.appendChild(icon(b));
+      const dia = el("span", "nb-dia");
+      b.steps.forEach(function (x, k) { dia.appendChild(el("i", k < lit ? "on" : null, "✦")); });
+      hub.appendChild(dia);
+      world.appendChild(hub);
+      if (!isOpen) return;
+      openB = { b: b, nodes: [], a0: a0 };
+      let px = hx, py = hy;
+      const len = b.steps.length;
+      b.steps.forEach(function (x, i) {
+        const off = (i - (len - 1) / 2) * (len > 3 ? 0.3 : 0.42);
+        const r = i % 2 ? 44 : 37;
+        const cx = Math.max(6, Math.min(94, 50 + Math.cos(a0 + off) * r));
+        const cy = Math.max(6, Math.min(94, 50 + Math.sin(a0 + off) * r));
+        const on = v >= x[0];
+        line(px, py, cx, cy, on);
+        px = cx; py = cy;
+        const id = n.slug + ":" + b.key + ":" + i;
+        const s = btn("nb-node step" + (on ? " lit" : "") + (done(b) ? " radiant" : ""), null,
+          (b.titles && b.titles[i] || b.label + " " + x[0]) + (on ? ", lit" : ""), function () { skyPick = id; renderPage(); });
+        s.style.left = cx + "%"; s.style.top = cy + "%";
+        s.appendChild(icon(b));
+        world.appendChild(s);
+        openB.nodes.push({ id: id, node: s, i: i, on: on });
+      });
+    });
+    wrap.appendChild(box);
+    // Zoom: folded = close up on the centre; unfolded = further out, slid towards the open branch.
+    const target = openB
+      ? "scale(1.2) translate(" + (-Math.cos(openB.a0) * 16).toFixed(2) + "%, " + (-Math.sin(openB.a0) * 16).toFixed(2) + "%)"
+      : "scale(1.6)";
+    const prev = skyView[n.slug] || target;
+    world.style.transform = prev;
+    skyView[n.slug] = target;
+    if (prev !== target) world.classList.add("anim");
+    if (prev !== target) requestAnimationFrame(function () { requestAnimationFrame(function () { world.style.transform = target; }); });
+    const info = el("div", "nb-skyinfo");
+    wrap.appendChild(info);
+    if (skyPick === n.slug + ":met" || !openB) {
+      if (skyPick === n.slug + ":met" || !openB) {
+        if (skyPick === n.slug + ":met") {
+          info.appendChild(el("b", "nb-skyt", "A Chance Encounter"));
+          info.appendChild(el("span", "nb-skytask", "Meet " + n.name + " for the first time"));
+          info.appendChild(el("span", "nb-skyc", p.met ? "Lit ✓" : "Not met yet"));
+        } else {
+          const nDone = branches.filter(done).length;
+          info.appendChild(el("span", "nb-skytask", allDone ? "Every branch is radiant ✦" : "Tap a branch to unfold its steps."));
+          info.appendChild(el("span", "nb-skyall", nDone + " of " + branches.length + " branches complete"));
+        }
+        return wrap;
+      }
+    }
+    // An unfolded branch: the tapped step, or its first unlit one.
+    const b = openB.b, v = p.j[b.key] || 0;
+    let pk = openB.nodes.filter(function (q) { return q.id === skyPick; })[0]
+      || openB.nodes.filter(function (q) { return !q.on; })[0] || openB.nodes[openB.nodes.length - 1];
+    pk.node.classList.add("sel");
+    const x = b.steps[pk.i];
+    const t = b.titles && b.titles[pk.i];
+    if (t) info.appendChild(el("b", "nb-skyt", t));
+    info.appendChild(el("span", "nb-skytask", (b.task || b.label + " {n}").replace("{n}", x[0]).replace("{name}", n.name)));
+    const rw = el("span", "nb-skyrw");
+    if (x[1]) { rw.appendChild(document.createTextNode("Reward ")); rw.appendChild(amount(x[1], x[2])); }
+    else rw.textContent = "Reward not known yet";
+    info.appendChild(rw);
+    const row = el("div", "nb-row");
+    row.appendChild(el("span", "nb-skyc", Math.min(v, x[0]) + "/" + x[0] + (v >= x[0] ? " ✓" : "")));
+    row.appendChild(stepper(b.label, v, 0, null, function (d) { p.j[b.key] = Math.max(0, v + d); save(); }));
+    info.appendChild(row);
+    if (v > x[0]) info.appendChild(el("span", "nb-skyall", b.label + ": " + v + " so far"));
+    return wrap;
+  }
+  function fmtDay(md) { const m = /^(\d\d)-(\d\d)$/.exec(md); return m ? +m[2] + " " + MONTHS[+m[1] - 1] : md; }
+  // Something you can make (a learned recipe) or have caught / grown.
+  function haveIt(name) {
+    try {
+      if (A.learnedRecipes().indexOf(name) !== -1) return true;
+      if (A.isDone && A.isDone(name)) return true;
+    } catch (e) { /* ignore */ }
+    return false;
+  }
+
+  // ---------- Home panel ----------
+  function renderHome() {
+    const box = $("home-nb");
+    if (!box) return;
+    box.replaceChildren();
+    const head = el("div", "hd-head");
+    head.appendChild(el("h2", null, "Neighbors"));
+    head.appendChild(el("span", "count", "Met " + metList().length + "/" + N.list.length + " · Residents " + residents().length + "/" + spaces()));
+    box.appendChild(head);
+    const row = btn("nb-faces", null, "Open Neighbors", function () { A.showView("neighbors"); });
+    residents().forEach(function (n) {
+      const f = el("span", "nb-fw");
+      f.appendChild(face(n));
+      f.appendChild(el("span", null, n.name));
+      row.appendChild(f);
+    });
+    for (let i = residents().length; i < spaces(); i++) row.appendChild(el("span", "nb-fw empty", ""));
+    box.appendChild(row);
+    soonBirthdays().forEach(function (x) { box.appendChild(el("p", "nb-bday", "🎂 " + bdayText(x))); });
+  }
+
+  // ---------- My planet: Luca effects ----------
+  function renderPlanet() {
+    const box = $("set-nb-luca");
+    if (!box) return;
+    box.replaceChildren();
+    const ul = el("ul", "nb-luca");
+    N.list.filter(function (n) { return n.luca; }).forEach(function (n) {
+      const got = P(n.slug).keep >= 11;
+      const li = el("li", got ? "got" : null);
+      li.appendChild(face(n));
+      const t = el("span", null);
+      t.appendChild(el("b", null, (got ? "✓ " : "") + (n.luca[0] || n.name + "'s Luca")));
+      t.appendChild(el("span", "hint", " " + n.luca[1] + " From " + n.name + "'s last Keepsake."));
+      li.appendChild(t);
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+  }
+
+  // ---------- daily "Chat with and gift neighbors" ----------
+  // settings.nbDay = { day, chat: [slug], gift: [slug] }; each tick also counts in that Neighbor's Journey.
+  function today() {
+    const k = window.PPHome && window.PPHome.dayKey ? window.PPHome.dayKey() : new Date().toISOString().slice(0, 10);
+    let d = A.settings.nbDay;
+    if (!d || d.day !== k) d = A.settings.nbDay = { day: k, chat: [], gift: [] };
+    return d;
+  }
+  function dailyDone() {
+    const d = today(), r = residents();
+    return r.length > 0 && r.every(function (n) { return d.chat.indexOf(n.slug) !== -1 && d.gift.indexOf(n.slug) !== -1; });
+  }
+  // Fills `box` with one row per resident; onChange(allDone) runs after each tick.
+  function dailyList(box, onChange) {
+    const d = today();
+    residents().forEach(function (n) {
+      const row = el("div", "nb-drow");
+      row.appendChild(face(n, "small"));
+      row.appendChild(el("span", "nb-dn", n.name));
+      [["chat", "chats", "Chat"], ["gift", "gifts", "Gift"]].forEach(function (k) {
+        const on = d[k[0]].indexOf(n.slug) !== -1;
+        const b = tick(k[2], on, function () {
+          const p = P(n.slug);
+          if (on) { d[k[0]] = d[k[0]].filter(function (x) { return x !== n.slug; }); p.j[k[1]] = Math.max(0, (p.j[k[1]] || 0) - 1); }
+          else { d[k[0]].push(n.slug); p.j[k[1]] = (p.j[k[1]] || 0) + 1; }
+          A.saveSettings();
+          renderPage();
+          onChange(dailyDone());
+        });
+        row.appendChild(b);
+      });
+      box.appendChild(row);
+    });
+  }
+
+  function renderAll() { renderPage(); renderHome(); renderPlanet(); }
+
+  function start() {
+    A = window.PPApp;
+    st();
+    renderAll();
+  }
+  window.PPNeighbors = { render: renderAll, residents: residents, dailyList: dailyList, dailyDone: dailyDone };
+  if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);
+})();

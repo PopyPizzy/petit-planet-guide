@@ -27,6 +27,8 @@ window.PP_DATA.recipes = [
   ["Carapulcra Stew", "Secret", null, "Harpeno", ["Meat", "Grain"], "Cooking Pot", null],
   ["Carrot & Meat Stew", "Simple", 4, null, ["Carrot (Rare or better)", "Meat"], "Cooking Pot", null],
   ["Catch of the Day Soup", "Simple", 1, null, ["Fish", "Fish"], "Cooking Pot", null],
+  // Celebration Cake: from the owner's dish card (Dec 2026); who teaches it and the cookware not seen yet.
+  ["Celebration Cake", "Secret", null, null, ["Fruit", "Grain"], null, null],
   ["Caterpillar Fungus Herbal Remedy", "Secret", null, "Dorjelang", ["Mushroom", "Bamboo Shoot", "Vegetable (Rare or better)"], "Cooking Pot", null],
   ["Chakalaka Clam Chowder", "Signature", 5, null, ["Pepper", "Vegetable", "Shellfish (Rare or better)"], "Cooking Pot", null],
   ["Chilled Fruit Noodles", "Simple", 4, null, ["Fruit", "Wheat (Rare or better)"], "Cooking Pot", null],
@@ -197,7 +199,7 @@ window.PP_DATA.dishKind = {
   "Hexian Rice & Wheat Milk": "Drink", "Homestyle Blend": "Drink", "Homestyle Claypot Medley": "Stew",
   "Homestyle Mixed Grill": "Grilled Dish", "Jumbo Fish Temaki": "Main Dish", "Kabuto Rice Bun": "Dessert",
   "Mushroom & Fish Broth": "Soup", "Mushroom Soup": "Soup", "Mushroom, Fruit & Veggie Skewers": "Grilled Dish",
-  "Sea Breeze Pizza": "Main Dish", "Pandan Peach Bun": "Dessert", "Pineapple Fish Skewers": "Grilled Dish",
+  "Sea Breeze Pizza": "Main Dish", "Pandan Peach Bun": "Dessert", "Celebration Cake": "Dessert", "Pineapple Fish Skewers": "Grilled Dish",
   "Prime Veggie Wheat Blend": "Drink", "Rainbow Fruit Rice Bowl": "Main Dish", "Rare Blend": "Drink",
   "Rare Claypot Medley": "Stew", "Rare Crab & Spring Bamboo Broth": "Soup", "Rare Mixed Grill": "Grilled Dish",
   "Rice Cake Noodles with Veggies & Mushrooms": "Main Dish", "Sea Urchin Lobster Bisque": "Soup",
