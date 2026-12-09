@@ -36,6 +36,7 @@
       <button type="button" data-tool="cook"><img src="icons/nav-cook.png" alt="">Cook</button>
       <button type="button" data-tool="dough"><img src="icons/nav-dough.png" alt="">Dough</button>
       <button type="button" data-tool="itin"><span class="tool-ico" data-ico="sparkle"></span>Plan</button>
+      <button type="button" data-tool="breed"><img src="icons/pl-flowers.png" alt="">Breed</button>
     </div>
     <!-- Home -->
     <section id="view-home" class="view" data-title="Home">
@@ -67,6 +68,7 @@
       <div class="catlabel">Plants</div>
       <div class="plant-tabs" id="plant-tabs" role="group" aria-label="Kind of plant"></div>
       <div class="plant-top"><b id="plant-count"></b><span id="plant-sets"></span></div>
+      <button type="button" class="sets-line" id="plant-breed" hidden><img src="icons/pl-flowers.png" alt="">Flower breeding tool<span data-ico="chevron"></span></button>
       <div id="plant-groups"></div>
       <p class="hint" id="plant-note"></p>
       <p class="hint">Tap a plant once it's in your in-game Omnidex. Pictures: NiaDB (meowdb.com). © COGNOSPHERE.</p>
@@ -291,6 +293,12 @@
       <div id="it-warn"></div>
       <div id="it-plan"></div>
       <p class="hint">Ticks are shared with Daily tasks on Home. Clears at 6:00 server time.</p>
+    </section>
+
+    <!-- Flower breeding (breeding.js) -->
+    <section id="view-breed" class="view" data-title="Flower breeding" hidden>
+      <div id="br-root"></div>
+      <p class="hint">Tap a pair to see how to plant it. ✓ = in your Omnidex. Breeding data partly from Bunnyxo (<a href="https://www.instagram.com/hey.bunnyxo/" target="_blank" rel="noopener">@hey.bunnyxo</a>), used with permission, and NiaDB. Pictures: NiaDB (meowdb.com). © COGNOSPHERE.</p>
     </section>
 
     <!-- Dough maker -->
@@ -548,6 +556,7 @@
           <p class="hint">Data last updated: <strong id="data-date"></strong>.<br>
             Free, non-commercial fan-made guide, not affiliated with or endorsed by HoYoverse. Data compiled from community guide sites: <a href="https://meowdb.com/db/petit-planet" target="_blank" rel="noopener">NiaDB</a> (used with permission) and GameWith. Creature, dish and plant pictures from NiaDB, used with permission.<br>
             Dish recipes, and furniture quality, prices and Inspo Card sources, from <a href="https://petitplanet.wiki/Dish" target="_blank" rel="noopener">petitplanet.wiki</a>, used under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>; the adapted recipe and furniture data is shared under the same licence.<br>
+            Breeding data partly from Bunnyxo (<a href="https://www.instagram.com/hey.bunnyxo/" target="_blank" rel="noopener">@hey.bunnyxo</a>), used with permission.<br>
             Petit Planet content © All rights reserved by COGNOSPHERE. Other properties belong to their respective owners.<br>
             Privacy: this guide has no server and collects nothing. If you choose “Save to Google Drive”, your progress is stored only in your own Google Drive (a hidden folder just for this app), and Google's sign-in is loaded only then.<br>
             Font: Nunito (SIL Open Font License). “Unverified” entries still need checking; “?” means an ingredient isn't documented yet.</p>
@@ -589,6 +598,8 @@
   <script src="furniture.js"></script>
   <script src="data/inspo.js"></script>
   <script src="cards.js"></script>
+  <script src="data/breeding.js"></script>
+  <script src="breeding.js"></script>
   <script src="itinerary.js"></script>
   <script src="data/neighbors.js"></script>
   <script src="neighbors.js"></script>

@@ -1188,7 +1188,7 @@
     if (t) document.documentElement.dataset.tint = t; else delete document.documentElement.dataset.tint;
   }
   // Catch now, Cook and Dough maker sit under one Tools button; it reopens the one you used last.
-  const TOOLS = ["now", "cook", "dough", "itin"];
+  const TOOLS = ["now", "cook", "dough", "itin", "breed"];
   let lastTool = "now";
   function showView(name) {
     if (name === "tools") name = lastTool;
