@@ -1304,13 +1304,8 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 :root[data-tint="dough"] { --tint: var(--c-dough); --tint-edge: var(--e-dough); --tint-ink: var(--i-dough); --tint-band: var(--b-dough); }
 :root[data-tint="settings"] { --tint: var(--c-settings); --tint-edge: var(--e-settings); --tint-ink: var(--i-settings); --tint-band: var(--b-settings); }
 @media (prefers-color-scheme: light) {
-  :root[data-tint] { --band: var(--tint-band); --band-2: var(--tint-edge); }
+  :root[data-tint] { --band: var(--tint-band); --band-2: var(--tint-band); }
 }
-:root[data-tint] main .view:not(#view-home) .panel,
-:root[data-tint] main .view:not(#view-home) .row,
-:root[data-tint] main .view:not(#view-home) .sale-list > li { background-color: var(--tint); box-shadow: inset 0 0 0 2px var(--tint-edge), var(--shadow); }
-:root[data-tint] main .view:not(#view-home) .tile { background-color: var(--tint); box-shadow: inset 0 0 0 2px var(--tint-edge), var(--shadow); }
-:root[data-tint] main .view:not(#view-home) .tile .bar span { background: var(--tint-ink); }
 :root[data-tint] main .view:not(#view-home) .section-title { width: max-content; max-width: 100%; padding: 5px 20px 5px 14px; color: var(--tint-ink);
   background: var(--tint); box-shadow: inset 0 0 0 2px var(--tint-edge); clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%);
   border-radius: 10px 0 0 10px; margin-left: 0; }
