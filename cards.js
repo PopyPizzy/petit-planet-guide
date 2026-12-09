@@ -55,7 +55,7 @@
     return { name: name, rarity: rarity, sell: sell, est: est };
   }
   // Material type for the Craft list: wood, ore, flowers, crops, other; then least rare first.
-  const KINDS = ["Wood", "Ore", "Flowers", "Crops", "Other"], RORDER = ["grey", "green", "blue", "purple", "gold"];
+  const KINDS = ["Wood", "Ore", "Flowers", "Crops", "Other"], RORDER = ["grey", "blue", "purple", "gold"];
   const WOOD = ["Tree Sap", "Flamewood"], ORE = ["Stone", "Quartz"];
   function inPlants(k, name) { return ((window.PP_DATA.plants || {})[k] || []).some(function (row) { return Array.isArray(row) && (row[0] === name || (Array.isArray(row[1]) && row[1].some(function (v) { return Array.isArray(v) && v[1] === name; }))); }); }
   function matKind(name) {
