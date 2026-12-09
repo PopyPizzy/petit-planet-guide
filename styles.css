@@ -1779,3 +1779,6 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .br-dot { width: 12px; height: 12px; border-radius: 50%; }
 .br-dot.g-grey { background: #d9d4c6; } .br-dot.g-blue { background: #aad6e8; } .br-dot.g-purple { background: #cdb9f0; } .br-dot.g-gold { background: #f1cd6a; }
 @media (max-width: 380px) { .br-node .br-flower { width: 58px; } .br-row { gap: 3px; } }
+/* Islet-only creatures: night-blue tag with a gold star */
+.gtag.g-islet { background: #1f2b5c; }
+.gtag.g-islet svg, .gtag.g-islet .ico { width: 12px; height: 12px; color: #f1c54a; fill: #f1c54a; }

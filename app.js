@@ -93,6 +93,17 @@
     "islet-h83": "Islet H83 (Hexia zone)",
     "islet-t31": "Islet T31 (Taffeh zone)"
   };
+  // The islet each creature was found on, from the owner's in-game screenshots (shown instead of the zone code).
+  const ISLET_NAME = {
+    "Six-Rayed Star": "Twin Beach Islet", "Cushion Star": "Twin Beach Islet",
+    "Green Flat-Horned Leaf Beetle": "Autumnbreeze Islet", "Sixbar Swordtail": "Garden Islet"
+  };
+  function isIslet(c) { return /^islet/.test(c.where || ""); }
+  function isletLabel(c) {
+    const n = ISLET_NAME[c.name];
+    if (!n) return WHERE_LABEL[c.where] || c.where;
+    return n + (c.where === "islet-h83" ? " (Hexia zone)" : c.where === "islet-t31" ? " (Taffeh zone)" : "");
+  }
   const TIME_INFO = { all: ["allday", "All day"], day: ["day", "Day"], night: ["night", "Night"] };
   const SEASON_TITLE = { spring: "Spring", summer: "Summer", autumn: "Autumn", winter: "Winter" };
 
@@ -382,7 +393,7 @@
       const g = c.where.charAt(0).toUpperCase() + c.where.slice(1);
       return withIcon("span", "fact away", "rocket", g + " — visit a friend");
     }
-    return withIcon("span", "fact away", "boat", WHERE_LABEL[c.where] || c.where);
+    return withIcon("span", "fact away", "boat", isletLabel(c));
   }
 
   // ---------- Rows ----------
@@ -457,6 +468,11 @@
       const tag = el("span", "gtag g-" + item.where);
       tag.title = "Only in " + (item.where === "hexia" ? "Hexia" : "Taffeh");
       tag.appendChild(el("span", "gsym"));
+      ped.appendChild(tag);
+    } else if (isIslet(item)) {
+      const tag = el("span", "gtag g-islet");
+      tag.title = "Only on islets" + (ISLET_NAME[item.name] ? ": " + ISLET_NAME[item.name] : "");
+      tag.appendChild(icon("star"));
       ped.appendChild(tag);
     }
     const q = qualityOf(item);
