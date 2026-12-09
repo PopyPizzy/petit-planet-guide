@@ -270,7 +270,9 @@
   // Areas to hide everywhere. Unreleased content is kept out of the public data entirely (HoYoverse asks fans
   // not to repost unreleased content), so this is only a safety net.
   const NOT_RELEASED = [];
-  function isAvailable(item) {
+  // listing = for the Omnidex: the islet and other-galaxy switches only trim suggestions (Catch now, plans),
+  // never what the Omnidex lists.
+  function isAvailable(item, listing) {
     if (NOT_RELEASED.indexOf(item.where) !== -1) return false;
     // Anything already caught or learned is reachable by definition, whatever the settings say.
     if (caught[item.cat] && caught[item.cat].has(item.name)) return true;
@@ -284,22 +286,24 @@
       return settings.chef >= need;
     }
     if (isHome(item)) return settings.luca >= (AREA_LEVEL[item.location] || 0);
-    if (item.where === "hexia" || item.where === "taffeh") return !!settings.friends;
-    return !!settings.voyage; // islets
+    if (item.where === "hexia" || item.where === "taffeh") return listing || !!settings.friends;
+    return listing || !!settings.voyage; // islets
   }
-  function available(cat) { return DATA[cat].filter(isAvailable); }
+  function available(cat) { return DATA[cat].filter(function (it) { return isAvailable(it); }); }
+  function isListed(item) { return isAvailable(item, true); }
+  function listed(cat) { return DATA[cat].filter(isListed); }
   function isDone(it) { return caught[it.cat].has(it.name); }
 
   // A set's state. Members you can't reach yet count in the total, but are never named.
   function setState(s) {
     const missing = s.items.filter(function (it) { return !isDone(it); });
-    const reach = s.items.filter(isAvailable);
+    const reach = s.items.filter(isListed);
     return {
       n: s.items.length - missing.length, total: s.items.length,
       pct: Math.round(((s.items.length - missing.length) / s.items.length) * 100),
       complete: missing.length === 0,
       missing: missing,
-      hiddenMissing: missing.filter(function (it) { return !isAvailable(it); }).length,
+      hiddenMissing: missing.filter(function (it) { return !isListed(it); }).length,
       hiddenTotal: s.items.length - reach.length,
       visible: reach.length > 0 // a set with nothing reachable yet stays hidden (no spoilers)
     };
@@ -322,7 +326,7 @@
     return { n: n, total: total };
   }
   function progressOf(cat) {
-    const avail = available(cat);
+    const avail = listed(cat);
     const n = avail.filter(isDone).length;
     return { n: n, total: avail.length, pct: avail.length ? Math.round((n / avail.length) * 100) : 0 };
   }
@@ -696,7 +700,7 @@
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
     grp.appendChild(new Option("All " + groupWord(), ""));
-    const avail = available(currentCat);
+    const avail = listed(currentCat);
     groupKeys(avail).forEach(function (k) {
       if (avail.some(function (it) { return groupKey(it) === k; })) grp.appendChild(new Option(groupTitle(k), k));
     });
@@ -769,7 +773,7 @@
     $("filter-badge").hidden = active === 0;
     $("filter-badge").textContent = active;
 
-    const items = available(currentCat).filter(function (it) {
+    const items = listed(currentCat).filter(function (it) {
       if (q && it.name.toLowerCase().indexOf(q) === -1) return false;
       if (grp && groupKey(it) !== grp) return false;
       if (isRecipe && type && it.dish !== type) return false;
