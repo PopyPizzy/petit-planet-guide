@@ -32,8 +32,9 @@
   const MARKET_EST = { 2: true };
   // A recipe slot "(Rare or better)" takes a purple crop; "(Stellar or better)" a Dreamcrown one.
   const NEED_Q = { Rare: 3, Stellar: 4 };
-  // Ingredients with a fixed value (Glenn sells Meat, Egg and Milk for 10; flowers are picked for free).
-  const FIXED = { Meat: 10, Egg: 10, Milk: 10, Flower: 0 };
+  // Ingredients with a fixed value (Glenn sells Meat, Egg and Milk for 10). A flower counts as 2, like a plain crop:
+  // Blissful Floral & Fruit Tea sells for 4 (owner, Dec 2026), i.e. (2 + 2) x 1.1 rounded.
+  const FIXED = { Meat: 10, Egg: 10, Milk: 10, Flower: 2 };
 
   const CROPS = [
     ["Rice", ["Grain"]], ["Wheat", ["Grain"]], ["Corn", ["Grain"]],
