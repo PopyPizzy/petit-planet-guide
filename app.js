@@ -542,11 +542,20 @@
 
   // Creatures out right now (server time, this month's season, the weather last picked in Catch now)
   // that you haven't caught yet. Used by Home's "finish a collection" box.
-  function catchableNow() {
-    const season = ["winter", "winter", "spring", "spring", "spring", "summer", "summer", "summer", "autumn", "autumn", "autumn", "winter"][new Date().getMonth()];
-    let weather = load(STORE_NOW, {}).weather;
-    if (["clear", "rainy", "snowy"].indexOf(weather) === -1) weather = "clear";
-    const time = autoTime();
+  // o (optional): { season, time, weather } picked on Home instead of the real ones.
+  function realSeason() { return ["winter", "winter", "spring", "spring", "spring", "summer", "summer", "summer", "autumn", "autumn", "autumn", "winter"][new Date().getMonth()]; }
+  function nowWeather() { const w = load(STORE_NOW, {}).weather; return ["clear", "rainy", "snowy"].indexOf(w) === -1 ? "clear" : w; }
+  // Home's weather badge and Catch now share the weather.
+  function setNowWeather(w) {
+    save(STORE_NOW, Object.assign(load(STORE_NOW, {}), { weather: w }));
+    const r = document.querySelector('input[name="weather"][value="' + w + '"]');
+    if (r) { r.checked = true; renderNow(); }
+  }
+  function catchableNow(o) {
+    o = o || {};
+    const season = o.season || realSeason();
+    const weather = o.weather || nowWeather();
+    const time = o.time || autoTime();
     let items = [];
     SET_CATS.forEach(function (k) { items = items.concat(available(k)); });
     return { season: season, weather: weather, time: time, items: items.filter(function (c) {
@@ -1222,6 +1231,11 @@
     $("set-friends").checked = !!settings.friends;
     levelHint();
   }
+  function stepLevel(k, d) {
+    const r = LEVEL_RANGE[k];
+    settings[k] = Math.max(r[0], Math.min(r[1], (settings[k] || r[0]) + d));
+    onSettingsChange();
+  }
   function onSettingsChange() {
     settings.voyage = $("set-voyage").checked;
     settings.friends = $("set-friends").checked;
@@ -1311,8 +1325,7 @@
     document.querySelectorAll("[data-step]").forEach(function (b) {
       b.addEventListener("click", function () {
         const k = b.dataset.step, r = LEVEL_RANGE[k];
-        settings[k] = Math.max(r[0], Math.min(r[1], settings[k] + Number(b.dataset.d)));
-        onSettingsChange();
+        stepLevel(k, Number(b.dataset.d));
       });
     });
     $("set-name").addEventListener("change", function () {
@@ -1378,6 +1391,7 @@
     // for home.js and plants.js
     el: el, showView: showView, avatarSrc: avatarSrc, setOf: setOf, setState: setState, isDone: isDone,
     catchableNow: catchableNow, renderHome: renderHome, artUrl: artUrl,
+    realSeason: realSeason, autoTime: autoTime, setNowWeather: setNowWeather, stepLevel: stepLevel, levelRange: LEVEL_RANGE,
     openCat: function (cat) { currentCat = cat; $("col-search").value = ""; setupCollectionControls(); renderCollection(); showView("collection"); }
   };
   document.dispatchEvent(new Event("ppapp-ready"));

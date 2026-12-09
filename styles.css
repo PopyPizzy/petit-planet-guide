@@ -1169,3 +1169,101 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
   padding: 4px 9px; margin-top: 4px; width: 100%; max-width: 240px; height: 28px; }
 .sk-note::placeholder { color: var(--muted); font-weight: 600; }
 .planet-input { font-size: 1rem; margin-top: -2px; }
+/* ---------- v57: colourful Home (pastel blocks with the game's faint checks) ---------- */
+:root {
+  --check: rgba(255, 255, 255, 0.42);
+  --t-daily: #fff1c0; --t-daily-edge: #f0d37a;
+  --t-finish: #ebe1fb; --t-finish-edge: #c9b5ef;
+  --t-skills: #fde9dc; --t-skills-edge: #f3c3a4;
+  --k-planet: #e1f3cf; --k-planet-edge: #9fd17a; --k-planet-ink: #3f7a22;
+  --k-chef: #fff0c0; --k-chef-edge: #f0bf55; --k-chef-ink: #a2561c;
+  --k-farming: #f0f6bc; --k-farming-edge: #c6d64e; --k-farming-ink: #6d8418;
+  --k-delivery: #d8f0f7; --k-delivery-edge: #86cbe2; --k-delivery-ink: #2f7ea2;
+  --card-text: #4a3f35; --card-muted: #8b7f6c;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --check: rgba(255, 255, 255, 0.035);
+    --t-daily: #3b3522; --t-daily-edge: #6a5a2a;
+    --t-finish: #2e2a55; --t-finish-edge: #51479a;
+    --t-skills: #3a2c3c; --t-skills-edge: #6a4a5e;
+    --k-planet: #23432d; --k-planet-edge: #4f8a45; --k-planet-ink: #b8e39a;
+    --k-chef: #45391d; --k-chef-edge: #8f6f2a; --k-chef-ink: #ffd27a;
+    --k-farming: #3a4520; --k-farming-edge: #7c8f2c; --k-farming-ink: #dfee86;
+    --k-delivery: #1c4256; --k-delivery-edge: #3d87a5; --k-delivery-ink: #a9e2f3;
+    --card-text: #f6f1e1; --card-muted: #b9b3c6;
+  }
+}
+.home-daily, .home-finish, .home-skills, .sk-card {
+  background-image: linear-gradient(90deg, var(--check) 50%, transparent 50%), linear-gradient(var(--check) 50%, transparent 50%);
+  background-size: 26px 26px;
+}
+.home-daily { background-color: var(--t-daily); border: 2px solid var(--t-daily-edge); }
+.home-finish { background-color: var(--t-finish); border: 2px solid var(--t-finish-edge); }
+.home-skills { background-color: var(--t-skills); border: 2px solid var(--t-skills-edge); }
+.home-daily, .home-finish, .home-skills { color: var(--card-text); }
+.home-daily .hint, .home-finish .hint, .home-skills .hint, .hd-head .count { color: var(--card-muted); }
+.home-daily .hd-edit, .home-finish .hd-edit { background: rgba(255, 255, 255, 0.6); color: var(--card-text); }
+@media (prefers-color-scheme: dark) { .home-daily .hd-edit { background: rgba(255, 255, 255, 0.1); } }
+.hd-task, .hd-task span { color: var(--card-text); }
+.hd-box { background: rgba(255, 255, 255, 0.75); border-color: var(--t-daily-edge); }
+@media (prefers-color-scheme: dark) { .hd-box { background: rgba(255, 255, 255, 0.08); } }
+.hd-list li { transition: opacity .25s ease, transform .25s ease; }
+.hd-list li.leaving { opacity: 0; transform: translateX(24px); }
+.hd-alldone { margin: 2px 0 4px; font-weight: 900; color: var(--k-chef-ink); }
+
+/* section titles on Home sit on a ribbon */
+#view-home .section-title { display: flex; width: max-content; margin: 18px 0 10px; padding: 5px 20px 5px 14px; color: var(--gold-ink);
+  background: var(--gold-pale); clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%); border-radius: 10px 0 0 10px; }
+#view-home .section-title .ico { color: var(--gold-ink); }
+
+/* Finish a collection: season / time / weather badges */
+.home-finish .hd-head { flex-wrap: wrap; row-gap: 6px; }
+.hf-chips { display: flex; gap: 6px; align-items: center; }
+.hf-chip { width: 34px; height: 34px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; cursor: pointer;
+  background: var(--bubble); box-shadow: var(--bubble-edge); color: var(--bubble-ink); }
+.hf-chip .ico { width: 20px; height: 20px; }
+.hf-chip.c-spring { background: radial-gradient(circle at 40% 30%, #fff2f6, #f7c9d8); color: #b8557a; }
+.hf-chip.c-summer { background: radial-gradient(circle at 40% 30%, #fffbe0, #ffdd73); color: #b0700e; }
+.hf-chip.c-autumn { background: radial-gradient(circle at 40% 30%, #fff1e2, #f5b37c); color: #a24d17; }
+.hf-chip.c-winter { background: radial-gradient(circle at 40% 30%, #f4fbff, #bfe3f3); color: #2f7ea2; }
+.hf-chip.c-day { background: radial-gradient(circle at 40% 30%, #fffbe0, #ffe48c); color: #b0700e; }
+.hf-chip.c-night { background: radial-gradient(circle at 40% 30%, #6a72b8, #2f3770); color: #fff3c4; }
+.hf-chip.c-clear { background: radial-gradient(circle at 40% 30%, #f4fbff, #b9e1f5); color: #2f7ea2; }
+.hf-chip.c-rainy { background: radial-gradient(circle at 40% 30%, #eef3ff, #a9bde8); color: #3a5aa0; }
+.hf-chip.c-snowy { background: radial-gradient(circle at 40% 30%, #ffffff, #dfe9f3); color: #5e7a96; }
+.hf-reset { font: inherit; font-size: 0.75rem; font-weight: 900; border: 0; border-radius: 999px; padding: 4px 9px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.65); color: var(--card-text); }
+@media (prefers-color-scheme: dark) { .hf-reset { background: rgba(255, 255, 255, 0.1); } }
+.hf-list li { color: var(--card-text); }
+.hf-last { font-size: 0.95rem !important; }
+.hf-last .ico { color: #8a62d0; }
+.hf-set { display: block; margin-left: 22px; font-size: 0.82rem; color: var(--card-muted); font-weight: 700; }
+.hf-two { color: var(--card-muted) !important; }
+.hf-two b { color: var(--card-text); }
+.home-finish .btn { margin-top: 10px; }
+
+/* Skills: 2 x 2 cards in each skill's colour */
+.sk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.sk-card { border-radius: 18px; padding: 9px 10px 10px; border: 2px solid var(--kedge); background-color: var(--kbg); color: var(--card-text);
+  display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.sk-card.k-planet { --kbg: var(--k-planet); --kedge: var(--k-planet-edge); --kink: var(--k-planet-ink); }
+.sk-card.k-chef { --kbg: var(--k-chef); --kedge: var(--k-chef-edge); --kink: var(--k-chef-ink); }
+.sk-card.k-farming { --kbg: var(--k-farming); --kedge: var(--k-farming-edge); --kink: var(--k-farming-ink); }
+.sk-card.k-delivery { --kbg: var(--k-delivery); --kedge: var(--k-delivery-edge); --kink: var(--k-delivery-ink); }
+.sk-top { display: flex; align-items: center; gap: 6px; }
+.sk-emblem { width: 48px; height: 48px; flex: none; font-family: inherit; filter: drop-shadow(0 2px 1.5px rgba(74, 63, 53, 0.2)); }
+.sk-id { display: grid; gap: 3px; min-width: 0; }
+.sk-name { font-weight: 900; font-size: 0.95rem; color: var(--kink); line-height: 1.1; }
+.sk-step { display: flex; gap: 4px; }
+.sk-step button { font: inherit; font-weight: 900; font-size: 1rem; line-height: 1; width: 28px; height: 24px; border-radius: 8px; border: 0; cursor: pointer;
+  background: rgba(255, 255, 255, 0.7); color: var(--kink); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.08); }
+@media (prefers-color-scheme: dark) { .sk-step button { background: rgba(255, 255, 255, 0.12); } }
+.sk-step button:disabled { opacity: 0.35; cursor: default; }
+.sk-label { font-size: 0.72rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; color: var(--kink); margin-top: 3px; }
+.sk-needs { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.sk-needs li { font-size: 0.8rem; font-weight: 800; line-height: 1.25; padding-left: 11px; position: relative; }
+.sk-needs li::before { content: ""; position: absolute; left: 0; top: 0.45em; width: 5px; height: 5px; border-radius: 50%; background: var(--kink); }
+.sk-needs li.maybe { font-style: italic; }
+.sk-reward { margin: 2px 0 0; font-size: 0.72rem; font-weight: 700; line-height: 1.3; color: var(--card-muted); }
+.sk-max { margin: 4px 0 0; font-size: 0.82rem; font-weight: 900; color: var(--kink); }
