@@ -1100,7 +1100,7 @@
     });
     $("cook-view").hidden = cookMode !== "cook";
     $("strength-view").hidden = cookMode !== "strength";
-    const title = cookMode === "cook" ? "What can I cook?" : "Strength";
+    const title = cookMode === "cook" ? "What can I cook?" : "Most strength";
     $("view-cook").dataset.title = title;
     if (!$("view-cook").hidden) $("view-title").textContent = title;
     if (cookMode === "strength") renderStrength();
