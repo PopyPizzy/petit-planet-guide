@@ -18,18 +18,16 @@
   function save() { A.saveSettings(); render(); A.renderHome(); }
   function setOwned(slug, on) { const o = bag("furniture"); if (on) { o[slug] = 1; delete bag("fwish")[slug]; } else delete o[slug]; }
 
-  // A set's colour gives its full-set reward. NiaDB lists the reward for a few; you set the others (settings.fgrade).
-  const REWARD = { blue: 20, purple: 40, gold: 80 }, ORDER = ["", "blue", "purple", "gold"];
-  const KNOWN = { floradise: "gold", grainharvester: "purple", "sprouting-star": "purple", supermarket: "blue" };
-  function grade(s) { const g = A.settings.fgrade && A.settings.fgrade[s]; return g !== undefined ? g : (KNOWN[s] || ""); }
+  // A set's colour gives its full-set reward (from the game's Furniture Sets screen): Floradise is gold,
+  // Sprouting Star to Fluffy Snowdrift are purple, every other set is blue.
+  const REWARD = { blue: 20, purple: 40, gold: 80 };
+  const PURPLE = ["sprouting-star", "grainharvester", "wildwinds-reedgrass", "harvestsong", "cloudherder", "daisy", "redcap-grove",
+    "sunflower", "cuddly-nook", "bazaar", "radiant-star", "golden-savanna", "icy-fluorite", "winter-plum", "harborlight",
+    "peach-grove-master", "avocuddle", "fluffy-snowhill"];
+  function grade(s) { return s === "floradise" ? "gold" : PURPLE.indexOf(s) !== -1 ? "purple" : "blue"; }
   function gradeChip(s, done) {
     const g = grade(s);
-    const b = A.el("button", "fgrade" + (g ? " g-" + g : "") + (done ? " done" : ""),
-      g ? (done ? "✓ " : "") + g[0].toUpperCase() + g.slice(1) + " set · " + REWARD[g] + " Lucasprouts" : "Set colour? Tap to pick");
-    b.type = "button";
-    b.setAttribute("aria-label", "Set colour: " + (g || "not set") + ". Tap to change.");
-    b.addEventListener("click", function () { bag("fgrade")[s] = ORDER[(ORDER.indexOf(g) + 1) % ORDER.length]; save(); });
-    return b;
+    return A.el("span", "fgrade g-" + g, (done ? "✓ " : "") + g[0].toUpperCase() + g.slice(1) + " set · " + REWARD[g] + " Lucasprouts");
   }
   function setPieces(s) { return F.sets[s][1].map(function (sl) { return BY[sl]; }).filter(Boolean); }
   function setsDone() {
