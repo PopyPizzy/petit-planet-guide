@@ -53,8 +53,11 @@
   const AREA_UP = { 1: "Coastal Waters & shore-dwellers", 13: "Highland (Mountain Lake, Waterfall, cliffs)" };
   // Jars of Luca to reach a level (known up to Lv. 14: 20 each, 35 for Lv. 5 and Lv. 10),
   // and the levels that first need a Memo task done (shown on a white band in the game).
-  function jarsFor(l) { return l > 14 ? null : (l === 5 || l === 10 ? 35 : 20); }
-  const MEMO = { 21: "Luca: Starbloom Meadows" };
+  // Jars of Luca to reach level l: 20 each, 35 for Lv. 5 and 10, 40 for Lv. 14; not known past Lv. 19.
+  function jarsFor(l) { return l > 19 ? null : l === 14 ? 40 : (l === 5 || l === 10 ? 35 : 20); }
+  const MEMO = { 20: "", 21: "Luca: Starbloom Meadows" };
+  // Neighbors who can live on your planet: 5, +1 at Luca Arbor Lv. 17, 24, 28 and 31.
+  function residentSpaces(l) { return 5 + [17, 24, 28, 31].filter(function (x) { return x <= l; }).length; }
   function plotsAt(l) { return l < 2 ? 0 : 35 + 5 * PLOT_UP.filter(function (x) { return x <= l; }).length; }
 
   function el(tag, cls, text) { return A.el(tag, cls, text); }
@@ -290,7 +293,7 @@
     if (L < A.levelRange.luca[1]) {
       const jars = jarsFor(L1);
       pn = [[jars ? jars + " Jars of Luca" : "Jars of Luca (amount as the game shows)"]];
-      if (MEMO[L1]) pn.push(["Memo task: " + MEMO[L1], false]);
+      if (MEMO[L1] !== undefined) pn.push([MEMO[L1] ? "Memo task: " + MEMO[L1] : "Finish a Memo task", false]);
       const bits = [];
       if (PLOT_UP.indexOf(L1) !== -1) bits.push("+5 farm plots");
       if (AREA_UP[L1]) bits.push(AREA_UP[L1]);

@@ -1052,13 +1052,21 @@
     const t = { cook: "cook", dough: "dough" }[currentView] || "";
     if (t) document.documentElement.dataset.tint = t; else delete document.documentElement.dataset.tint;
   }
+  // Catch now, Cook and Dough maker sit under one Tools button; it reopens the one you used last.
+  const TOOLS = ["now", "cook", "dough"];
+  let lastTool = "now";
   function showView(name) {
+    if (name === "tools") name = lastTool;
+    const isTool = TOOLS.indexOf(name) >= 0;
+    if (isTool) lastTool = name;
+    $("tools-switch").hidden = !isTool;
+    document.querySelectorAll("#tools-switch button").forEach(function (b) { const on = b.dataset.tool === name; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
     currentView = name;
     document.documentElement.dataset.view = name;
     setTint();
     document.querySelectorAll(".view").forEach(function (v) { v.hidden = v.id !== "view-" + name; });
     document.querySelectorAll(".tabbar button").forEach(function (b) {
-      const on = b.dataset.view === (name === "plants" || name === "wardrobe" ? "collection" : name);
+      const on = b.dataset.view === (name === "plants" || name === "wardrobe" ? "collection" : isTool ? "tools" : name);
       b.classList.toggle("active", on);
       if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
@@ -1314,6 +1322,9 @@
     });
     document.querySelectorAll(".tabbar button").forEach(function (b) {
       b.addEventListener("click", function () { showView(b.dataset.view); });
+    });
+    document.querySelectorAll("#tools-switch button").forEach(function (b) {
+      b.addEventListener("click", function () { showView(b.dataset.tool); });
     });
     document.querySelectorAll("[data-go]").forEach(function (b) {
       b.addEventListener("click", function () { showView(b.dataset.go); });
