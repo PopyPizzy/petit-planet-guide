@@ -378,6 +378,253 @@
     box.appendChild(sec);
     return box;
   }
+  // ---------- My beds: flowers you have, bed layouts, and beds you're running ----------
+  // settings.bstock = { "White Lily": 6, ... } (how many you own); settings.beds = [{ id, kind, w, h, cells, start, log }].
+  // A bud grows on an empty tile touching both parents of a pair (diagonals count); every touching pair counts.
+  const CAP = 10; // new flowers per kind per day
+  function stock() { if (!A.settings.bstock || typeof A.settings.bstock !== "object") A.settings.bstock = {}; return A.settings.bstock; }
+  function haveN(K, c) { return stock()[col(K, c).name] || 0; }
+  function setHave(K, c, n) { const s = stock(), nm = col(K, c).name; if (n > 0) s[nm] = n; else delete s[nm]; A.saveSettings(); }
+  function beds() { if (!Array.isArray(A.settings.beds)) A.settings.beds = []; return A.settings.beds; }
+  function producer(K, c) { return K.pairs.find(function (p) { return p.r === c; }); }
+
+  // Checkerboard: flowers on every other tile, parent 1 on even rows, parent 2 on odd rows.
+  // Every empty tile inside then touches both parents.
+  function checker(w, h, p) {
+    const g = new Array(w * h).fill(null);
+    for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) if ((i + j) % 2 === 0) g[i * w + j] = i % 2 === 0 ? p.a : p.b;
+    return g;
+  }
+  // Blocks of 4 (a b / b a) two tiles apart, so no empty tile touches two different pairs.
+  function blockSpots(w, h) {
+    const starts = function (n) { const k = Math.max(1, Math.floor((n + 2) / 4)), used = k * 4 - 2, off = Math.max(0, Math.floor((n - used) / 2)), out = []; for (let x = off; x + 1 < n && out.length < k; x += 4) out.push(x); return out; };
+    const out = [];
+    starts(h).forEach(function (r) { starts(w).forEach(function (c) { out.push([r, c]); }); });
+    return out;
+  }
+  function putBlock(g, w, r, c, p) { g[r * w + c] = p.a; g[r * w + c + 1] = p.b; g[(r + 1) * w + c] = p.b; g[(r + 1) * w + c + 1] = p.a; }
+  function blocks(w, h, list) {
+    const g = new Array(w * h).fill(null), spots = blockSpots(w, h);
+    list.slice(0, spots.length).forEach(function (p, i) { putBlock(g, w, spots[i][0], spots[i][1], p); });
+    return g;
+  }
+  // What can grow on each empty tile: a colour, "?" when two different pairs touch it, or null.
+  function buds(K, w, h, g) {
+    return g.map(function (cell, k) {
+      if (cell) return null;
+      const i = Math.floor(k / w), j = k % w, n = {};
+      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+        if (!di && !dj) continue;
+        const y = i + di, x = j + dj;
+        if (y < 0 || x < 0 || y >= h || x >= w) continue;
+        const c = g[y * w + x]; if (c) n[c] = (n[c] || 0) + 1;
+      }
+      const rs = [];
+      K.pairs.forEach(function (p) { if (p.a === p.b ? n[p.a] >= 2 : n[p.a] && n[p.b]) if (rs.indexOf(p.r) < 0) rs.push(p.r); });
+      return rs.length === 1 ? rs[0] : rs.length ? "?" : null;
+    });
+  }
+  function plan(K) {
+    const w = st.bw || 6, h = st.bh || 6, m = st.bmode || "variety";
+    let g, note = null;
+    if (m === "one") {
+      const p = st.btarget && producer(K, st.btarget);
+      if (!p) return { w: w, h: h, g: null, note: "Pick the colour you want." };
+      g = checker(w, h, p);
+    } else if (m === "order") {
+      const ord = (st.order && st.order[K.kind]) || {};
+      const items = Object.keys(ord).filter(function (c) { return ord[c] > 0 && producer(K, c); });
+      if (!items.length) return { w: w, h: h, g: null, note: "Add the colours you want and how many." };
+      const spots = blockSpots(w, h).length, sum = items.reduce(function (s, c) { return s + ord[c]; }, 0);
+      let share = items.map(function (c) { return { c: c, n: Math.max(1, Math.round(spots * ord[c] / sum)) }; });
+      while (share.reduce(function (s, x) { return s + x.n; }, 0) > spots) { const big = share.slice().sort(function (x, y) { return y.n - x.n; })[0]; if (big.n <= 1) break; big.n--; }
+      const list = [];
+      share.forEach(function (x) { for (let i = 0; i < x.n; i++) list.push(producer(K, x.c)); });
+      if (list.length > spots) note = "The bed is too small for every colour: make it bigger.";
+      g = blocks(w, h, list);
+    } else {
+      // Most new colours: one block per pair you have the parents for and whose colour you're missing, rarest first.
+      const left = {};
+      K.colours.forEach(function (x) { left[x.c] = haveN(K, x.c); });
+      const list = K.pairs.filter(function (p) { return !has(col(K, p.r).name); })
+        .sort(function (x, y) { return col(K, y.r).grade - col(K, x.r).grade; })
+        .filter(function (p) {
+          const need = {}; need[p.a] = (need[p.a] || 0) + 2; need[p.b] = (need[p.b] || 0) + 2;
+          if (Object.keys(need).some(function (c) { return left[c] < need[c]; })) return false;
+          Object.keys(need).forEach(function (c) { left[c] -= need[c]; });
+          return true;
+        });
+      if (!list.length) return { w: w, h: h, g: null, note: "No pair to plant: add the flowers you have below (2 of each parent per pair), or every colour they grow is already in your Omnidex." };
+      g = blocks(w, h, list);
+    }
+    return { w: w, h: h, g: g, note: note };
+  }
+  function bedGrid(K, w, h, g, bs) {
+    const d = A.el("div", "br-bed");
+    d.style.gridTemplateColumns = "repeat(" + w + ", minmax(0, 30px))";
+    g.forEach(function (c, k) {
+      const cell = A.el("span", "br-bcell" + (c ? " fl" : bs[k] ? " bud" : ""));
+      const show = c || (bs[k] && bs[k] !== "?" ? bs[k] : null);
+      if (show) { const x = col(K, show); if (x.pic) { const img = A.el("img"); img.alt = show; img.src = "img/plants/" + x.pic + ".webp"; cell.appendChild(img); } }
+      else if (bs[k] === "?") cell.appendChild(A.el("span", null, "?"));
+      cell.title = c ? c + " " + K.kind : bs[k] ? (bs[k] === "?" ? "Two different pairs touch this tile" : "A " + bs[k] + " bud can grow here") : "Empty";
+      d.appendChild(cell);
+    });
+    return d;
+  }
+  function tally(list) { const t = {}; list.forEach(function (c) { if (c) t[c] = (t[c] || 0) + 1; }); return t; }
+  function stepper(val, onSet, label) {
+    const s = A.el("span", "br-step2");
+    const m = A.el("button", "br-sbtn", "−"); m.type = "button"; m.setAttribute("aria-label", "Less " + label);
+    const v = A.el("b", null, String(val));
+    const p = A.el("button", "br-sbtn", "+"); p.type = "button"; p.setAttribute("aria-label", "More " + label);
+    m.addEventListener("click", function () { if (val > 0) onSet(val - 1); });
+    p.addEventListener("click", function () { onSet(val + 1); });
+    s.appendChild(m); s.appendChild(v); s.appendChild(p);
+    return s;
+  }
+  function stockPanel(K) {
+    const box = A.el("details", "panel br-stock");
+    if (st.stockOpen) box.open = true;
+    box.addEventListener("toggle", function () { st.stockOpen = box.open; keep(); });
+    const n = K.colours.reduce(function (s, x) { return s + haveN(K, x.c); }, 0);
+    box.appendChild(A.el("summary", null, "My " + K.kind + " flowers (" + n + ")"));
+    box.appendChild(A.el("p", "hint", "How many of each colour you have to plant. Separate from the Omnidex ticks."));
+    K.colours.forEach(function (x) {
+      const row = A.el("div", "br-srow");
+      row.appendChild(pod(K, x.c, true));
+      row.appendChild(A.el("span", "br-sname", x.c));
+      row.appendChild(stepper(haveN(K, x.c), function (v) { setHave(K, x.c, v); }, x.c));
+      box.appendChild(row);
+    });
+    return box;
+  }
+  function planPanel(K) {
+    const box = A.el("section", "plant-group br-planbox");
+    box.appendChild(A.el("h3", "plant-group-head", "Plan a " + K.kind + " bed"));
+    const size = A.el("div", "br-size");
+    [["bw", "Width"], ["bh", "Height"]].forEach(function (f) {
+      const l = A.el("label", "br-field");
+      l.appendChild(A.el("span", null, f[1]));
+      l.appendChild(stepper(st[f[0]] || 6, function (v) { st[f[0]] = Math.max(2, Math.min(10, v)); keep(); render(); }, f[1]));
+      size.appendChild(l);
+    });
+    box.appendChild(size);
+    const seg = A.el("div", "seg br-bmode");
+    [["variety", "Most new colours"], ["one", "One colour"], ["order", "My order"]].forEach(function (m) {
+      const on = (st.bmode || "variety") === m[0];
+      const b = A.el("button", on ? "active" : null, m[1]);
+      b.type = "button"; b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.addEventListener("click", function () { st.bmode = m[0]; keep(); render(); });
+      seg.appendChild(b);
+    });
+    box.appendChild(seg);
+    const mode = st.bmode || "variety";
+    if (mode === "one") {
+      box.appendChild(A.el("p", "hint br-ask", "Which colour?"));
+      box.appendChild(colourChips(K, st.btarget, function (c) { st.btarget = c; keep(); render(); }, function (x) { return !!producer(K, x.c); }));
+    } else if (mode === "order") {
+      box.appendChild(A.el("p", "hint br-ask", "How many of each do you want?"));
+      st.order = st.order || {};
+      const ord = st.order[K.kind] = st.order[K.kind] || {};
+      K.colours.filter(function (x) { return !!producer(K, x.c); }).forEach(function (x) {
+        const row = A.el("div", "br-srow");
+        row.appendChild(pod(K, x.c, true));
+        row.appendChild(A.el("span", "br-sname", x.c));
+        row.appendChild(stepper(ord[x.c] || 0, function (v) { if (v) ord[x.c] = v; else delete ord[x.c]; keep(); render(); }, x.c));
+        box.appendChild(row);
+      });
+    } else box.appendChild(A.el("p", "hint", "Uses the flowers you have (below) to grow as many colours you're missing as fit: a block of 4 per pair."));
+    const P = plan(K);
+    if (P.note) box.appendChild(A.el("p", "hint br-warn", P.note));
+    if (!P.g) return box;
+    const bs = buds(K, P.w, P.h, P.g);
+    box.appendChild(bedGrid(K, P.w, P.h, P.g, bs));
+    box.appendChild(summary(K, P.g, bs, true));
+    const go = A.el("button", "br-save", "Start this bed");
+    go.type = "button";
+    go.addEventListener("click", function () {
+      const list = beds();
+      list.push({ id: Date.now().toString(36), kind: K.kind, w: P.w, h: P.h, cells: P.g, start: Date.now(), log: {} });
+      A.settings.beds = list; A.saveSettings(); render();
+      setTimeout(function () { const c = document.querySelector(".br-mybeds"); if (c) window.scrollTo({ top: c.getBoundingClientRect().top + window.scrollY - 70, behavior: "smooth" }); }, 60);
+    });
+    box.appendChild(go);
+    return box;
+  }
+  function summary(K, g, bs, withStock) {
+    const d = A.el("div", "br-sum");
+    const need = tally(g), grow = tally(bs.filter(function (b) { return b && b !== "?"; }));
+    const pl = A.el("p", null);
+    pl.appendChild(A.el("b", null, "Plant: "));
+    pl.appendChild(document.createTextNode(Object.keys(need).map(function (c) {
+      if (!withStock) return c + " ×" + need[c];
+      const hv = haveN(K, c), short = need[c] - hv;
+      return c + " ×" + need[c] + " (you have " + hv + (short > 0 ? ", " + short + " short" : "") + ")";
+    }).join(" · ")));
+    d.appendChild(pl);
+    const gr = A.el("p", null);
+    gr.appendChild(A.el("b", null, "Bud tiles: "));
+    gr.appendChild(document.createTextNode(Object.keys(grow).map(function (c) { return c + " " + grow[c]; }).join(" · ") || "none"));
+    d.appendChild(gr);
+    if (bs.indexOf("?") >= 0) d.appendChild(A.el("p", "hint", "? = touches two different pairs: either could grow there."));
+    d.appendChild(A.el("p", "hint", "At most " + CAP + " new " + K.kind + " a day, however many bud tiles."));
+    return d;
+  }
+  function dayOf(b) { const s = new Date(b.start), n = new Date(); s.setHours(0, 0, 0, 0); n.setHours(0, 0, 0, 0); return Math.round((n - s) / 86400000) + 1; }
+  function myBeds() {
+    const list = beds();
+    const box = A.el("section", "plant-group br-mybeds");
+    box.appendChild(A.el("h3", "plant-group-head", "My beds" + (list.length ? " (" + list.length + ")" : "")));
+    if (!list.length) { box.appendChild(A.el("p", "hint", "No bed running. Plan one above and tap \"Start this bed\".")); return box; }
+    list.forEach(function (b, i) {
+      const K = kindOf(b.kind);
+      if (!K) return;
+      const card = A.el("div", "br-bedcard");
+      const head = A.el("div", "br-bedhead");
+      head.appendChild(A.el("b", null, "Bed " + (i + 1) + " · " + b.kind));
+      head.appendChild(A.el("span", "count", "day " + dayOf(b) + " · " + b.w + "×" + b.h));
+      card.appendChild(head);
+      const bs = buds(K, b.w, b.h, b.cells);
+      const open = st.bedOpen === b.id;
+      const t = A.el("button", "linkish", open ? "Hide layout" : "Show layout");
+      t.type = "button";
+      t.addEventListener("click", function () { st.bedOpen = open ? null : b.id; keep(); render(); });
+      card.appendChild(t);
+      if (open) { card.appendChild(bedGrid(K, b.w, b.h, b.cells, bs)); card.appendChild(summary(K, b.cells, bs, false)); }
+      card.appendChild(A.el("p", "hint", "Log what grew today:"));
+      Object.keys(tally(bs.filter(function (x) { return x && x !== "?"; }))).forEach(function (c) {
+        const row = A.el("div", "br-srow");
+        row.appendChild(pod(K, c, true));
+        row.appendChild(A.el("span", "br-sname", c + " · " + (b.log[c] || 0) + " grown"));
+        row.appendChild(stepper(b.log[c] || 0, function (v) {
+          const d = v - (b.log[c] || 0);
+          if (v) b.log[c] = v; else delete b.log[c];
+          const nm = col(K, c).name, s = stock();
+          s[nm] = Math.max(0, (s[nm] || 0) + d); if (!s[nm]) delete s[nm];
+          if (d > 0) { if (!A.settings.plants || typeof A.settings.plants !== "object") A.settings.plants = {}; A.settings.plants[nm] = 1; if (window.PPPlants) window.PPPlants.render(); }
+          A.saveSettings(); A.renderHome(); render();
+        }, c));
+        card.appendChild(row);
+      });
+      const clr = A.el("button", "linkish br-clear", "Clear this bed");
+      clr.type = "button";
+      clr.addEventListener("click", function () {
+        if (!confirm("Clear bed " + (i + 1) + "? What it grew stays in your flowers and Omnidex.")) return;
+        A.settings.beds = beds().filter(function (x) { return x.id !== b.id; }); A.saveSettings(); render();
+      });
+      card.appendChild(clr);
+      box.appendChild(card);
+    });
+    return box;
+  }
+  function bedsView(K) {
+    const box = A.el("div", "br-beds");
+    box.appendChild(myBeds());
+    box.appendChild(planPanel(K));
+    box.appendChild(stockPanel(K));
+    return box;
+  }
   function addPanel(K) {
     const box = A.el("details", "panel br-add");
     box.appendChild(A.el("summary", null, "+ Add a pair I found"));
@@ -428,7 +675,7 @@
     root.replaceChildren();
     redraws = [];
     const seg = A.el("div", "seg br-mode");
-    [["flower", "Family tree"], ["want", "I want…"], ["parents", "Two parents"]].forEach(function (m) {
+    [["flower", "Tree"], ["want", "I want…"], ["parents", "Parents"], ["beds", "My beds"]].forEach(function (m) {
       const b = A.el("button", st.mode === m[0] ? "active" : null, m[1]);
       b.type = "button"; b.setAttribute("aria-pressed", st.mode === m[0] ? "true" : "false");
       b.addEventListener("click", function () { st.mode = m[0]; st.open = null; keep(); render(); });
@@ -441,8 +688,8 @@
       return { k: x.kind, label: x.kind + " " + n + "/" + x.colours.length, pic: (x.colours.find(function (c) { return c.grade > 0; }) || x.colours[0]).pic };
     }), st.kind, function (k) { st.kind = k; st.want = null; st.p1 = null; st.p2 = null; st.open = null; keep(); render(); }, "br-kinds"));
     if (K) {
-      root.appendChild(st.mode === "want" ? wantView(K) : st.mode === "parents" ? parentsView(K) : treeView(K));
-      root.appendChild(addPanel(K));
+      root.appendChild(st.mode === "want" ? wantView(K) : st.mode === "parents" ? parentsView(K) : st.mode === "beds" ? bedsView(K) : treeView(K));
+      if (st.mode !== "beds") root.appendChild(addPanel(K));
     }
     root.appendChild(rules());
   }
@@ -458,6 +705,8 @@
     window.addEventListener("resize", function () { if (!$("view-breed").hidden) redraws.forEach(function (f) { f(); }); });
     document.addEventListener("click", function (e) { if (e.target.closest('[data-tool="breed"], #plant-breed')) setTimeout(render, 0); });
   }
-  window.PPBreed = { render: render, open: open, next: function () { if (!KINDS.length && A) build(); return next().map(function (x) { return { kind: x.K.kind, r: x.p.r, a: x.p.a, b: x.p.b, grade: x.g }; }); } };
+  window.PPBreed = { render: render, open: open,
+    beds: function () { return A ? beds().map(function (b, i) { return { n: i + 1, id: b.id, kind: b.kind, day: dayOf(b) }; }) : []; },
+    openBeds: function () { st.mode = "beds"; keep(); open(); }, next: function () { if (!KINDS.length && A) build(); return next().map(function (x) { return { kind: x.K.kind, r: x.p.r, a: x.p.a, b: x.p.b, grade: x.g }; }); } };
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);
 })();

@@ -72,6 +72,7 @@
     recipes: ["Recipes", function () { A.openCat("recipes"); }],
     cards: ["Inspo Cards", function () { if (window.PPFurniture) window.PPFurniture.open("cards"); }],
     breed: ["Flower breeding", function () { if (window.PPBreed) window.PPBreed.open(); }],
+    beds: ["My beds", function () { if (window.PPBreed) window.PPBreed.openBeds(); }],
     craft: ["Craft list", function () { if (window.PPInspo) window.PPInspo.openList(window.PPInspo.ready()); }]
   };
 
@@ -219,8 +220,12 @@
       if (bn.length) {
         const x = bn[0];
         out.push({ id: "c-breed", t: "Breed " + x.a + " + " + x.b + " " + x.kind, d: "Grows " + x.r + " " + x.kind + ", missing from your Omnidex" + (bn.length > 1 ? " · " + (bn.length - 1) + " more pairs you can breed" : ""), go: "breed" });
-        out.push({ id: "c-water", t: "Water your breeding beds", d: "Friends can water them too (up to 4 a day): each watering raises the chance of a new colour.", go: "breed" });
       }
+      const bb = window.PPBreed.beds();
+      bb.forEach(function (b) {
+        out.push({ id: "c-bed-" + b.id, t: "Water bed " + b.n + " (" + b.kind + ") and check for buds", d: "Day " + b.day + ". Friends can water it too (up to 4 a day). Log what grew in My beds.", go: "beds" });
+      });
+      if (!bb.length && bn.length) out.push({ id: "c-water", t: "Water your breeding beds", d: "Friends can water them too (up to 4 a day): each watering raises the chance of a new colour.", go: "breed" });
     }
     out.push(dishStep("c-dish", ["Angler's Strength"], "for fishing"));
     return out;

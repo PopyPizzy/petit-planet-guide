@@ -1792,3 +1792,33 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .br-nexttitle { font-size: 1.15rem; font-weight: 900; flex: 1; }
 .br-nexthead .count { font-weight: 900; color: var(--muted); }
 .tool-mask { background: currentColor; -webkit-mask: var(--m) center / 20px 20px no-repeat; mask: var(--m) center / 20px 20px no-repeat; }
+/* My beds */
+.br-mode button { padding: 6px 11px; }
+.br-size { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.br-size .br-field { gap: 6px; }
+.br-step2 { display: inline-flex; align-items: center; gap: 6px; }
+.br-step2 b { min-width: 1.6em; text-align: center; }
+.br-sbtn { font: inherit; font-weight: 900; width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--panel-2); color: var(--text); cursor: pointer; }
+.br-srow { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.br-srow .br-flower.small .ppod { width: 36px; height: 32px; }
+.br-srow .br-flower.small .ppod img { width: 32px; height: 26px; }
+.br-srow .br-flower.small { width: auto; }
+.br-srow .ptick { transform: scale(0.75); }
+.br-sname { flex: 1; font-weight: 800; font-size: 0.9rem; }
+.br-bmode { margin: 10px auto 6px; }
+.br-bmode button { font-size: 0.8rem; padding: 6px 10px; }
+.br-warn { color: var(--gold-deep); }
+.br-bed { display: grid; gap: 2px; padding: 4px; border-radius: 8px; background: #8a6a4a; width: max-content; max-width: 100%; margin: 10px auto 6px; }
+.br-bcell { aspect-ratio: 1; border-radius: 4px; background: #e8d6b8; display: grid; place-items: center; font-weight: 900; color: #8a6a4a; font-size: 0.8rem; min-width: 0; }
+.br-bcell.fl { background: #c9a77c; }
+.br-bcell.bud { background: #eedfc4; outline: 1.5px dashed var(--green-deep); outline-offset: -3px; }
+.br-bcell img { width: 88%; height: 88%; object-fit: contain; }
+.br-bcell.bud img { opacity: 0.45; width: 70%; height: 70%; }
+.br-sum p { margin: 4px 0; font-size: 0.88rem; line-height: 1.4; }
+.br-planbox .br-save { display: block; margin: 8px auto 0; }
+.br-bedcard { border-top: 1px dashed var(--line, #d8cfbd); padding: 8px 0 4px; }
+.br-bedcard:first-of-type { border-top: 0; }
+.br-bedhead { display: flex; justify-content: space-between; align-items: baseline; }
+.br-bedhead .count { color: var(--muted); font-weight: 800; font-size: 0.8rem; }
+.br-clear { display: block; margin: 6px 0 0 auto; }
+.br-stock summary { font-weight: 900; cursor: pointer; }
