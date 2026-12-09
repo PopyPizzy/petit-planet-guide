@@ -21,6 +21,24 @@
   function toggleOwned(slug) { setOwned(slug, !owned(slug)); save(); }
   function toggleWish(slug) { const w = bag("wish"); if (w[slug]) delete w[slug]; else w[slug] = 1; save(); }
 
+  // Like Furniture: one group at a time shows every piece in detail (tap its title).
+  const STORE_DET = "pp.wdetail.v1";
+  function detKey() { try { return localStorage.getItem(STORE_DET) || null; } catch (e) { return null; } }
+  function setDet(k) { try { if (k) localStorage.setItem(STORE_DET, k); else localStorage.removeItem(STORE_DET); } catch (e) { /* full */ } }
+  function groupHead(key, count, open, label) {
+    const h = A.el("button", "plant-group-head wghead");
+    h.type = "button";
+    h.setAttribute("aria-expanded", open ? "true" : "false");
+    h.appendChild(A.el("span", "wgsign", open ? "−" : "+"));
+    h.appendChild(A.el("span", "wgtitle", label));
+    h.appendChild(A.el("span", "count", count));
+    h.addEventListener("click", function () {
+      setDet(open ? null : key);
+      render();
+      if (!open) { const el = document.querySelector('[data-gkey="ward:' + key.replace(/"/g, "") + '"]'); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); }
+    });
+    return h;
+  }
   function setPieces(s) { return W.sets[s][2].map(function (sl) { return BY[sl]; }).filter(Boolean); }
   function setsDone() {
     if (!W) return { n: 0, total: 0 };
@@ -41,9 +59,9 @@
     return true;
   }
 
-  function card(p) {
+  function card(p, detailed) {
     const on = owned(p.slug), wish = wished(p.slug);
-    const box = A.el("div", "wpiece" + (on ? " on" : ""));
+    const box = A.el("div", "wpiece" + (on ? " on" : "") + (detailed ? " fdet" : ""));
     const b = A.el("button", "wbtn");
     b.type = "button";
     b.setAttribute("aria-pressed", on ? "true" : "false");
@@ -59,11 +77,15 @@
     if (on) pod.appendChild(A.el("span", "ptick", "✓"));
     b.appendChild(pod);
     b.appendChild(A.el("span", "plant-name", p.name));
-    const sub = A.el("span", "wsub", p.color + (p.sell ? " · " + p.sell.toLocaleString("en") + " Dough" : ""));
-    b.appendChild(sub);
+    if (detailed) {
+      const one = { onepiece: "One-piece", top: "Top", bottom: "Bottom", socks: "Socks", shoes: "Footwear", acc: "Accessory" }[p.type];
+      b.appendChild(A.el("span", "wsub", [one, p.color].filter(Boolean).join(" · ")));
+      if (p.sell) b.appendChild(A.el("span", "wsub", "Sells " + p.sell.toLocaleString("en") + " Dough"));
+      if (p.shop) b.appendChild(A.el("span", "wsub csrc", p.shop));
+    }
     b.addEventListener("click", function () { toggleOwned(p.slug); });
     box.appendChild(b);
-    if (!on) {
+    if (!on || wish) {
       const h = A.el("button", "wheart" + (wish ? " on" : ""), wish ? "♥" : "♡");
       h.type = "button";
       h.setAttribute("aria-pressed", wish ? "true" : "false");
@@ -73,15 +95,14 @@
     }
     return box;
   }
-  function group(title, items, extra) {
+  function group(key, title, items, extra) {
+    const open = detKey() === key;
     const box = A.el("section", "plant-group wgroup");
-    const head = A.el("h3", "plant-group-head");
-    head.appendChild(A.el("span", null, title));
-    head.appendChild(A.el("span", "count", items.filter(function (p) { return owned(p.slug); }).length + "/" + items.length));
-    box.appendChild(head);
+    box.dataset.gkey = "ward:" + key.replace(/"/g, "");
+    box.appendChild(groupHead(key, items.filter(function (p) { return owned(p.slug); }).length + "/" + items.length, open, title));
     if (extra) box.appendChild(extra);
-    const grid = A.el("div", "plant-grid wgrid");
-    items.filter(passes).forEach(function (p) { grid.appendChild(card(p)); });
+    const grid = A.el("div", "plant-grid wgrid" + (open ? " wdetail" : ""));
+    items.filter(passes).forEach(function (p) { grid.appendChild(card(p, open)); });
     box.appendChild(grid);
     return box;
   }
@@ -112,13 +133,13 @@
           all.addEventListener("click", function () { items.forEach(function (p) { setOwned(p.slug, true); }); save(); });
           ex.appendChild(all);
         }
-        host.appendChild(group(W.sets[s][0], items, ex));
+        host.appendChild(group(s, W.sets[s][0] + (done ? " ✓" : ""), items, ex));
       });
       const loose = PIECES.filter(function (p) { return !p.set; });
-      if (show === "wish" && loose.some(passes)) host.appendChild(group("Not in a set", loose));
+      if (loose.some(passes)) host.appendChild(group("loose", "Not in a set", loose));
     } else {
       const items = PIECES.filter(function (p) { return p.type === type; });
-      host.appendChild(group(TYPES.find(function (t) { return t.key === type; }).title, items));
+      host.appendChild(group("type-" + type, TYPES.find(function (t) { return t.key === type; }).title, items));
     }
     if (!host.children.length || !host.querySelector(".wpiece")) {
       host.replaceChildren(A.el("p", "empty", show === "wish" ? "Your wishlist is empty. Tap ♡ on a piece you'd like." : "Nothing matches."));
@@ -156,6 +177,7 @@
     if (p) {
       mode = "type"; type = p.type; show = "all"; grade = ""; shop = ""; q = p.name.toLowerCase();
       $("ward-search").value = p.name; $("ward-grade").value = ""; $("ward-shop").value = "";
+      setDet("type-" + p.type);
     }
     render(); A.showView("wardrobe");
   }
