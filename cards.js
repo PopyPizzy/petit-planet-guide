@@ -54,6 +54,18 @@
     }
     return { name: name, rarity: rarity, sell: sell, est: est };
   }
+  // Material type for the Craft list: wood, ore, flowers, crops, other; then least rare first.
+  const KINDS = ["Wood", "Ore", "Flowers", "Crops", "Other"], RORDER = ["grey", "green", "blue", "purple", "gold"];
+  const WOOD = ["Tree Sap", "Flamewood"], ORE = ["Stone", "Quartz"];
+  function inPlants(k, name) { return ((window.PP_DATA.plants || {})[k] || []).some(function (row) { return Array.isArray(row) && (row[0] === name || (Array.isArray(row[1]) && row[1].some(function (v) { return Array.isArray(v) && v[1] === name; }))); }); }
+  function matKind(name) {
+    if (/ Wood$|Timber$|Log$/.test(name) || WOOD.indexOf(name) !== -1) return 0;
+    if (/ Ore$/.test(name) || ORE.indexOf(name) !== -1) return 1;
+    if (inPlants("flowers", name)) return 2;
+    if (inPlants("crops", name)) return 3;
+    return 4;
+  }
+  function rarityRank(r) { const i = RORDER.indexOf(r); return i === -1 ? RORDER.length : i; }
   function rarityChip(r, text) { return A.el("span", "rchip r-" + (r || "none"), text || (r ? RNAME[r] : "Rarity not known yet")); }
   function matsLine(c) {
     const box = A.el("span", "cmats");
@@ -216,8 +228,12 @@
     sh.appendChild(A.el("h3", "section-title", "Materials you need"));
     const have = bag("mhave");
     const tl = A.el("ul", "cs-mats");
-    totals().forEach(function (t) {
-      const info = matInfo(t[0]);
+    let lastKind = -1;
+    totals().map(function (t) { return { t: t, k: matKind(t[0]), r: rarityRank(matInfo(t[0]).rarity) }; })
+      .sort(function (a, b) { return a.k - b.k || a.r - b.r || a.t[0].localeCompare(b.t[0]); })
+      .forEach(function (x) {
+      const t = x.t, info = matInfo(t[0]);
+      if (x.k !== lastKind) { lastKind = x.k; tl.appendChild(A.el("li", "cs-kind", KINDS[x.k])); }
       const li = A.el("li", "cs-mat");
       li.appendChild(rarityChip(info.rarity, " "));
       const nm = A.el("span", "cs-mname");
