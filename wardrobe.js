@@ -150,7 +150,15 @@
     t.addEventListener("click", open);
     host.appendChild(t);
   }
-  function open() { render(); A.showView("wardrobe"); }
+  // open(name): straight to one piece (its type, searched by name) — used by the neighbors' BFF outfit button.
+  function open(name) {
+    const p = typeof name === "string" && PIECES.find(function (x) { return x.name === name; });
+    if (p) {
+      mode = "type"; type = p.type; show = "all"; grade = ""; shop = ""; q = p.name.toLowerCase();
+      $("ward-search").value = p.name; $("ward-grade").value = ""; $("ward-shop").value = "";
+    }
+    render(); A.showView("wardrobe");
+  }
 
   function start() {
     A = window.PPApp;
