@@ -165,6 +165,7 @@
         const b = e.target.closest("button[data-cat]");
         if (!b) return;
         if (b.dataset.cat === "wardrobe") { e.stopPropagation(); open(); return; }
+        if (b.dataset.cat === "furniture") return;   // furniture.js
         if (bar.id === "cat-switch-w") { e.stopPropagation(); if (b.dataset.cat === "plants") window.PPPlants.open(); else A.openCat(b.dataset.cat); }
       }, true);
     });

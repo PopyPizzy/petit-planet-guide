@@ -1273,6 +1273,7 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
   --c-recipes: #fff0c9; --e-recipes: #f0c768; --i-recipes: #a2651c; --b-recipes: #f6dc9c;
   --c-plants: #eef5c4; --e-plants: #c9d85a; --i-plants: #6d8418; --b-plants: #dde9a0;
   --c-wardrobe: #fbe0ee; --e-wardrobe: #eaa6c8; --i-wardrobe: #a8457a; --b-wardrobe: #f4c8dd;
+  --c-furniture: #f6e6d2; --e-furniture: #dcb48a; --i-furniture: #8a5a2e; --b-furniture: #efd6ba;
   --c-now: #dff1f6; --e-now: #9fd3e2; --i-now: #2f7ea2; --b-now: #c3e4ef;
   --c-cook: #fde8d4; --e-cook: #f2b787; --i-cook: #a85a22; --b-cook: #f6d2b0;
   --c-dough: #fff2c4; --e-dough: #f0cf5c; --i-dough: #9a6a0c; --b-dough: #f7e19a;
@@ -1286,6 +1287,7 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
     --c-recipes: #45391d; --e-recipes: #8f6f2a; --i-recipes: #ffd27a;
     --c-plants: #3a4520; --e-plants: #7c8f2c; --i-plants: #dfee86;
     --c-wardrobe: #4a2a40; --e-wardrobe: #9a5580; --i-wardrobe: #ffc2e0;
+    --c-furniture: #45331f; --e-furniture: #8f6a40; --i-furniture: #ffd9b0;
     --c-now: #1c4256; --e-now: #3d87a5; --i-now: #a9e2f3;
     --c-cook: #4a3222; --e-cook: #9a6440; --i-cook: #ffc89a;
     --c-dough: #45391a; --e-dough: #8f7424; --i-dough: #ffe08a;
@@ -1299,6 +1301,7 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 :root[data-tint="recipes"] { --tint: var(--c-recipes); --tint-edge: var(--e-recipes); --tint-ink: var(--i-recipes); --tint-band: var(--b-recipes); }
 :root[data-tint="plants"] { --tint: var(--c-plants); --tint-edge: var(--e-plants); --tint-ink: var(--i-plants); --tint-band: var(--b-plants); }
 :root[data-tint="wardrobe"] { --tint: var(--c-wardrobe); --tint-edge: var(--e-wardrobe); --tint-ink: var(--i-wardrobe); --tint-band: var(--b-wardrobe); }
+:root[data-tint="furniture"] { --tint: var(--c-furniture); --tint-edge: var(--e-furniture); --tint-ink: var(--i-furniture); --tint-band: var(--b-furniture); }
 :root[data-tint="now"] { --tint: var(--c-now); --tint-edge: var(--e-now); --tint-ink: var(--i-now); --tint-band: var(--b-now); }
 :root[data-tint="cook"] { --tint: var(--k-chef); --tint-edge: var(--k-chef-edge); --tint-ink: var(--k-chef-ink); --tint-band: var(--k-chef); }
 :root[data-tint="dough"] { --tint: var(--k-farming); --tint-edge: var(--k-farming-edge); --tint-ink: var(--k-farming-ink); --tint-band: var(--k-farming); }
@@ -1320,6 +1323,7 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .tile[data-cat="recipes"] { --tc: var(--c-recipes); --te: var(--e-recipes); --ti: var(--i-recipes); }
 .tile[data-cat="plants"] { --tc: var(--c-plants); --te: var(--e-plants); --ti: var(--i-plants); }
 .tile[data-cat="wardrobe"] { --tc: var(--c-wardrobe); --te: var(--e-wardrobe); --ti: var(--i-wardrobe); }
+.tile[data-cat="furniture"] { --tc: var(--c-furniture); --te: var(--e-furniture); --ti: var(--i-furniture); }
 /* ---------- v64: Wardrobe ---------- */
 #ward-mode { margin-bottom: 10px; }
 .ward-search { width: 100%; font: inherit; border: 0; border-radius: 999px; padding: 9px 16px; margin: 0 0 10px;
@@ -1556,3 +1560,7 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 
 .str-pick { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 #strength-view .sale-search { margin: 6px 0; }
+
+/* Furniture */
+#furn-mode { margin-bottom: 10px; }
+.wsub.fcraft { font-style: italic; }

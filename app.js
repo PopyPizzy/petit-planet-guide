@@ -148,7 +148,7 @@
   readCaught(load(STORE_CAUGHT, {}));
   const settings = Object.assign(
     { galaxy: "hexia", luca: 0, chef: 1, farming: 1, delivery: 1, voyage: false, friends: false, secrets: [], name: "",
-      avatar: "character", planetName: "", plants: {}, wardrobe: {}, wish: {}, daily: null, skillNote: {} },
+      avatar: "character", planetName: "", plants: {}, wardrobe: {}, wish: {}, furniture: {}, fwish: {}, daily: null, skillNote: {} },
     load(STORE_SETTINGS, {})
   );
   function saveCaught() {
@@ -318,6 +318,7 @@
       visibleSets(cat).forEach(function (s) { total++; if (setState(s).complete) n++; });
     });
     if (window.PPWardrobe) { const w = window.PPWardrobe.setsDone(); n += w.n; total += w.total; }   // clothing sets count too
+    if (window.PPFurniture) { const f = window.PPFurniture.setsDone(); n += f.n; total += f.total; }   // and furniture sets
     return { n: n, total: total };
   }
   function progressOf(cat) {
@@ -1191,7 +1192,7 @@
     setTint();
     document.querySelectorAll(".view").forEach(function (v) { v.hidden = v.id !== "view-" + name; });
     document.querySelectorAll(".tabbar button").forEach(function (b) {
-      const on = b.dataset.view === (name === "plants" || name === "wardrobe" ? "collection" : isTool ? "tools" : name);
+      const on = b.dataset.view === (name === "plants" || name === "wardrobe" || name === "furniture" ? "collection" : isTool ? "tools" : name);
       b.classList.toggle("active", on);
       if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });

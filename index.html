@@ -60,6 +60,7 @@
         <button type="button" role="tab" data-cat="recipes" aria-label="Recipes"><span data-ico="recipes"></span></button>
         <button type="button" role="tab" data-cat="plants" aria-label="Plants" class="active" aria-selected="true"><span data-ico="plants"></span></button>
         <button type="button" role="tab" data-cat="wardrobe" aria-label="Wardrobe"><span data-ico="wardrobe"></span></button>
+        <button type="button" role="tab" data-cat="furniture" aria-label="Furniture"><span data-ico="furniture"></span></button>
       </div>
       <div class="catlabel">Plants</div>
       <div class="plant-tabs" id="plant-tabs" role="group" aria-label="Kind of plant"></div>
@@ -78,6 +79,7 @@
         <button type="button" role="tab" data-cat="recipes" aria-label="Recipes"><span data-ico="recipes"></span></button>
         <button type="button" role="tab" data-cat="plants" aria-label="Plants"><span data-ico="plants"></span></button>
         <button type="button" role="tab" data-cat="wardrobe" aria-label="Wardrobe" class="active" aria-selected="true"><span data-ico="wardrobe"></span></button>
+        <button type="button" role="tab" data-cat="furniture" aria-label="Furniture"><span data-ico="furniture"></span></button>
       </div>
       <div class="catlabel">Wardrobe</div>
       <div class="seg" id="ward-mode" role="group" aria-label="Group by">
@@ -101,6 +103,35 @@
       <p class="hint">Tap a piece once you own it, ♡ to wish for it. Pod colour = quality. Price = what it sells for. Data and pictures: NiaDB (meowdb.com). © COGNOSPHERE.</p>
     </section>
 
+    <!-- Furniture (furniture.js) -->
+    <section id="view-furniture" class="view" data-title="Omnidex" hidden>
+      <div class="catbar" role="tablist" aria-label="Category" id="cat-switch-f">
+        <button type="button" role="tab" data-cat="fish" aria-label="Fish"><span data-ico="fish"></span></button>
+        <button type="button" role="tab" data-cat="bugs" aria-label="Bugs"><span data-ico="bugs"></span></button>
+        <button type="button" role="tab" data-cat="shore" aria-label="Shore-dwellers"><span data-ico="shore"></span></button>
+        <button type="button" role="tab" data-cat="recipes" aria-label="Recipes"><span data-ico="recipes"></span></button>
+        <button type="button" role="tab" data-cat="plants" aria-label="Plants"><span data-ico="plants"></span></button>
+        <button type="button" role="tab" data-cat="wardrobe" aria-label="Wardrobe"><span data-ico="wardrobe"></span></button>
+        <button type="button" role="tab" data-cat="furniture" aria-label="Furniture" class="active" aria-selected="true"><span data-ico="furniture"></span></button>
+      </div>
+      <div class="catlabel">Furniture</div>
+      <div class="seg" id="furn-mode" role="group" aria-label="Group by">
+        <button type="button" data-mode="set">By set</button>
+        <button type="button" data-mode="type">By type</button>
+      </div>
+      <div class="plant-tabs" id="furn-types" role="group" aria-label="Type of furniture" hidden></div>
+      <input type="search" class="ward-search" id="furn-search" placeholder="Search furniture or sets..." aria-label="Search furniture or sets">
+      <div class="plant-tabs" id="furn-show" role="group" aria-label="Show">
+        <button type="button" data-show="all">All</button>
+        <button type="button" data-show="not">Not yet</button>
+        <button type="button" data-show="owned">Owned</button>
+        <button type="button" data-show="wish">♥ Wishlist</button>
+      </div>
+      <div class="plant-top"><b id="furn-count"></b><span id="furn-sets"></span></div>
+      <div id="furn-groups"></div>
+      <p class="hint">Tap a piece once you own it, ♡ to wish for it. Price = what it sells for. Data and pictures: NiaDB (meowdb.com). © COGNOSPHERE.</p>
+    </section>
+
     <!-- Collection -->
     <section id="view-collection" class="view" data-title="Omnidex" hidden>
       <div class="catbar" role="tablist" aria-label="Category" id="cat-switch">
@@ -110,6 +141,7 @@
         <button type="button" role="tab" data-cat="recipes" aria-label="Recipes"><span data-ico="recipes"></span></button>
         <button type="button" role="tab" data-cat="plants" aria-label="Plants"><span data-ico="plants"></span></button>
         <button type="button" role="tab" data-cat="wardrobe" aria-label="Wardrobe"><span data-ico="wardrobe"></span></button>
+        <button type="button" role="tab" data-cat="furniture" aria-label="Furniture"><span data-ico="furniture"></span></button>
       </div>
       <div class="catlabel" id="cat-label">Fish</div>
       <div class="seg" id="view-switch" role="group" aria-label="Group by">
@@ -508,6 +540,8 @@
   <script src="plants.js"></script>
   <script src="data/wardrobe.js"></script>
   <script src="wardrobe.js"></script>
+  <script src="data/furniture.js"></script>
+  <script src="furniture.js"></script>
   <script src="data/neighbors.js"></script>
   <script src="neighbors.js"></script>
   <script src="home.js"></script>
