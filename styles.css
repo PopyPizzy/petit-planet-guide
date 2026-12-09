@@ -1608,7 +1608,7 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .hd-plantab-go { margin-left: auto; font-size: 1.2rem; line-height: 1; }
 .hd-plantab + .home-daily { position: relative; z-index: 1; }
 
-/* Accent of Plan my day and Most strength: gold in Hexia, a green of the same saturation and lightness in Taffeh */
+/* Accent of Plan my day and Most strength: gold in Hexia, the galaxy-button green in Taffeh */
 :root { --accent: #b0791d; }
-:root[data-galaxy="taffeh"] { --accent: #5aaf1d; }
+:root[data-galaxy="taffeh"] { --accent: #5d7b38; }
 
