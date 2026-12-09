@@ -11,7 +11,8 @@
     ["login", "Login Rewards"], ["footprints", "Daily Footprints"], ["stardash", "StarDash deliveries"],
     ["water", "Water and harvest crops"], ["market", "Sell crops at the Greenmarket"], ["neighbors", "Chat with and gift neighbors"],
     ["deals", "Buy the Daily Deals"], ["glenn", "Check Glenn's Goods"], ["event", "Galactic Bazaar event"],
-    ["fert", "Make fertilizer"], ["gather", "Gather flowers, fruits, wood and ore"]
+    ["fert", "Make fertilizer"], ["gather", "Gather flowers, fruits, wood and ore"],
+    ["meteorite", "Dig up meteorite ore (x3)"], ["seasonal", "Seasonal events"]
   ];
   // Cooking: what it takes to reach each level, and what that level brings.
   const COOK = {
