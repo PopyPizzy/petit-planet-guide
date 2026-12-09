@@ -105,7 +105,7 @@
         if (!items.length || !items.some(passes)) return;
         const done = items.every(function (p) { return owned(p.slug); });
         const ex = A.el("div", "wset-line");
-        ex.appendChild(A.el("span", "wreward" + (done ? " done" : ""), (done ? "✓ " : "Reward: ") + W.sets[s][1] + " Lucasprouts"));
+        if (W.sets[s][1] != null) ex.appendChild(A.el("span", "wreward" + (done ? " done" : ""), (done ? "✓ " : "Reward: ") + W.sets[s][1] + " Lucasprouts"));
         if (!done) {
           const all = A.el("button", "wtickall", "Tick all");
           all.type = "button";
