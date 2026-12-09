@@ -39,6 +39,17 @@
     });
     return h;
   }
+  // The game's order (Clothing > Outfits screen); sets the game doesn't list there come last.
+  const ORDER = ["Galactic Dreamseeker", "Astral Dreamseeker", "Cloud Waltz", "Unfallen Rain", "Realm of Stars", "Cosmic Traveler",
+    "Mummy of the Great Sun", "Wonky Cat Witch", "Grayowl Witchknight", "Wispfire", "Cloudborne Petals", "Candyland",
+    "Legato", "Silver Ginkgo", "Bazaar", "Blossoming Gardenia", "Aviator Mk.I", "New Rain Farming",
+    "Explorer", "Navy Cafe", "Cape Jasmine", "Dewy Grass Farming", "Cherry Tomato", "Simple Denim",
+    "Hardy Craftsman", "Sunny Orange", "Rose Latte School", "Deckgraff", "Fernograff", "Sleepymoon Nightgown",
+    "Polystar Nightgown", "Hollow Bamboo", "Mocha", "Blue Craftsman", "Cherry Blossom Biker", "Puffy Mushroom", "Sproutling"];
+  function setKeys() {
+    const at = function (s) { const i = ORDER.indexOf(W.sets[s][0]); return i < 0 ? 999 : i; };
+    return Object.keys(W.sets).sort(function (a, b) { return at(a) - at(b); });
+  }
   function setPieces(s) { return W.sets[s][2].map(function (sl) { return BY[sl]; }).filter(Boolean); }
   function setsDone() {
     if (!W) return { n: 0, total: 0 };
@@ -121,7 +132,7 @@
     const host = $("ward-groups");
     host.replaceChildren();
     if (mode === "set") {
-      Object.keys(W.sets).forEach(function (s) {
+      setKeys().forEach(function (s) {
         const items = setPieces(s);
         if (!items.length || !items.some(passes)) return;
         const done = items.every(function (p) { return owned(p.slug); });
