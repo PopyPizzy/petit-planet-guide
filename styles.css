@@ -1346,3 +1346,7 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .wtickall { font: inherit; font-size: 0.78rem; font-weight: 800; border: 0; border-radius: 999px; padding: 4px 12px;
   background: var(--panel-2); color: var(--text); cursor: pointer; }
 .wtile-sets { font-size: 0.78rem; font-weight: 800; color: var(--ti, var(--muted)); }
+/* v65: on Home the banner (picture, name, planet, galaxy) is the page heading: no title bar; Skills & levels on plain cream */
+:root[data-view="home"] .topbar { display: none; }
+:root[data-view="home"] main { padding-top: calc(14px + env(safe-area-inset-top)); }
+.home-skills { background-color: var(--panel); }

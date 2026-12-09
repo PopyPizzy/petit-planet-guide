@@ -1054,6 +1054,7 @@
   }
   function showView(name) {
     currentView = name;
+    document.documentElement.dataset.view = name;
     setTint();
     document.querySelectorAll(".view").forEach(function (v) { v.hidden = v.id !== "view-" + name; });
     document.querySelectorAll(".tabbar button").forEach(function (b) {
