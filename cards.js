@@ -167,7 +167,7 @@
     add.setAttribute("aria-label", inList ? c.name + " is on your Craft list (" + inList + ")" : "Add " + c.name + " to your Craft list");
     add.addEventListener("click", function () { const L = bag("craft"); L[c.slug] = (L[c.slug] || 0) + 1; save(); });
     box.appendChild(add);
-    if (!isC) {
+    {
       const h = A.el("button", "wheart" + (wish ? " on" : ""), wish ? "♥" : "♡");
       h.type = "button";
       h.setAttribute("aria-label", (wish ? "Remove " : "Add ") + c.name + (wish ? " from" : " to") + " your wishlist");

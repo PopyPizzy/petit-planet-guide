@@ -111,7 +111,7 @@
     box.appendChild(b);
     const mk = window.PPInspo && window.PPInspo.marker(p.slug);
     if (mk) box.appendChild(mk);
-    if (!on) {
+    if (!on || wish) {
       const h = A.el("button", "wheart" + (wish ? " on" : ""), wish ? "♥" : "♡");
       h.type = "button";
       h.setAttribute("aria-pressed", wish ? "true" : "false");
@@ -241,6 +241,6 @@
     pieces: function () { return PIECES; }, piece: function (s) { return BY[s]; }, owned: owned, wished: wished, sets: function () { return F.sets; },
     types: function () { return TYPES; }, isDetailed: isDetailed, groupHead: groupHead,
     setReward: function (s) { const g = grade(s); return g[0].toUpperCase() + g.slice(1) + ", " + REWARD[g] + " Lucasprouts"; },
-    markOwned: function (s) { const o = bag("furniture"); o[s] = 1; delete bag("fwish")[s]; }, toggleWish: function (s) { const w = bag("fwish"); if (w[s]) delete w[s]; else w[s] = 1; save(); } };
+    markOwned: function (s) { bag("furniture")[s] = 1; }, toggleWish: function (s) { const w = bag("fwish"); if (w[s]) delete w[s]; else w[s] = 1; save(); } };
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);
 })();
