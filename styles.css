@@ -1840,4 +1840,6 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .hf-sub { margin: 10px 0 2px; font-size: 0.8rem; font-weight: 800; color: var(--muted); }
 /* Islet lines you can do with spare anchors */
 .it-spare-li { list-style: none; }
-.it-spare summary { font-weight: 800; font-size: 0.88rem; color: var(--muted); cursor: pointer; padding: 6px 0; }
+.it-spare > summary { cursor: pointer; font-weight: 900; font-size: 0.92rem; color: var(--text); background: var(--panel); box-shadow: var(--shadow); border: 2px dashed var(--accent, #b0791d); border-radius: 14px; padding: 10px 14px; }
+.it-spare > summary::before { content: "⚓ "; }
+.it-spare[open] > summary { margin-bottom: 8px; }
