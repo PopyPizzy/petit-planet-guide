@@ -115,9 +115,9 @@
   const INGREDIENT_GROUPS = [
     ["fish", "Fish & seafood", ["Fish", "Freshwater Fish", "Saltwater Fish", "Seafood", "Shrimp", "Crab", "Shellfish", "Lobster", "Sea Urchin", "Crayfish"],
       { sections: [["Fish", ["Fish", "Freshwater Fish", "Saltwater Fish"]], ["Seafood", ["Seafood", "Shrimp", "Crab", "Shellfish", "Lobster", "Sea Urchin", "Crayfish"]]] }],
-    ["spring", "Fruit", ["Fruit", "Red Fruit", "Yellow Fruit", "Green Fruit", "Blue Fruit", "Apple", "Plum", "Melon", "Mango", "Avocado", "Strawberry", "Blueberry", "Dragon Fruit", "Pineapple", "Passion Fruit", "Cactus Fruit"], { specificOnly: true }],
-    ["Near Crops", "Vegetables", ["Vegetable", "Green Vegetable", "Red Vegetable", "Yellow Vegetable", "Carrot", "Tomato", "Cabbage", "Cucumber", "Potato", "Eggplant", "Pepper", "Garlic", "Corn", "Bamboo Shoot", "Mushroom"], { specificOnly: true }],
-    ["Grassland", "Grain & more", ["Grain", "Rice", "Wheat", "Milk", "Egg", "Meat", "Flower"],
+    ["ing-fruit", "Fruit", ["Fruit", "Red Fruit", "Yellow Fruit", "Green Fruit", "Blue Fruit", "Apple", "Plum", "Melon", "Mango", "Avocado", "Strawberry", "Blueberry", "Dragon Fruit", "Pineapple", "Passion Fruit", "Cactus Fruit"], { specificOnly: true }],
+    ["ing-veg", "Vegetables", ["Vegetable", "Green Vegetable", "Red Vegetable", "Yellow Vegetable", "Carrot", "Tomato", "Cabbage", "Cucumber", "Potato", "Eggplant", "Pepper", "Garlic", "Corn", "Bamboo Shoot", "Mushroom"], { specificOnly: true }],
+    ["Near Crops", "Grain & more", ["Grain", "Rice", "Wheat", "Milk", "Egg", "Meat", "Flower"],
       { sections: [["Grain", ["Grain", "Rice", "Wheat"]], ["Other", ["Milk", "Egg", "Meat", "Flower"]]] }]
   ];
 
