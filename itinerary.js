@@ -264,7 +264,7 @@
     return out;
   }
   function isletSteps() {
-    const out = [dailyStep("anchor"), dailyStep("islets"), cardStep("islet")];
+    const out = [dailyStep("anchor"), dailyStep("islets")].concat(isletGroups(), [cardStep("islet")]);
     const lf = bestFx(["Lightfoot"]), lfu = bestFx(["Lightfoot"], unlearned());
     if (lf || lfu) out.push(dishStep("i-dish", ["Lightfoot"], "before you go"));
     else {
@@ -327,31 +327,36 @@
     const title = b.titles && b.titles[i];
     return { left: b.steps[i][0] - v, step: { id: "s-j-" + n.slug + "-" + b.key, t: (title ? title + ": " : "") + (b.task || b.label + " {n}").replace("{n}", b.steps[i][0]).replace("{name}", n.name), d: (b.steps[i][0] - v) + " to go", go: "nb" } };
   }
+  // Islet creatures you're missing, grouped by the islets they live on. Islets keep their own time and
+  // weather, so your clock doesn't matter. 3 Stellar Anchors a day: the 3 best lines first.
   function isletGroups() {
     const out = [];
     if (!A.settings.voyage) return out;
-    const now = A.catchableNow(), home = A.settings.galaxy === "taffeh" ? "islet-t31" : "islet-h83";
-    const zone = function (w) { return w === "islet-t31" ? "Taffeh" : w === "islet-h83" ? "Hexia" : null; };
-    const groups = {}, seen = {};
-    now.items.filter(A.isIslet).forEach(function (c) {
-      seen[c.cat + ":" + c.name] = 1;
-      const nm = A.isletName(c), key = nm ? "n:" + nm : "z:" + c.where + ":" + (c.location || "");
-      const g = groups[key] = groups[key] || { key: key, named: nm ? 1 : 0, where: c.where, items: [],
-        t: nm ? "Go to " + nm + (zone(c.where) ? " (" + zone(c.where) + " zone)" : "")
-          : (zone(c.where) ? zone(c.where) + " zone islets (" + c.where.slice(6).toUpperCase() + ")" : "Any islet") + ": " + (c.location || "any spot") };
+    const home = A.settings.galaxy === "taffeh" ? "t31" : "h83";
+    const ZN = { h83: "Hexia", t31: "Taffeh" }, TY = { bugs: "bug", river: "freshwater fish", salt: "saltwater fish", shore: "shore creature" };
+    const groups = {};
+    A.catchableNow().items.filter(A.isIslet).forEach(function (c) {
+      const l = A.isletsFor(c);
+      if (!l.length) return;
+      const ty = A.isletType(c), zs = l.map(function (i) { return i.z; }).filter(function (z, k, a) { return a.indexOf(z) === k; });
+      const key = l.length === 1 ? "n:" + l[0].n : ty + ":" + l.map(function (i) { return i.n; }).join(",");
+      let g = groups[key];
+      if (!g) {
+        const night = l.every(function (i) { return i.night; });
+        let t;
+        if (l.length === 1) t = "Go to " + l[0].n + " (" + A.zoneLabel[l[0].z] + (night ? ", night" : "") + ")";
+        else if (zs.length === 1) t = ZN[zs[0]] + " " + (night ? "night " : "") + TY[ty] + " islets: " + l.map(function (i) { return i.n.replace(/ Islet$/, ""); }).join(", ");
+        else t = TY[ty].charAt(0).toUpperCase() + TY[ty].slice(1) + " islets: " + zs.map(function (z) { return l.filter(function (i) { return i.z === z; }).map(function (i) { return i.n.replace(/ Islet$/, ""); }).join(", ") + " (" + ZN[z] + ")"; }).join(" · ");
+        g = groups[key] = { key: key, home: zs.indexOf(home) !== -1 ? 0 : 1, items: [], t: t };
+      }
       g.items.push(c);
     });
     Object.keys(groups).map(function (k) { return groups[k]; })
-      .sort(function (a, b) { return (b.named - a.named) || ((a.where === home ? 0 : 1) - (b.where === home ? 0 : 1)) || (b.items.length - a.items.length); })
-      .forEach(function (g) {
-        out.push({ id: "x-isl-" + g.key, t: g.t, d: g.items.length + " you haven't caught, out now", go: "now",
-          sub: g.items.map(function (c) { return { item: c, t: c.name, d: [c.location, c.weather && c.weather !== "any" ? c.weather : ""].filter(Boolean).join(" · ") || null }; }) });
+      .sort(function (a, b) { return (a.home - b.home) || (b.items.length - a.items.length); })
+      .forEach(function (g, i) {
+        out.push({ id: "x-isl-" + g.key, t: g.t, d: g.items.length + " to catch", go: "now", when: i < 3 ? null : "spare",
+          sub: g.items.map(function (c) { return { item: c, t: c.name, d: [c.location, c.time !== "all" ? c.time + " only" : "", c.weather && c.weather !== "any" ? c.weather : ""].filter(Boolean).join(" · ") || null }; }) });
       });
-    const other = now.time === "day" ? "night" : "day";
-    const later = A.catchableNow({ time: other }).items.filter(function (c) { return A.isIslet(c) && !seen[c.cat + ":" + c.name]; });
-    if (later.length) out.push({ id: "x-isl-later", when: "later", at: local(serverMidnight() + (other === "night" ? 18 : 30) * H),
-      t: later.length + " more islet creatures " + (other === "night" ? "at night" : "in the daytime"),
-      d: later.slice(0, 5).map(function (c) { return c.name + (A.isletName(c) ? " (" + A.isletName(c) + ")" : ""); }).join(", ") + (later.length > 5 ? "…" : ""), go: "now" });
     return out;
   }
   function goodCrops() {
@@ -427,7 +432,7 @@
       if (!NB || !NB.people || !data) return out;
       if (A.settings.voyage) [["hexia", "Hexia", "H83"], ["taffeh", "Taffeh", "T31"]].forEach(function (z) {
         const names = NB.people().filter(function (x) { return !x.p.met && x.n.galaxy === z[0]; }).map(function (x) { return x.n.name; });
-        if (names.length) out.push({ id: "x-meet-" + z[0], t: "Go meet " + names.join(", "), d: z[1] + " zone islets (" + z[2] + ")." });
+        if (names.length) out.push({ id: "x-meet-" + z[0], t: "Land on " + z[1] + " Zone " + z[2] + " islets", d: "You may get a first encounter with " + names.join(", ") + ". Encounter islets show up at random, once." });
       });
       const b = data.journey.filter(function (x) { return x.key === "islet"; })[0];
       if (b) NB.people().filter(function (x) { return x.p.met; }).map(function (x) { return journeyStep(x.n, b); }).filter(Boolean)
@@ -482,9 +487,20 @@
     if (!steps.length) return null;
     const box = el("section", "it-sec");
     box.appendChild(el("h3", "section-title", title));
-    const now = steps.filter(function (s) { return s.when !== "later"; }), later = steps.filter(function (s) { return s.when === "later"; });
+    const now = steps.filter(function (s) { return s.when !== "later" && s.when !== "spare"; }), later = steps.filter(function (s) { return s.when === "later"; });
+    const spare = steps.filter(function (s) { return s.when === "spare"; });
     const ul = el("ul", "it-list");
     now.forEach(function (s) { ul.appendChild(stepLi(s)); });
+    if (spare.length) {
+      const det = el("details", "it-spare");
+      det.appendChild(el("summary", null, "If you have anchors left (" + spare.length + ")"));
+      const ul3 = el("ul", "it-list");
+      spare.forEach(function (s) { ul3.appendChild(stepLi(s)); });
+      det.appendChild(ul3);
+      const li = el("li", "it-spare-li");
+      li.appendChild(det);
+      ul.appendChild(li);
+    }
     if (later.length) {
       box.appendChild(el("p", "it-when", "Now"));
       box.appendChild(ul);
