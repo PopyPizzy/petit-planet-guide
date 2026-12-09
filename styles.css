@@ -1822,3 +1822,5 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .br-bedhead .count { color: var(--muted); font-weight: 800; font-size: 0.8rem; }
 .br-clear { display: block; margin: 6px 0 0 auto; }
 .br-stock summary { font-weight: 900; cursor: pointer; }
+.br-khead { font-weight: 900; font-size: 0.82rem; color: var(--muted); margin: 10px 0 2px; border-bottom: 1px dashed var(--line, #d8cfbd); }
+.br-tree .br-chartbox + .br-chartbox { margin-top: 10px; }
