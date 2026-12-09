@@ -403,18 +403,27 @@
     for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) if ((i + j) % 2 === 0) g[i * w + j] = i % 2 === 0 ? p.a : p.b;
     return g;
   }
-  // Blocks of 4 (a b / b a) two tiles apart, so no empty tile touches two different pairs.
-  function blockSpots(w, h) {
-    const starts = function (n) { const k = Math.max(1, Math.floor((n + 2) / 4)), used = k * 4 - 2, off = Math.max(0, Math.floor((n - used) / 2)), out = []; for (let x = off; x + 1 < n && out.length < k; x += 4) out.push(x); return out; };
-    const out = [];
-    starts(h).forEach(function (r) { starts(w).forEach(function (c) { out.push([r, c]); }); });
-    return out;
-  }
+  // Blocks of 4 (a b / b a), each with its own ring of empty tiles: 8 bud tiles per block, and no empty
+  // tile touches two different pairs. The bed is as big as the blocks need.
   function putBlock(g, w, r, c, p) { g[r * w + c] = p.a; g[r * w + c + 1] = p.b; g[(r + 1) * w + c] = p.b; g[(r + 1) * w + c + 1] = p.a; }
-  function blocks(w, h, list) {
-    const g = new Array(w * h).fill(null), spots = blockSpots(w, h);
-    list.slice(0, spots.length).forEach(function (p, i) { putBlock(g, w, spots[i][0], spots[i][1], p); });
-    return g;
+  function blocks(list) {
+    const k = list.length, cols = Math.ceil(Math.sqrt(k)), rows = Math.ceil(k / cols), w = cols * 4, h = rows * 4;
+    const g = new Array(w * h).fill(null);
+    list.forEach(function (p, n) { putBlock(g, w, 1 + 4 * Math.floor(n / cols), 1 + 4 * (n % cols), p); });
+    return { w: w, h: h, g: g };
+  }
+  // The smallest checkerboard with at least `want` bud tiles for pair p.
+  function checkerFor(K, p, want) {
+    let best = null;
+    for (let h = 2; h <= 14; h++) for (let w = h; w <= 14; w++) {
+      [[w, h], [h, w]].forEach(function (d) {
+        const g = checker(d[0], d[1], p), n = buds(K, d[0], d[1], g).filter(function (b) { return b === p.r; }).length;
+        if (n < want) return;
+        const cost = g.filter(Boolean).length;
+        if (!best || cost < best.cost || (cost === best.cost && Math.abs(d[0] - d[1]) < Math.abs(best.w - best.h))) best = { w: d[0], h: d[1], g: g, cost: cost };
+      });
+    }
+    return best;
   }
   // What can grow on each empty tile: a colour, "?" when two different pairs touch it, or null.
   function buds(K, w, h, g) {
@@ -433,39 +442,37 @@
     });
   }
   function plan(K) {
-    const w = st.bw || 6, h = st.bh || 6, m = st.bmode || "variety";
-    let g, note = null;
+    const m = st.bmode || "variety";
     if (m === "one") {
       const p = st.btarget && producer(K, st.btarget);
-      if (!p) return { w: w, h: h, g: null, note: "Pick the colour you want." };
-      g = checker(w, h, p);
-    } else if (m === "order") {
-      const ord = (st.order && st.order[K.kind]) || {};
-      const items = Object.keys(ord).filter(function (c) { return ord[c] > 0 && producer(K, c); });
-      if (!items.length) return { w: w, h: h, g: null, note: "Add the colours you want and how many." };
-      const spots = blockSpots(w, h).length, sum = items.reduce(function (s, c) { return s + ord[c]; }, 0);
-      let share = items.map(function (c) { return { c: c, n: Math.max(1, Math.round(spots * ord[c] / sum)) }; });
-      while (share.reduce(function (s, x) { return s + x.n; }, 0) > spots) { const big = share.slice().sort(function (x, y) { return y.n - x.n; })[0]; if (big.n <= 1) break; big.n--; }
-      const list = [];
-      share.forEach(function (x) { for (let i = 0; i < x.n; i++) list.push(producer(K, x.c)); });
-      if (list.length > spots) note = "The bed is too small for every colour: make it bigger.";
-      g = blocks(w, h, list);
-    } else {
-      // Most new colours: one block per pair you have the parents for and whose colour you're missing, rarest first.
-      const left = {};
-      K.colours.forEach(function (x) { left[x.c] = haveN(K, x.c); });
-      const list = K.pairs.filter(function (p) { return !has(col(K, p.r).name); })
-        .sort(function (x, y) { return col(K, y.r).grade - col(K, x.r).grade; })
-        .filter(function (p) {
-          const need = {}; need[p.a] = (need[p.a] || 0) + 2; need[p.b] = (need[p.b] || 0) + 2;
-          if (Object.keys(need).some(function (c) { return left[c] < need[c]; })) return false;
-          Object.keys(need).forEach(function (c) { left[c] -= need[c]; });
-          return true;
-        });
-      if (!list.length) return { w: w, h: h, g: null, note: "No pair to plant: add the flowers you have below (2 of each parent per pair), or every colour they grow is already in your Omnidex." };
-      g = blocks(w, h, list);
+      if (!p) return { g: null, note: "Pick the colour you want." };
+      // Whichever needs fewer parents: a checkerboard, or blocks of 4 (8 bud tiles each).
+      const want = st.bwant || CAP, b = checkerFor(K, p, want), list = [];
+      for (let n = Math.ceil(want / 8); n > 0; n--) list.push(p);
+      const bl = blocks(list);
+      if (!b || bl.g.filter(Boolean).length <= b.cost) return bl;
+      return b;
     }
-    return { w: w, h: h, g: g, note: note };
+    if (m === "order") {
+      const ord = (st.order && st.order[K.kind]) || {};
+      const list = [];
+      Object.keys(ord).forEach(function (c) { const p = producer(K, c); if (p && ord[c] > 0) for (let n = Math.ceil(ord[c] / 8); n > 0; n--) list.push(p); });
+      if (!list.length) return { g: null, note: "Add the colours you want and how many." };
+      return blocks(list);
+    }
+    // Most new colours: one block per pair you have the parents for and whose colour you're missing, rarest first.
+    const left = {};
+    K.colours.forEach(function (x) { left[x.c] = haveN(K, x.c); });
+    const list = K.pairs.filter(function (p) { return !has(col(K, p.r).name); })
+      .sort(function (x, y) { return col(K, y.r).grade - col(K, x.r).grade; })
+      .filter(function (p) {
+        const need = {}; need[p.a] = (need[p.a] || 0) + 2; need[p.b] = (need[p.b] || 0) + 2;
+        if (Object.keys(need).some(function (c) { return left[c] < need[c]; })) return false;
+        Object.keys(need).forEach(function (c) { left[c] -= need[c]; });
+        return true;
+      });
+    if (!list.length) return { g: null, note: "No pair to plant: add the flowers you have below (2 of each parent per pair), or every colour they grow is already in your Omnidex." };
+    return blocks(list);
   }
   function bedGrid(K, w, h, g, bs) {
     const d = A.el("div", "br-bed");
@@ -512,14 +519,6 @@
   function planPanel(K) {
     const box = A.el("section", "plant-group br-planbox");
     box.appendChild(A.el("h3", "plant-group-head", "Plan a " + (K.all ? "mixed" : K.kind) + " bed"));
-    const size = A.el("div", "br-size");
-    [["bw", "Width"], ["bh", "Height"]].forEach(function (f) {
-      const l = A.el("label", "br-field");
-      l.appendChild(A.el("span", null, f[1]));
-      l.appendChild(stepper(st[f[0]] || 6, function (v) { st[f[0]] = Math.max(2, Math.min(10, v)); keep(); render(); }, f[1]));
-      size.appendChild(l);
-    });
-    box.appendChild(size);
     const seg = A.el("div", "seg br-bmode");
     [["variety", "Most new colours"], ["one", "One colour"], ["order", "My order"]].forEach(function (m) {
       const on = (st.bmode || "variety") === m[0];
@@ -533,6 +532,10 @@
     if (mode === "one") {
       box.appendChild(A.el("p", "hint br-ask", "Which colour?"));
       box.appendChild(colourChips(K, st.btarget, function (c) { st.btarget = c; keep(); render(); }, function (x) { return !!producer(K, x.c); }));
+      const l = A.el("div", "br-srow br-want");
+      l.appendChild(A.el("span", "br-sname", "How many do you want?"));
+      l.appendChild(stepper(st.bwant || CAP, function (v) { st.bwant = Math.max(1, Math.min(60, v)); keep(); render(); }, "flowers wanted"));
+      box.appendChild(l);
     } else if (mode === "order") {
       box.appendChild(A.el("p", "hint br-ask", "How many of each do you want?"));
       st.order = st.order || {};
@@ -546,11 +549,12 @@
         row.appendChild(stepper(ord[x.c] || 0, function (v) { if (v) ord[x.c] = v; else delete ord[x.c]; keep(); render(); }, x.c));
         box.appendChild(row);
       });
-    } else box.appendChild(A.el("p", "hint", "Uses the flowers you have (below) to grow as many colours you're missing as fit: a block of 4 per pair."));
+    } else box.appendChild(A.el("p", "hint", "Uses the flowers you have (below): a block of 4 for every pair you have the parents for and whose colour you're missing."));
     const P = plan(K);
     if (P.note) box.appendChild(A.el("p", "hint br-warn", P.note));
     if (!P.g) return box;
     const bs = buds(K, P.w, P.h, P.g);
+    box.appendChild(A.el("p", "br-bsize", "Bed: " + P.w + " × " + P.h + " tiles"));
     box.appendChild(bedGrid(K, P.w, P.h, P.g, bs));
     box.appendChild(summary(K, P.g, bs, true));
     const go = A.el("button", "br-save", "Start this bed");
