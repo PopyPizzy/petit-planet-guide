@@ -441,17 +441,57 @@
       return rs.length === 1 ? rs[0] : rs.length ? "?" : null;
     });
   }
+  // The layout with the most bud tiles from the parents you have (blocks of 4, or a checkerboard).
+  function mostFrom(K, p, have) {
+    const same = p.a === p.b, k = same ? Math.floor(have.a / 4) : Math.min(Math.floor(have.a / 2), Math.floor(have.b / 2));
+    let best = null;
+    const consider = function (L) {
+      const n = buds(K, L.w, L.h, L.g).filter(function (b) { return b === p.r; }).length, cost = L.g.filter(Boolean).length;
+      if (n && (!best || n > best.n || (n === best.n && cost < best.cost))) best = { w: L.w, h: L.h, g: L.g, n: n, cost: cost };
+    };
+    if (k > 0) { const list = []; for (let i = 0; i < Math.min(k, 64); i++) list.push(p); consider(blocks(list)); }
+    for (let h = 2; h <= 14; h++) for (let w = 2; w <= 14; w++) {
+      const g = checker(w, h, p), ca = g.filter(function (c) { return c === p.a; }).length, cb = g.filter(function (c) { return c === p.b; }).length;
+      if (same ? ca > have.a : ca > have.a || cb > have.b) continue;
+      consider({ w: w, h: h, g: g });
+    }
+    return best;
+  }
   function plan(K) {
     const m = st.bmode || "variety";
+    const src = st.bsrc || "have";
     if (m === "one") {
       const p = st.btarget && producer(K, st.btarget);
       if (!p) return { g: null, note: "Pick the colour you want." };
+      if (src === "have") {
+        const best = mostFrom(K, p, { a: haveN(K, p.a), b: haveN(K, p.b) });
+        return best || { g: null, note: "Not enough parents: add the " + fl(K, p.a) + (p.a === p.b ? "" : " and " + fl(K, p.b)) + " you have in My flowers (below)." };
+      }
       // Whichever needs fewer parents: a checkerboard, or blocks of 4 (8 bud tiles each).
       const want = st.bwant || CAP, b = checkerFor(K, p, want), list = [];
       for (let n = Math.ceil(want / 8); n > 0; n--) list.push(p);
       const bl = blocks(list);
       if (!b || bl.g.filter(Boolean).length <= b.cost) return bl;
       return b;
+    }
+    if (m === "order" && src === "have") {
+      // Your parents shared between the colours you picked, one block at a time in turn.
+      const pick = (st.pick && st.pick[K.kind]) || {}, left = {};
+      K.colours.forEach(function (x) { left[x.c] = haveN(K, x.c); });
+      const ps = Object.keys(pick).map(function (c) { return producer(K, c); }).filter(Boolean);
+      if (!ps.length) return { g: null, note: "Tick the colours you want." };
+      const list = [];
+      for (let added = true; added && list.length < 64;) {
+        added = false;
+        ps.forEach(function (p) {
+          const need = {}; need[p.a] = (need[p.a] || 0) + 2; need[p.b] = (need[p.b] || 0) + 2;
+          if (Object.keys(need).some(function (c) { return left[c] < need[c]; })) return;
+          Object.keys(need).forEach(function (c) { left[c] -= need[c]; });
+          list.push(p); added = true;
+        });
+      }
+      if (!list.length) return { g: null, note: "Not enough parents for these colours: add the flowers you have in My flowers (below). A block needs 2 of each parent." };
+      return blocks(list);
     }
     if (m === "order") {
       const ord = (st.order && st.order[K.kind]) || {};
@@ -529,24 +569,45 @@
     });
     box.appendChild(seg);
     const mode = st.bmode || "variety";
+    const src = st.bsrc || "have";
+    if (mode !== "variety") {
+      const s2 = A.el("div", "seg br-src");
+      s2.appendChild(A.el("span", "br-srclab", "Based on"));
+      [["have", "My flowers"], ["want", "How many I want"]].forEach(function (m) {
+        const b = A.el("button", src === m[0] ? "active" : null, m[1]);
+        b.type = "button"; b.setAttribute("aria-pressed", src === m[0] ? "true" : "false");
+        b.addEventListener("click", function () { st.bsrc = m[0]; keep(); render(); });
+        s2.appendChild(b);
+      });
+      box.appendChild(s2);
+    }
     if (mode === "one") {
       box.appendChild(A.el("p", "hint br-ask", "Which colour?"));
       box.appendChild(colourChips(K, st.btarget, function (c) { st.btarget = c; keep(); render(); }, function (x) { return !!producer(K, x.c); }));
-      const l = A.el("div", "br-srow br-want");
-      l.appendChild(A.el("span", "br-sname", "How many do you want?"));
-      l.appendChild(stepper(st.bwant || CAP, function (v) { st.bwant = Math.max(1, Math.min(60, v)); keep(); render(); }, "flowers wanted"));
-      box.appendChild(l);
+      if (src === "want") {
+        const l = A.el("div", "br-srow br-want");
+        l.appendChild(A.el("span", "br-sname", "How many do you want?"));
+        l.appendChild(stepper(st.bwant || CAP, function (v) { st.bwant = Math.max(1, Math.min(60, v)); keep(); render(); }, "flowers wanted"));
+        box.appendChild(l);
+      } else box.appendChild(A.el("p", "hint", "Uses the parents you have (My flowers, below) for the most bud tiles."));
     } else if (mode === "order") {
-      box.appendChild(A.el("p", "hint br-ask", "How many of each do you want?"));
-      st.order = st.order || {};
+      box.appendChild(A.el("p", "hint br-ask", src === "want" ? "How many of each do you want?" : "Which colours do you want? Your parents are shared between them."));
+      st.order = st.order || {}; st.pick = st.pick || {};
       const ord = st.order[K.kind] = st.order[K.kind] || {};
+      const pick = st.pick[K.kind] = st.pick[K.kind] || {};
       let lastK = null;
       K.colours.filter(function (x) { return !!producer(K, x.c); }).forEach(function (x) {
         if (K.all && x.kind !== lastK) { lastK = x.kind; box.appendChild(A.el("div", "br-khead", x.kind)); }
         const row = A.el("div", "br-srow");
         row.appendChild(pod(K, x.c, true));
         row.appendChild(A.el("span", "br-sname", x.c));
-        row.appendChild(stepper(ord[x.c] || 0, function (v) { if (v) ord[x.c] = v; else delete ord[x.c]; keep(); render(); }, x.c));
+        if (src === "want") row.appendChild(stepper(ord[x.c] || 0, function (v) { if (v) ord[x.c] = v; else delete ord[x.c]; keep(); render(); }, x.c));
+        else {
+          const on = !!pick[x.c], tg = A.el("button", "br-pick" + (on ? " on" : ""), on ? "✓" : "");
+          tg.type = "button"; tg.setAttribute("aria-pressed", on ? "true" : "false"); tg.setAttribute("aria-label", "Want " + x.c);
+          tg.addEventListener("click", function () { if (on) delete pick[x.c]; else pick[x.c] = 1; keep(); render(); });
+          row.appendChild(tg);
+        }
         box.appendChild(row);
       });
     } else box.appendChild(A.el("p", "hint", "Uses the flowers you have (below): a block of 4 for every pair you have the parents for and whose colour you're missing."));
