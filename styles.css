@@ -1366,3 +1366,7 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .hb-galaxy { display: grid; place-items: center; background: #fffdf4; padding: 0; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
 .hb-galaxy-glyph { width: 34px; height: 34px; background: var(--green-deep);
   -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
+
+/* v68: Auto / Light / Dark switch on My planet */
+.theme-seg { margin-top: 8px; }
+.theme-seg button { font-size: 0.8rem; }
