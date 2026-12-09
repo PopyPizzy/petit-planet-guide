@@ -112,7 +112,7 @@
     row.appendChild(pod(K, p.r));
     if (opts.kindLabel) row.appendChild(A.el("span", "br-kind", K.kind));
     row.appendChild(A.el("span", "br-chev", open ? "−" : "+"));
-    row.addEventListener("click", function () { st.open = open ? null : key; keep(); render(); });
+    row.addEventListener("click", opts.onClick || function () { st.open = open ? null : key; keep(); render(); });
     wrap.appendChild(row);
     if (p.mine != null) {
       const tag = A.el("div", "br-mine");
@@ -160,9 +160,15 @@
       box.appendChild(A.el("p", "hint", "Nothing to breed from what's in your Omnidex. Tick the flowers you have in Plants › Flowers, or pick a colour in \"I want…\" to see where to start."));
       return box;
     }
-    box.appendChild(A.el("p", "hint", "You have both parents but not the flower they grow. Tap one to see how to plant it."));
+    box.appendChild(A.el("p", "hint", "You have both parents but not the flower they grow. Tap one to see it in its family tree."));
     const show = st.more ? n : n.slice(0, 4);
-    show.forEach(function (x) { box.appendChild(pairRow(x.K, x.p, { kindLabel: true })); });
+    // Tapping one opens that flower's family tree.
+    show.forEach(function (x) {
+      box.appendChild(pairRow(x.K, x.p, { kindLabel: true, onClick: function () {
+        st.mode = "flower"; st.kind = x.K.kind; st.open = pairKey(x.K, x.p); st.want = null; keep(); render();
+        setTimeout(function () { const c = document.querySelector(".br-chartbox"); if (c) window.scrollTo({ top: c.getBoundingClientRect().top + window.scrollY - 70, behavior: "smooth" }); }, 60);
+      } }));
+    });
     if (n.length > 4) {
       const m = A.el("button", "linkish br-more", st.more ? "Show fewer" : n.length - 4 + " more");
       m.type = "button";
@@ -268,6 +274,8 @@
   let redraw = null;
   function chart(K) {
     const T = treeLayout(K);
+    const can = {};
+    next().forEach(function (x) { if (x.K === K) can[x.p.r] = 1; });
     const sec = A.el("section", "plant-group br-chartbox");
     sec.appendChild(A.el("h3", "plant-group-head", K.kind));
     const wrap = A.el("div", "br-chart");
@@ -278,7 +286,7 @@
       const r = A.el("div", "br-row");
       list.forEach(function (s) {
         const x = col(K, s.c), on = has(x.name);
-        const b = A.el("button", "br-node");
+        const b = A.el("button", "br-node" + (can[s.c] && s.from ? " br-can" : ""));
         b.type = "button";
         b.setAttribute("aria-pressed", on ? "true" : "false");
         b.setAttribute("aria-label", x.name + (on ? ": in your Omnidex" : ": not yet") + ". Tap to change.");
@@ -296,7 +304,7 @@
       const l = A.el("span", "br-leg"); l.appendChild(A.el("span", "br-dot g-" + g)); l.appendChild(document.createTextNode(["Common", "Uncommon", "Rare", "Stellar"][i])); legend.appendChild(l);
     });
     sec.appendChild(legend);
-    sec.appendChild(A.el("p", "hint", "Tap a flower to tick it once it's in your Omnidex."));
+    sec.appendChild(A.el("p", "hint", "Tap a flower to tick it once it's in your Omnidex. Dotted green = you can breed it now."));
     redraw = function () { drawLinks(wrap, svg, T); };
     requestAnimationFrame(redraw);
     return sec;
