@@ -1120,17 +1120,24 @@
     qs.forEach(function (q) { qsel.appendChild(new Option(q[1], q[0])); });
     if (!qs.some(function (q) { return q[0] === strPick.q; })) strPick.q = 1;
     if (qs.length) qsel.value = String(strPick.q);
+    function rank(pool, rows, noStr) {
+      pool.forEach(function (r) {
+        if (r.feast) return;
+        const fx = dishFx(r);
+        if (fxPick && !(fx && fx[1].some(function (b) { return fxFamily(b) === fxPick; }))) return;
+        if (!fx || fx[0] == null) { noStr.push(r); return; }
+        const dv = it ? S.dishValueWith(r, it, strPick.q) : S.dishValue(r);
+        if (!dv) { if (!it) noStr.push(r); return; }
+        rows.push({ r: r, str: fx[0], dv: dv, ratio: dv.v > 0 ? fx[0] / dv.v : Infinity });
+      });
+      rows.sort(function (a, b) { return b.ratio - a.ratio || b.str - a.str || a.r.name.localeCompare(b.r.name); });
+      return rows;
+    }
     const rows = [], noStr = [];
-    learnedRecipes().forEach(function (r) {
-      if (r.feast) return;
-      const fx = dishFx(r);
-      if (fxPick && !(fx && fx[1].some(function (b) { return fxFamily(b) === fxPick; }))) return;
-      if (!fx || fx[0] == null) { noStr.push(r); return; }
-      const dv = it ? S.dishValueWith(r, it, strPick.q) : S.dishValue(r);
-      if (!dv) { if (!it) noStr.push(r); return; }
-      rows.push({ r: r, str: fx[0], dv: dv, ratio: dv.v > 0 ? fx[0] / dv.v : Infinity });
-    });
-    rows.sort(function (a, b) { return b.ratio - a.ratio || b.str - a.str || a.r.name.localeCompare(b.r.name); });
+    rank(learnedRecipes(), rows, noStr);
+    // A recipe you haven't learned yet with more Strength per Dough than your best.
+    const notYet = rank(available("recipes").filter(function (r) { return !isDone(r); }), [], [])[0];
+    const better = notYet && (!rows.length || notYet.ratio > rows[0].ratio) ? notYet : null;
     const nodes = rows.map(function (x, i) {
       const note = el("span", "str-note" + (i === 0 ? " best" : ""));
       note.appendChild(el("b", null, "#" + (i + 1) + " · " + (x.ratio === Infinity ? "free" : (Math.round(x.ratio * 100) / 100) + " Strength per Dough")));
@@ -1141,6 +1148,8 @@
     if (!it) noStr.sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (r) {
       nodes.push(renderRow(r, { note: el("span", "str-note na", "Strength or price not known yet") }));
     });
+    if (better) nodes.unshift(el("li", "better-learn", "★ Better once learned: " + better.r.name + " — " +
+      (better.ratio === Infinity ? "free" : (Math.round(better.ratio * 100) / 100) + " Strength per Dough") + " (Strength +" + better.str + ")"));
     fillList(list, empty, nodes);
     empty.textContent = it ? "None of your learned dishes" + (fxPick ? " with this effect" : "") + " uses " + it.name + (qs.length ? " at this quality." : ".") : strPick.item ? "Nothing by that name." : learnedRecipes().length ? "No learned dish with this effect." : "No learned recipes yet. In Omnidex → Recipes, tick a recipe once you've cooked it.";
   }

@@ -146,7 +146,7 @@
   const HAT_NAME = { 1: "Beginner", 2: "Proficient", 3: "Mastered", 4: "Perfect" };
 
   // ---------- the options ----------
-  function options(it, q, n) {
+  function options(it, q, n, pool) {
     const out = [];
     const shop = shopValue(it, q);
     const mk = marketValue(it, q);
@@ -164,7 +164,7 @@
     const rawUnit = Math.max(shop.v || 0, mk ? mk.v : 0);
     if (shop.v == null) return out;
 
-    A.learnedRecipes().forEach(function (r) {
+    (pool || A.learnedRecipes()).forEach(function (r) {
       if (r.feast) return;
       const slots = r.ingredients.map(A.parseSlot);
       if (!slots.length || slots.some(function (s) { return s.unknown; })) return;
@@ -342,6 +342,12 @@
     const raws = opts.filter(function (o) { return o.kind === "raw" && o.total != null; }).map(function (o) { return o.total; });
     const rawBest = raws.length ? Math.max.apply(null, raws) : null;
     let rank = 0;
+    // A recipe you haven't learned yet that would do better than everything above.
+    const top = opts.filter(function (o) { return o.total != null; })[0];
+    const notYet = options(it, state.q, state.n, A.available("recipes").filter(function (r) { return !A.isDone(r); }))
+      .filter(function (o) { return o.kind === "cook" && o.total != null; }).sort(function (a, b) { return b.total - a.total; })[0];
+    if (notYet && (!top || notYet.total > top.total))
+      list.appendChild(el("li", "better-learn", "★ Better once learned: " + notYet.title + " — " + (notYet.est ? "≈ " : "") + notYet.total + " Dough in all"));
     opts.forEach(function (o) { list.appendChild(card(o, o.total == null ? -1 : rank, null, rawBest)); if (o.total != null) rank++; });
     if (it.cat === "bugs") list.appendChild(el("li", "sale-none", "Bugs aren't cooked: selling is the only way."));
     else if (!opts.some(function (o) { return o.kind === "cook"; }))

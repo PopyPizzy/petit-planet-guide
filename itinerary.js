@@ -115,7 +115,7 @@
   }
   // What's in the Cook basket, and the dish from it that sells best.
   function basket() { try { return JSON.parse(localStorage.getItem("pp.cook.v1")) || []; } catch (e) { return []; } }
-  function bestSellFromBasket() {
+  function bestSellFromBasket(pool) {
     const pantry = new Set(basket());
     if (!pantry.size || !window.PPSale) return { empty: !pantry.size };
     const P = A.parents || {}, PRO = A.produce || [];
@@ -125,7 +125,7 @@
       return Array.from(pantry).some(function (p) { return (P[p] || []).indexOf(k) !== -1; });
     }
     let best = null;
-    learned().forEach(function (r) {
+    (pool || learned()).forEach(function (r) {
       const slots = r.ingredients.map(A.parseSlot);
       if (!slots.length || slots.some(function (s) { return s.unknown || !s.options.some(have); })) return;
       const dv = window.PPSale.dishValue(r);
@@ -170,7 +170,11 @@
     const b = bestSellFromBasket();
     if (b.empty) out.push({ id: "d-dish", t: "Tick what's in your basket in Cook", d: "Then the plan finds the dish that sells best.", go: "cook", need: true });
     else if (b.none) out.push({ id: "d-dish", t: "Nothing to cook from your basket", d: "Add ingredients in Cook to find a dish to sell.", go: "cook", info: true });
-    else out.push({ id: "d-dish", t: "Cook and sell " + b.r.name, d: "Sells for " + (b.est ? "≈ " : "") + b.v + " Dough — the best from your basket", go: "cook" });
+    else {
+      const u = bestSellFromBasket(unlearned());
+      out.push({ id: "d-dish", t: "Cook and sell " + b.r.name, d: "Sells for " + (b.est ? "≈ " : "") + b.v + " Dough — the best from your basket",
+        note: u.r && u.v > b.v ? "★ Better once learned: " + u.r.name + " (sells for " + (u.est ? "≈ " : "") + u.v + ")" : null, go: "cook" });
+    }
     const g = window.PPGrow && window.PPGrow.summary();
     if (g && g.free) out.push({ id: "d-grow", t: "Plant for Dough", d: Object.keys(g.seeds).map(function (k) { return g.seeds[k] + " " + k; }).join(", ") || "See What to grow", go: "grow" });
     return out;
@@ -217,9 +221,13 @@
     const NB = window.PPNeighbors, data = window.PP_NEIGHBORS;
     const res = NB ? NB.residents() : [];
     const names = {}; learned().forEach(function (r) { names[r.name] = 1; });
+    const could = {}; unlearned().forEach(function (r) { could[r.name] = 1; });
     res.forEach(function (n) {
       const can = (n.loved || []).filter(function (g) { return names[g]; });
-      if (can.length) out.push({ id: "s-gift-" + n.slug, t: "Cook " + can.join(" or ") + " for " + n.name, d: n.name + " loves " + (can.length > 1 ? "them" : "it"), go: "cook" });
+      const learn = (n.loved || []).filter(function (g) { return could[g]; });
+      const note = learn.length ? "★ Also loved, once learned: " + learn.join(", ") : null;
+      if (can.length) out.push({ id: "s-gift-" + n.slug, t: "Cook " + can.join(" or ") + " for " + n.name, d: n.name + " loves " + (can.length > 1 ? "them" : "it"), note: note, go: "cook" });
+      else if (learn.length) out.push({ id: "s-gift-" + n.slug, t: "Learn " + learn.join(" or ") + " for " + n.name, d: n.name + " loves " + (learn.length > 1 ? "them" : "it") + ". You haven't learned a dish they love yet.", go: "recipes", info: true });
     });
     if (NB && NB.birthdays) NB.birthdays().forEach(function (txt, i) { out.push({ id: "s-bday-" + i, t: "🎂 " + txt, go: "nb", info: true }); });
     // the Journey steps closest to lighting up
