@@ -139,7 +139,8 @@
     $("furn-types").hidden = mode !== "type";
     const cards = mode === "cards" && !!window.PPInspo;
     $("card-group").hidden = !cards;
-    document.querySelectorAll("#furn-show button").forEach(function (b) { b.textContent = cards ? { all: "All", not: "Not owned", owned: "Owned", wish: "♥ Wishlist" }[b.dataset.show] : { all: "All", not: "Not yet", owned: "Owned", wish: "♥ Wishlist" }[b.dataset.show]; });
+    document.querySelectorAll("#furn-show button").forEach(function (b) { b.textContent = cards ? { all: "All", not: "Not owned", owned: "Owned", notcrafted: "Not crafted", wish: "♥ Wishlist" }[b.dataset.show] : { all: "All", not: "Not yet", owned: "Owned", notcrafted: "Not crafted", wish: "♥ Wishlist" }[b.dataset.show]; b.hidden = b.dataset.show === "notcrafted" && !cards; });
+    if (!cards && show === "notcrafted") show = "all";
     $("furn-search").placeholder = cards ? "Search cards, materials or where to get them..." : "Search furniture or sets...";
     document.querySelectorAll("#furn-types button").forEach(function (b) {
       const on = b.dataset.type === type; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on ? "true" : "false");

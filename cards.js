@@ -240,6 +240,7 @@
     if (show === "not" && learned(c.slug)) return false;
     if (show === "owned" && !learned(c.slug)) return false;
     if (show === "wish" && !FP.wished(c.slug)) return false;
+    if (show === "notcrafted" && (c.gift || crafted(c.slug))) return false;
     if (q) {
       const s = source(c.slug);
       const hay = (c.name + " " + c.craft + " " + (s ? s.join(" ") : "") + " " + (c.set && FP.sets()[c.set] ? FP.sets()[c.set][0] : "")).toLowerCase();
