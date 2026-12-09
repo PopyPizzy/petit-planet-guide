@@ -111,7 +111,7 @@
     const host = $("furn-groups");
     host.replaceChildren();
     if (mode === "set") {
-      Object.keys(F.sets).sort(function (a, b) { return F.sets[a][0].localeCompare(F.sets[b][0]); }).forEach(function (s) {
+      Object.keys(F.sets).forEach(function (s) {
         const items = setPieces(s);
         if (!items.length || !items.some(passes)) return;
         const done = items.every(function (p) { return owned(p.slug); });
