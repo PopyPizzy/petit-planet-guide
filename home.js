@@ -72,10 +72,11 @@
     av.appendChild(img);
     box.appendChild(av);
     const text = el("span", "hb-text");
-    text.appendChild(el("span", "hb-planet", s.planetName || "Your planet"));
-    text.appendChild(el("span", "hb-sub", (s.name ? s.name + " · " : "") + (s.galaxy === "taffeh" ? "Taffeh" : "Hexia") +
+    // Your name big; your planet underneath.
+    text.appendChild(el("span", "hb-planet", s.name || "Traveler"));
+    text.appendChild(el("span", "hb-sub", (s.planetName ? s.planetName + " · " : "") + (s.galaxy === "taffeh" ? "Taffeh" : "Hexia") +
       " · Luca Arbor Lv. " + s.luca));
-    if (!s.planetName) text.appendChild(el("span", "hb-hint", "Tap to name your planet"));
+    if (!s.planetName || !s.name) text.appendChild(el("span", "hb-hint", !s.name ? "Tap to add your name" : "Tap to name your planet"));
     box.appendChild(text);
     const g = el("img", "hb-galaxy");
     g.src = "icons/galaxy-" + (s.galaxy === "taffeh" ? "taffeh" : "hexia") + ".png"; g.alt = s.galaxy === "taffeh" ? "Taffeh" : "Hexia";

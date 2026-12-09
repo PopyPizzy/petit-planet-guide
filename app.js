@@ -1332,6 +1332,7 @@
       settings.name = this.value.trim().slice(0, 24);
       this.value = settings.name;
       saveSettings();
+      renderHome();
     });
     $("set-name").addEventListener("keydown", function (e) { if (e.key === "Enter") this.blur(); });
     $("set-planet").addEventListener("change", function () {
