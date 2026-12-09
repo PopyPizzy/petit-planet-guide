@@ -1791,3 +1791,4 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .br-nexthead { font: inherit; color: var(--text); width: 100%; display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
 .br-nexttitle { font-size: 1.15rem; font-weight: 900; flex: 1; }
 .br-nexthead .count { font-weight: 900; color: var(--muted); }
+.tool-mask { background: currentColor; -webkit-mask: var(--m) center / 20px 20px no-repeat; mask: var(--m) center / 20px 20px no-repeat; }
