@@ -204,6 +204,7 @@ window.PP_DATA.wardrobe = {"pieces":[["abundant-harvest-bff-outfit","Abundant Ha
 ["explorers-sneakers","Explorer's Sneakers","shoes","Gray & Brown","explorer",2,"Loomix Mart",100,1],
 ["explorers-top","Explorer's Top","top","White","explorer",2,"Loomix Mart",150,1],
 ["fernograff-beanie","Fernograff Beanie","acc","Red","fernograff",2,"Loomix Mart",90,1],
+    ["green-cuffed-beanie","Green Cuffed Beanie","acc","Green","",3,"Glenn's Goods",98,1,490],
 ["fernograff-jacket","Fernograff Jacket","top","Black & Red","fernograff",2,"Loomix Mart",150,1],
 ["fernograff-pants","Fernograff Pants","bottom","Black & Red","fernograff",2,"Loomix Mart",120,1],
 ["fernograff-sneakers","Fernograff Sneakers","shoes","Black","fernograff",2,"Loomix Mart",110,1],

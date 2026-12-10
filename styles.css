@@ -1981,3 +1981,66 @@ button.sea-tile { cursor: pointer; }
 /* Increased yield: a yellow dot in the top-left corner (works alongside the quality badge) */
 .cell .ydot { position: absolute; top: -3px; left: -3px; width: 11px; height: 11px; border-radius: 50%; background: #ffd93b; border: 1.5px solid #fff; z-index: 2; box-shadow: 0 0 0 1px rgba(120, 90, 0, .35); }
 .markchips .ydot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #ffd93b; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(120, 90, 0, .35); }
+/* ---------- Flowers: Breed / Dye ---------- */
+.br-top { margin: 4px auto 8px; }
+.br-top button { padding: 7px 22px; font-weight: 800; }
+.dy-pick { display: grid; gap: 8px; }
+.dy-hair { display: grid; gap: 4px; font-weight: 800; }
+.dy-hair select { font: inherit; padding: 8px 10px; border-radius: 12px; border: 1.5px solid var(--line, #d9cfb2); background: var(--panel); color: var(--text); }
+.dy-all { font-size: .84rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.dy-layer { margin: 6px auto 8px; }
+.dy-grid { display: grid; gap: 6px; }
+.dy-row { display: grid; grid-template-columns: 86px 1fr 34px; align-items: center; gap: 6px; padding: 3px 4px; border-radius: 12px; }
+.dy-row.sel { background: rgba(255, 217, 59, .16); box-shadow: inset 0 0 0 2px #f2c230; }
+.dy-fam { display: flex; align-items: center; gap: 6px; font: inherit; font-weight: 800; font-size: .86rem; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+span.dy-fam { cursor: default; }
+.dy-dot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .8); box-shadow: 0 0 0 1px rgba(0, 0, 0, .25); flex: none; vertical-align: -3px; }
+.dy-dot.sm { width: 11px; height: 11px; border-width: 1px; vertical-align: -1px; }
+.dy-shades { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+.dy-shade { position: relative; aspect-ratio: 1; min-width: 0; border-radius: 42% 58% 50% 50% / 55% 45% 55% 45%; background: var(--c); border: 2px dashed rgba(255, 255, 255, .55); opacity: .5; cursor: pointer; padding: 0; }
+.dy-shade.on { opacity: 1; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
+.dy-tick { position: absolute; right: -4px; bottom: -4px; width: 15px; height: 15px; border-radius: 50%; background: #f2c230; color: #3b2a00; font-size: 10px; font-weight: 900; line-height: 15px; text-align: center; }
+.dy-n { font-size: .78rem; font-weight: 800; color: var(--muted); text-align: right; }
+.dy-n.full { color: #8bc96b; }
+.dy-plan h3 { display: flex; align-items: center; gap: 6px; }
+.dy-chance { font-weight: 700; font-size: .88rem; margin: 4px 0 8px; }
+.dy-chance.done { color: var(--muted); }
+.dy-ways { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 8px; }
+.dy-way { border-radius: 14px; padding: 8px 10px; background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .12); }
+.dy-way.ok { box-shadow: inset 0 0 0 2px #8bc96b; }
+.dy-wf { display: flex; align-items: center; gap: 8px; }
+.dy-fpic { width: 38px; height: 38px; object-fit: contain; flex: none; }
+.dy-wname { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .88rem; }
+.dy-cols { display: inline-flex; gap: 3px; }
+.dy-have { font-weight: 800; font-size: .82rem; padding: 2px 8px; border-radius: 999px; background: rgba(139, 201, 107, .25); }
+.dy-have.short { background: rgba(240, 100, 79, .25); }
+.dy-short { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .8rem; margin: 2px 0 4px 46px; }
+.dy-cost { font-size: .78rem; color: var(--muted); margin: 4px 0 0; }
+.dy-stock summary, .dy-tags summary { font-weight: 800; cursor: pointer; }
+.dy-sgroup { display: flex; align-items: center; gap: 6px; margin: 10px 0 4px; font-size: .88rem; }
+.dy-slist, .dy-tlist { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.dy-sitem { display: flex; align-items: center; gap: 8px; }
+.dy-sitem .dy-fpic { width: 32px; height: 32px; }
+.dy-sname { flex: 1; font-size: .86rem; font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.dy-sitem.g-blue .dy-sname { color: #8fc3ff; }
+.dy-sitem.g-purple .dy-sname { color: #c9a2ff; }
+.dy-sitem.g-gold .dy-sname { color: #f2c230; }
+.dy-num { width: 64px; font: inherit; padding: 5px 6px; border-radius: 10px; border: 1.5px solid var(--line, #d9cfb2); text-align: center; background: var(--panel); color: var(--text); }
+.dy-titem { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.dy-tname { flex: 1; display: grid; gap: 2px; font-size: .86rem; }
+.dy-tname .hint { margin: 0; font-size: .76rem; }
+.dy-badge { display: block; margin: 4px auto 0; border: 0; border-radius: 999px; background: #2a3a66; color: #fff6dc; font: inherit; font-size: .74rem; font-weight: 800; padding: 3px 10px; cursor: pointer; }
+.dye-sheet .dy-grid { margin: 6px 0 12px; }
+.dye-sheet .btn { width: 100%; }
+.dy-plan h3.plant-group-head { justify-content: flex-start; text-align: left; }
+.dye-sheet, .dye-sheet h2, .dye-sheet .dy-fam { color: #3b2f1f; }
+.dye-sheet .dy-n { color: #7a6a52; }
+.dye-sheet .dy-shade { border-color: rgba(90, 70, 40, .35); }
+.dye-sheet .dy-shade.on { border-color: #fff; }
+.dy-sitem input.dy-num, .dy-titem input.dy-num { width: 64px; max-width: 64px; flex: 0 0 64px; }
+.dy-sitem.faded { opacity: .45; }
+.dy-breed { border: 0; border-radius: 999px; background: #f2c230; color: #3b2a00; font: inherit; font-size: .8rem; font-weight: 900; padding: 4px 12px; cursor: pointer; box-shadow: 0 2px 0 #b8901c; }
+/* Breed it and the trade buttons wear your galaxy's colour */
+.dy-breed { background: var(--green); color: #fff; box-shadow: 0 2px 0 var(--green-deep); }
+.trade-mini, .trade-link.in-finish { background: var(--green); color: #fff; box-shadow: 0 2px 0 var(--green-deep); }
+.trade-note { background: var(--green-deep); color: #fff; }

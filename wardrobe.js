@@ -113,6 +113,8 @@
     }
     b.addEventListener("click", function () { if (nb) { setHas(p.slug, !has(p.slug)); save(); } else if (p.shop !== START) toggleOwned(p.slug); });
     box.appendChild(b);
+    // Hairstyles you own: the dyes unlocked on it (dye.js)
+    if (!nb && on && p.type === "hair" && window.PPDye) box.appendChild(window.PPDye.badge(p.slug));
     if (!nb && (!on || wish)) {
       const h = A.el("button", "wheart" + (wish ? " on" : ""), wish ? "♥" : "♡");
       h.type = "button";

@@ -131,7 +131,7 @@
     document.querySelectorAll("#cat-switch-p button").forEach(function (b) {
       b.addEventListener("click", function () { if (b.dataset.cat !== "plants") A.openCat(b.dataset.cat); });
     });
-    $("plant-breed").addEventListener("click", function () { A.showView("breed"); });
+    $("plant-breed").addEventListener("click", function () { if (window.PPBreed) window.PPBreed.open(); else A.showView("breed"); });
     render();
     A.renderHome();
   }

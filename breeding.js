@@ -10,13 +10,17 @@
   const $ = function (id) { return document.getElementById(id); };
   let st = { mode: "flower", kind: null, want: null, p1: null, p2: null, open: null, more: false };
   try { Object.assign(st, JSON.parse(localStorage.getItem(STORE)) || {}); } catch (e) { /* first time */ }
+  // "I want…" and "Parents" are gone: Breed keeps Tree and My beds; Dye is the other top tab (dye.js).
+  if (st.mode !== "beds") st.mode = "flower";
+  if (st.top !== "dye") st.top = "breed";
   function keep() { try { localStorage.setItem(STORE, JSON.stringify(st)); } catch (e) { /* full */ } }
 
   // ---------- data ----------
   // KINDS: [{ kind, colours: [{ c, name, grade, pic }], pairs: [{ r, a, b, mine }] }]
   function build() {
     const P = window.PP_DATA.plants, B = window.PP_DATA.breeding || {};
-    KINDS = (P.flowers || []).filter(function (g) { return B[g[0]] || g[1].some(function (e) { return e[0] > 0; }); }).map(function (g) {
+    // A flower with no known pairs yet (Petunia) stays out of the Tree until someone finds them.
+    KINDS = (P.flowers || []).filter(function (g) { return B[g[0]] || mine().some(function (m) { return m[0] === g[0]; }); }).map(function (g) {
       const kind = g[0];
       const colours = g[1].map(function (e) { return { c: e[1].replace(new RegExp(" " + kind + "$"), ""), name: e[1], grade: e[0] || 0, pic: e[2] }; });
       const pairs = (B[kind] || []).map(function (p) { return { r: p[0], a: p[1], b: p[2] }; });
@@ -199,7 +203,7 @@
     box.appendChild(h);
     if (st.nextHide) return box;
     if (!n.length) {
-      box.appendChild(A.el("p", "hint", "Nothing to breed from what's in your Omnidex. Tick the flowers you have in Plants › Flowers, or pick a colour in \"I want…\" to see where to start."));
+      box.appendChild(A.el("p", "hint", "Nothing to breed from what's in your Omnidex. Tick the flowers you have in Plants › Flowers, or plan a hair dye in Dye: it tells you which colours to breed."));
       return box;
     }
     box.appendChild(A.el("p", "hint", "You have both parents but not the flower they grow. Tap + for its family tree and how to plant it."));
@@ -773,8 +777,20 @@
     const K = curK();
     root.replaceChildren();
     redraws = [];
+    const top = A.el("div", "seg br-top");
+    [["breed", "Breed"], ["dye", "Dye"]].forEach(function (m) {
+      const b = A.el("button", st.top === m[0] ? "active" : null, m[1]);
+      b.type = "button"; b.setAttribute("aria-pressed", st.top === m[0] ? "true" : "false");
+      b.addEventListener("click", function () { st.top = m[0]; keep(); render(); });
+      top.appendChild(b);
+    });
+    root.appendChild(top);
+    if (st.top === "dye") {
+      if (window.PPDye) root.appendChild(window.PPDye.view());
+      return;
+    }
     const seg = A.el("div", "seg br-mode");
-    [["flower", "Tree"], ["want", "I want…"], ["parents", "Parents"], ["beds", "My beds"]].forEach(function (m) {
+    [["flower", "Tree"], ["beds", "My beds"]].forEach(function (m) {
       const b = A.el("button", st.mode === m[0] ? "active" : null, m[1]);
       b.type = "button"; b.setAttribute("aria-pressed", st.mode === m[0] ? "true" : "false");
       b.addEventListener("click", function () { st.mode = m[0]; st.open = null; keep(); render(); });
@@ -794,13 +810,13 @@
     }, "br-kinds"));
     if (!K) root.appendChild(A.el("p", "empty", "Pick one or more flowers above."));
     if (K) {
-      root.appendChild(st.mode === "want" ? wantView(K) : st.mode === "parents" ? parentsView(K) : st.mode === "beds" ? bedsView(K) : treeView(K));
+      root.appendChild(st.mode === "beds" ? bedsView(K) : treeView(K));
       if (st.mode !== "beds" && !K.all) root.appendChild(addPanel(K));
     }
     root.appendChild(rules());
   }
   // Opens the tool on one pair (from Plan my day or Breed next).
-  function open() { if (A) { A.showView("breed"); render(); } }
+  function open() { if (A) { st.top = "breed"; keep(); A.showView("breed"); render(); } }
 
   function start() {
     A = window.PPApp;
@@ -811,7 +827,10 @@
     window.addEventListener("resize", function () { if (!$("view-breed").hidden) redraws.forEach(function (f) { f(); }); });
     document.addEventListener("click", function (e) { if (e.target.closest('[data-tool="breed"], #plant-breed')) setTimeout(render, 0); });
   }
-  window.PPBreed = { render: render, open: open,
+  // From Dye: the Tree of one flower, to breed a colour you're short of.
+  function openTree(kind) { st.top = "breed"; st.mode = "flower"; st.kinds = [kind]; st.open = null; keep(); open(); window.scrollTo(0, 0); }
+  function setTop(t) { st.top = t; keep(); }
+  window.PPBreed = { render: render, open: open, openTree: openTree, setTop: setTop, stock: function () { return stock(); }, hasPairs: function (kind) { if (!KINDS.length && A) build(); return KINDS.some(function (k) { return k.kind === kind; }); },
     beds: function () { return A ? beds().map(function (b, i) { return { n: i + 1, id: b.id, kind: b.kind, day: dayOf(b) }; }) : []; },
     openBeds: function () { st.mode = "beds"; keep(); open(); }, next: function () { if (!KINDS.length && A) build(); return next().map(function (x) { return { kind: x.K.kind, r: x.p.r, a: x.p.a, b: x.p.b, grade: x.g }; }); } };
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);

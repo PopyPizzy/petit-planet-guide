@@ -1,7 +1,7 @@
 // Offline support. Network first, so a new version shows up as soon as the phone is online;
 // the cache is only used when there's no connection.
 // Bump VERSION whenever app files or data change.
-const VERSION = "pp-guide-v145";
+const VERSION = "pp-guide-v146";
 const FILES = [
   "./",
   "index.html",
@@ -11,7 +11,7 @@ const FILES = [
   "sale.js",
   "crop-icons.js",
   "grow.js",
-  "plants.js", "wardrobe.js", "theme.js", "data/wardrobe.js", "furniture.js", "data/furniture.js", "cards.js", "data/inspo.js", "breeding.js", "data/breeding.js", "icons/inspo-card.png", "itinerary.js", "icons/cat-furniture.png",
+  "plants.js", "wardrobe.js", "theme.js", "data/wardrobe.js", "furniture.js", "data/furniture.js", "cards.js", "data/inspo.js", "breeding.js", "dye.js", "data/dye.js", "data/breeding.js", "icons/inspo-card.png", "itinerary.js", "icons/cat-furniture.png",
   "home.js",
   "icons/skill-cook.png", "icons/nav-tools.png", "icons/nav-neighbors.png", "icons/cur-flower.png", "icons/cur-sprout.png", "icons/cur-coin.png", "icons/cur-archiboo.png", "icons/cur-anchor.webp", "icons/nb-shirt.png", "icons/nb-wardrobe.png",
   "data/neighbors.js", "data/dish-effects.js", "icons/cat-plants.png", "icons/pl-crops.png", "icons/pl-flowers.png", "icons/pl-wild.png", "icons/pl-mushrooms.png", "icons/jr-gifts.png", "icons/jr-requests.png", "icons/jr-chats.png", "icons/jr-islet.png", "icons/jr-yunguo.png", "icons/jr-harpeno.png", "icons/jr-isaki.png", "icons/jr-manna.png", "icons/fx-power-spread.png", "icons/fx-anglers-strength.png", "icons/fx-lightfoot.png", "icons/fx-mighty-strike.png", "neighbors.js", "starsea.js", "data/starsea.js", "maps/map-h83.webp", "maps/map-t31.webp", "maps/map-h84.webp", "icons/tick-dock.png", "icons/tick-dock-off.png", "icons/tick-star.png", "icons/tick-star-off.png", "icons/tick-box.png", "icons/tick-box-off.png", "data/snowfall-new.js", "icons/spec-stone.png", "icons/spec-quartz.png", "icons/spec-iron-ore.png", "icons/spec-goldflux-ore.png", "icons/trade-rack.png", "icons/isl-ore.png", "icons/isl-spec1.png", "icons/isl-crop.png", "icons/isl-salt.png", "icons/isl-fresh.png", "icons/isl-insect.png", "icons/isl-spec2.png", "icons/isl-shore.png", "icons/isl-plusgame.png", "icons/isl-plusfish.png", "icons/isl-plusinsect.png", "icons/isl-plusbeach.png", "img/neighbors/harpeno.png", "img/neighbors/yunguo.png", "img/neighbors/isaki.png", "img/neighbors/manna.png", "img/neighbors/tika.png", "img/neighbors/heyu.png", "img/neighbors/dorjelang.png", "img/neighbors/msafiri.png", "img/neighbors/medowlyn.png", "img/neighbors/rebella.png", "icons/ing-vegetables.png", "icons/ing-fruit.png",
