@@ -109,7 +109,9 @@
       const one = { onepiece: "One-piece", top: "Top", bottom: "Bottom", socks: "Socks", shoes: "Footwear", acc: "Accessory", hair: "Hair", eyes: "Eyes", brows: "Eyebrows" }[p.type];
       b.appendChild(A.el("span", "wsub", [one, p.color].filter(Boolean).join(" · ")));
       if (p.sell) b.appendChild(A.el("span", "wsub", "Sells " + p.sell.toLocaleString("en") + " Dough"));
-      if (p.shop) b.appendChild(A.el("span", "wsub csrc", p.shop + (p.buy ? " · " + p.buy.toLocaleString("en") : "")));
+      // Loomix Mart sells hair and eyes for Footprints; Glenn's Goods for Dough.
+      const cur = p.shop === "Loomix Mart" && (p.type === "hair" || p.type === "eyes") ? " Footprints" : p.shop === "Glenn's Goods" ? " Dough" : "";
+      if (p.shop) b.appendChild(A.el("span", "wsub csrc", p.shop + (p.buy ? " · " + p.buy.toLocaleString("en") + cur : "")));
     }
     b.addEventListener("click", function () { if (nb) { setHas(p.slug, !has(p.slug)); save(); } else if (p.shop !== START) toggleOwned(p.slug); });
     box.appendChild(b);
