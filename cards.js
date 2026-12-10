@@ -362,6 +362,7 @@
       const h = have[t[0]];
       if (h != null) nm.appendChild(A.el("span", "cs-togo" + (h >= t[1] ? " ok" : ""), h >= t[1] ? "you have enough" : (t[1] - h) + " to go"));
       li.appendChild(nm);
+      if (h != null && h < t[1] && A.tradeButton) li.appendChild(A.tradeButton(t[0]));
       const lab = A.el("label", "cs-have");
       lab.appendChild(document.createTextNode("Have "));
       const i = document.createElement("input"); i.type = "number"; i.min = "0"; i.inputMode = "numeric"; i.value = h != null ? h : "";

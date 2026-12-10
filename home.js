@@ -321,7 +321,11 @@
     const go = el("button", "btn small", "Open Catch now");
     go.type = "button";
     go.addEventListener("click", function () { A.showView("now"); });
-    box.appendChild(go);
+    const row = el("div", "hf-actions");
+    row.appendChild(go);
+    const tr = document.getElementById("trade-home");
+    if (tr) { const c = tr.cloneNode(true); c.id = "trade-finish"; c.hidden = false; c.classList.add("in-finish"); row.appendChild(c); tr.hidden = true; }
+    box.appendChild(row);
   }
 
   // ---------- skills ----------

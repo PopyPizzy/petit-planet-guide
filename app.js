@@ -532,7 +532,12 @@
       else sub.appendChild(el("span", null, item.level == null ? "Freestyle" : "Cooking Lv. " + item.level));
       sub.appendChild(fxLine(item));
       if (!done) sub.appendChild(withIcon("span", null, "lock", "ingredients hidden"));
-      if (opts.missing) sub.appendChild(el("span", "need", "Missing: " + opts.missing));
+      if (opts.missing) {
+        sub.appendChild(el("span", "need", "Missing: " + opts.missing));
+        // Only one thing missing: a trade could finish it (the first option of that slot)
+        // A general kind (Grain, Fruit, Fish…) isn't an item name: open the board without copying
+        if (opts.trade) sub.appendChild(tradeButton(GENERAL.has(opts.trade) || PARENTS[opts.trade] || ["Produce", "Flower", "Mushroom", "Meat"].indexOf(opts.trade) !== -1 ? null : opts.trade));
+      }
       if (opts.note) sub.appendChild(opts.note);
     } else {
       const t = TIME_INFO[item.time] || TIME_INFO.all;
@@ -602,11 +607,42 @@
       facts.appendChild(withIcon("span", "fact", window.PP_ICONS[item.location] ? item.location : "sparkle", item.location));
       if (item.set) facts.appendChild(withIcon("span", "fact gold", "sparkle", item.set));
       if (item.unverified) facts.appendChild(el("span", "fact warn", "unverified"));
+      facts.appendChild(tradeButton(item.name, "Find trades"));
     }
     details.appendChild(facts);
     if (hasQuality(item)) details.appendChild(qualityPicker(item));
     li.appendChild(details);
     return li;
+  }
+
+  // Trading board (gameta.gg): its search can't be linked to, so the item's name is copied on the way.
+  const TRADE_URL = "https://gameta.gg/petit-planet/trading/?tab=requests";
+  function tradeNote(text) {
+    let n = document.getElementById("trade-note");
+    if (!n) { n = el("div", "trade-note"); n.id = "trade-note"; n.setAttribute("role", "status"); document.body.appendChild(n); }
+    n.textContent = text;
+    n.classList.add("on");
+    clearTimeout(tradeNote.t);
+    tradeNote.t = setTimeout(function () { n.classList.remove("on"); }, 3200);
+  }
+  // name = null: a general kind (Grain, Fruit…) – the button just opens the board, nothing is copied.
+  function tradeButton(name, label) {
+    const b = el("button", "trade-mini");
+    b.type = "button";
+    b.title = name ? "Find " + name + " on the trading board (copies the name)" : "Open the trading board";
+    b.setAttribute("aria-label", b.title);
+    const im = el("img"); im.src = "icons/trade-rack.png"; im.alt = "";
+    b.appendChild(im);
+    if (label) b.appendChild(el("span", null, label));
+    b.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (!name) { window.open(TRADE_URL, "_blank", "noopener"); return; }
+      const done = function (ok) { tradeNote(ok ? "Copied \u201C" + name + "\u201D: paste it in the search bar" : "Search for \u201C" + name + "\u201D on the trading board"); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(name).then(function () { done(true); }, function () { done(false); });
+      else done(false);
+      window.open(TRADE_URL, "_blank", "noopener");
+    });
+    return b;
   }
 
   function fillList(listEl, emptyEl, nodes) {
@@ -1128,7 +1164,7 @@
       const miss = missingSlots(r);
       if (miss === null) return;
       if (miss.length === 0) can.push(r);
-      else if (miss.length === 1 && pantry.size) almost.push({ r: r, note: miss[0].label });
+      else if (miss.length === 1 && pantry.size) almost.push({ r: r, note: miss[0].label, trade: miss[0].options[0] });
     });
     const fxPick = $("cook-fx") ? $("cook-fx").value : "";
     if (fxPick) {
@@ -1143,7 +1179,7 @@
     $("cook-can-empty").textContent = !learned.length
       ? "No learned recipes yet. In Omnidex → Recipes, tick a recipe once you've cooked it: its ingredients unlock here."
       : pantry.size ? "Nothing yet with these ingredients." : "Tick some ingredients to see what you can cook.";
-    fillList($("cook-almost"), null, almost.map(function (a) { return renderRow(a.r, { open: true, missing: a.note }); }));
+    fillList($("cook-almost"), null, almost.map(function (a) { return renderRow(a.r, { open: true, missing: a.note, trade: a.trade }); }));
     $("cook-almost-title").hidden = almost.length === 0;
     const jump = $("cook-jump");
     jump.hidden = !pantry.size;
@@ -1678,6 +1714,7 @@
     icon: icon,
     // for home.js and plants.js
     el: el, showView: showView, avatarSrc: avatarSrc, setOf: setOf, setState: setState, isDone: isDone,
+    tradeButton: tradeButton, tradeUrl: TRADE_URL,
     isIslet: isIslet, isletName: isletName, isletsFor: isletsFor, isletType: isletType, zoneLabel: ZONE_LABEL,
     seaState: seaState, zoneOpen: zoneOpen, lateOpen: lateOpen, serverDay: serverDay, caught: caught, saveCaught: saveCaught, renderAll: function () { renderAll(); },
     catchableNow: catchableNow, renderHome: renderHome, artUrl: artUrl, nowWeather: nowWeather,

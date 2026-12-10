@@ -1951,3 +1951,30 @@ button.sea-tile { cursor: pointer; }
 .trade-link[hidden] { display: none; }
 .trade-link img { width: 34px; height: 34px; }
 .trade-out { opacity: .7; font-size: .85em; }
+/* Small trade buttons (copy the name, open the trading board) */
+.trade-mini { display: inline-flex; align-items: center; gap: 4px; border: 0; border-radius: 999px; background: #2a3a66; color: #fff6dc; padding: 2px 9px 2px 3px;
+  font: inherit; font-size: .74rem; font-weight: 800; cursor: pointer; vertical-align: middle; margin-left: 6px; }
+.trade-mini img { width: 22px; height: 22px; }
+.trade-mini:not(:has(span)) { padding: 2px 4px; }
+.trade-note { position: fixed; left: 50%; bottom: calc(110px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+  background: #2a3a66; color: #fff6dc; padding: 8px 14px; border-radius: 12px; font-weight: 700; font-size: .85rem; z-index: 50; transition: opacity .2s, transform .2s; max-width: 90vw; text-align: center; }
+.trade-note.on { opacity: 1; transform: translate(-50%, 0); }
+/* Finish a collection: Open Catch now on the left, Find trades here on the right */
+.hf-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.trade-link.in-finish { margin: 0; background: #2a3a66; color: #fff6dc; font-size: .82rem; padding: 3px 12px 3px 4px; }
+.trade-link.in-finish img { width: 28px; height: 28px; }
+.cs-mat .trade-mini { margin-left: 0; }
+/* Small trade buttons (copy the name, open the trading board) */
+.trade-mini { display: inline-flex; align-items: center; gap: 4px; border: 0; border-radius: 999px; background: #2a3a66; color: #fff6dc; padding: 2px 9px 2px 3px;
+  font: inherit; font-size: .74rem; font-weight: 800; cursor: pointer; vertical-align: middle; margin-left: 6px; }
+.trade-mini img { width: 22px; height: 22px; }
+.trade-mini:not(:has(span)) { padding: 2px 4px; }
+.trade-note { position: fixed; left: 50%; bottom: calc(110px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+  background: #2a3a66; color: #fff6dc; padding: 8px 14px; border-radius: 12px; font-weight: 700; font-size: .85rem; z-index: 50; transition: opacity .2s, transform .2s; max-width: 90vw; text-align: center; }
+.trade-note.on { opacity: 1; transform: translate(-50%, 0); }
+/* Finish a collection: Open Catch now on the left, Find trades here on the right */
+.hf-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.home-finish .hf-actions .btn { margin-top: 0; }
+.trade-link.in-finish { margin: 0; background: #2a3a66; color: #fff6dc; font-size: .82rem; padding: 3px 12px 3px 4px; }
+.trade-link.in-finish img { width: 28px; height: 28px; }
+.cs-mat .trade-mini { margin-left: 0; }
