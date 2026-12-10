@@ -536,7 +536,7 @@
         sub.appendChild(el("span", "need", "Missing: " + opts.missing));
         // Only one thing missing: a trade could finish it (the first option of that slot)
         // A general kind (Grain, Fruit, Fish…) isn't an item name: open the board without copying
-        if (opts.trade) sub.appendChild(tradeButton(GENERAL.has(opts.trade) || PARENTS[opts.trade] || ["Produce", "Flower", "Mushroom", "Meat"].indexOf(opts.trade) !== -1 ? null : opts.trade));
+        if (opts.trade) sub.appendChild(tradeButton(GENERAL.has(opts.trade) || PARENTS[opts.trade] || ["Produce", "Flower", "Mushroom"].indexOf(opts.trade) !== -1 ? null : opts.trade));
       }
       if (opts.note) sub.appendChild(opts.note);
     } else {
