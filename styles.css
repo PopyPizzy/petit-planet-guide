@@ -1848,3 +1848,12 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 /* Neighbor wardrobe banner */
 .wnb-banner { background: var(--panel); box-shadow: var(--shadow); border: 2px dashed var(--accent, #b0791d); border-radius: 14px; padding: 10px 14px; margin-bottom: 12px; }
 .wnb-banner p { margin: 4px 0 8px; font-size: .85rem; }
+/* Neighbor's own wardrobe: round cat button, top right of the card */
+.nb-card { position: relative; }
+.nb-card.has-nbw > .nb-head { padding-right: 64px; }
+.nb-wbtn { position: absolute; top: 12px; right: 14px; width: 46px; height: 46px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+  background: var(--panel); box-shadow: var(--shadow); display: grid; place-items: center; }
+.nb-wbtn img { width: 34px; height: 34px; }
+.nb-wbtn:active { transform: scale(.94); }
+.nb-wcount { position: absolute; right: -4px; bottom: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
+  background: var(--accent, #b0791d); color: #fff; font-size: .72rem; font-weight: 900; line-height: 20px; text-align: center; }
