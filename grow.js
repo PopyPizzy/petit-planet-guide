@@ -230,7 +230,7 @@
         name: n, days: info[0], harvests: info[1], week: week.indexOf(n) !== -1, plain: plain, purple: purple,
         unit: { plain: plain, plump: (1 - plump) * plain + plump * purple, strange: (1 - strange) * plain + strange * purple }
       };
-    }).sort(function (a, b) { return (b.week - a.week) || (b.unit.plain / b.days - a.unit.plain / a.days) || (a.days - b.days); });
+    }).sort(function (a, b) { const da = fastDays(a.days), db = fastDays(b.days); return (b.week - a.week) || (b.unit.plain / db - a.unit.plain / da) || (da - db); });
   }
 
   // Where full 3×3 beds fit on free plots, field by field.
@@ -300,6 +300,8 @@
     return { list: out, emptyLeft: rest.length - r, seedsLeft: left.total };
   }
 
+  // Growing time with FastGro (1 day off) once it's unlocked; 1-day crops don't use it.
+  function fastDays(d) { return d > 1 && lv() >= FERT_LV.FastGro ? d - 1 : d; }
   function fertilizer(s) {
     const L = lv();
     const ok = function (n) { return L >= FERT_LV[n]; };
@@ -623,11 +625,11 @@
       li.appendChild(head);
       const notes = el("div", "sale-notes");
       const c0 = s.parts[0][0];
-      notes.appendChild(el("span", "fact", "First harvest " + (s.days === 1 ? "tomorrow" : "in " + s.days + " days") +
-        (c0.harvests > 1 ? " · " + c0.harvests + " harvests over " + s.days * c0.harvests + " days" : "")));
-      notes.appendChild(el("span", "fact " + (s.days <= back ? "home" : "away"), s.days <= back ? "Ready when you're back" : "Not ready when you're back"));
+      const fz = fertilizer(s), sd = fz === "FastGro" ? s.days - 1 : s.days;   // FastGro on each growth: 1 day off
+      notes.appendChild(el("span", "fact", "First harvest " + (sd === 1 ? "tomorrow" : "in " + sd + " days") + (sd !== s.days ? " with FastGro" : "") +
+        (c0.harvests > 1 ? " · " + c0.harvests + " harvests over " + sd * c0.harvests + " days" : "")));
+      notes.appendChild(el("span", "fact " + (sd <= back ? "home" : "away"), sd <= back ? "Ready when you're back" : "Not ready when you're back"));
       if (s.parts.some(function (x) { return x[0].week; })) notes.appendChild(el("span", "fact gold", "Greenmarket buys it this week"));
-      const fz = fertilizer(s);
       notes.appendChild(el("span", "fact", fz ? "Fertilizer: " + fz : "No fertilizer yet (Farming Lv. 2)"));
       s.parts.forEach(function (x) { notes.appendChild(el("span", "fact", x[0].name + ": best to " + bestUse(x[0].name))); });
       const go = el("button", "btn small", "Plant this");
