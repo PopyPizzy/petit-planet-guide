@@ -1259,6 +1259,12 @@
     if (!ts) return;
     let lastY = window.scrollY, quietUntil = 0;
     function setH() { document.documentElement.style.setProperty("--tools-h", ts.hidden ? "0px" : ts.offsetHeight + "px"); }
+    // Stick right under the title bar, whatever its real height on this phone (notch, font size)
+    const bar = document.querySelector(".topbar");
+    function setTop() { if (bar && bar.offsetHeight) document.documentElement.style.setProperty("--top-h", bar.offsetHeight + "px"); }
+    setTop();
+    if (bar && window.ResizeObserver) new ResizeObserver(setTop).observe(bar);
+    window.addEventListener("resize", setTop);
     function set(open) {
       if (ts.classList.contains("expanded") === open) return;
       ts.classList.toggle("expanded", open);

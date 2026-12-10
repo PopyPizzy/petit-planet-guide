@@ -1937,3 +1937,6 @@ button.sea-tile { cursor: pointer; }
 .tools-switch.expanded button img, .tools-switch.expanded button .tool-ico { width: 32px; height: 32px; }
 .tools-switch.expanded button .tool-ico .ico { width: 28px; height: 28px; }
 .tools-switch.expanded button .tool-mask { -webkit-mask-size: 28px 28px; mask-size: 28px 28px; }
+/* Measured title-bar height (app.js), so nothing peeks between the title and the Tools bar */
+.tools-switch { top: var(--top-h, calc(58px + env(safe-area-inset-top))); margin-top: -1px; }
+.growbar { top: calc(var(--top-h, calc(58px + env(safe-area-inset-top))) + var(--tools-h, 0px)); }
