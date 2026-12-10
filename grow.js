@@ -186,7 +186,7 @@
       picked++; if (isPurple(t.m)) purple++;
       got.push(t.m === "plump" ? "Plump " + t.c : t.m === "strange" ? "Strange " + t.c : t.m ? "Dreamcrown " + t.c : t.c);
       const info = INFO[t.c];
-      t.k++; t.m = null; delete t.f; delete t.y;
+      t.k++; t.m = null; delete t.f; delete t.y; delete t.fd;
       if (t.k >= info[1]) { if (info[1] > 1) t.w = true; else delete field.tiles[i]; }
       else t.n = day + info[0];
     });
@@ -531,6 +531,9 @@
         if (!t || t.w) return;
         if (eraseMark == null) eraseMark = t.f === fertKind;           // first tile decides: add or remove
         if (eraseMark) delete t.f; else t.f = fertKind;
+        // FastGro takes 1 day off the growing time (t.fd remembers it, so taking it off puts the day back)
+        if (t.f === "fast" && !t.fd) { t.n -= 1; t.fd = 1; }
+        else if (t.f !== "fast" && t.fd) { t.n += 1; delete t.fd; }
       }
       else if (field.tiles[i] && markKind === "yield") {
         // Increased yield is its own yellow dot: it can sit with Plump, Strange or Dreamcrown
