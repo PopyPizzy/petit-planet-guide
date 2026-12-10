@@ -45,9 +45,16 @@
     }
     return MATR[name] || null;
   }
+  const FLOWER_SELL = { grey: 2, blue: 12, purple: 48, gold: 240 };
   function matInfo(name) {
     const m = D.mats[name] || [null, null];
     let rarity = m[0] || matRarityFromOmnidex(name), sell = m[1], est = false;
+    if (sell == null && name === "Wildgrass") sell = 1;
+    // A Plump or Strange crop is the purple-quality crop: what the shop pays for it at that quality
+    const pc = /^(Plump|Strange) (.+)$/.exec(name);
+    if (sell == null && pc && window.PPSale && window.PPSale.byName(pc[2])) sell = window.PPSale.shopValue(window.PPSale.byName(pc[2]), 3).v;
+    // Flowers sell by rarity: grey 2, blue 12, purple 48, gold 240
+    if (sell == null && inPlants("flowers", name) && FLOWER_SELL[rarity] != null) sell = FLOWER_SELL[rarity];
     if (sell == null && window.PPSale) {
       const it = window.PPSale.byName(name);
       if (it && window.PPSale.shopValue) sell = window.PPSale.shopValue(it, 1).v;
@@ -499,7 +506,7 @@
     document.addEventListener("click", function (e) { if (e.target.closest(".tabbar button, button[data-view], [data-go], .catbar button, #furn-mode button, #card-group button")) closeDetail(); });
     renderBar();
   }
-  window.PPInspo = { render: render, counts: counts, ready: ready, missing: missing, openList: openList, onOwned: onOwned,
+  window.PPInspo = { matInfo: matInfo, render: render, counts: counts, ready: ready, missing: missing, openList: openList, onOwned: onOwned,
     renderBest: renderBest, renderBar: renderBar, learned: learned, crafted: crafted, matInfo: matInfo, marker: marker, openDetail: openDetail,
     detailLines: function (slug) { const c = BYC[slug]; return c ? { mats: matsLine(c), source: sourceText(c) } : null; } };
   function ready2() { if (window.PPApp && window.PPFurniture && window.PPFurniture.pieces) start(); }
