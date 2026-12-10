@@ -426,6 +426,7 @@ window.PP_DATA.wardrobe = {"pieces":[["abundant-harvest-bff-outfit","Abundant Ha
     ["round-lab-glasses","Round Lab Glasses","acc","Brown","",1,"Glenn's Goods",40,1,200],
     ["explorers-round-glasses","Explorer's Round Glasses","acc","Yellow","",1,"Glenn's Goods",40,1,200],
     ["thinkers-round-glasses","Thinker's Round Glasses","acc","Blue","",1,"Glenn's Goods",40,1,200],
+    ["readers-round-glasses","Reader's Round Glasses","acc","Black","",1,"Glenn's Goods",40,1,200],
     ["blue-plaid-pants","Blue Plaid Pants","bottom","Blue","",1,"Glenn's Goods",50,1,250],
     ["orange-ribbed-socks","Orange Ribbed Socks","socks","Orange","",1,"Glenn's Goods",0,1],
     ["gray-fleece-sleep-mask","Gray Fleece Sleep Mask","acc","Gray","",1,"Glenn's Goods",0,1],
