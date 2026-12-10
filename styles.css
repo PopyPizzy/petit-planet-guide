@@ -1945,3 +1945,9 @@ button.sea-tile { cursor: pointer; }
 .topbar .tools-switch { position: static; flex: 1 1 100%; margin: 2px 0 0; padding: 0; background: none; box-shadow: none; }
 @media (prefers-color-scheme: dark) { .topbar .tools-switch { background: none; } }
 .growbar { top: var(--top-h, calc(58px + env(safe-area-inset-top))); }
+/* "Find trades here": link to the gameta.gg trading board (crops, flowers, materials, creatures) */
+.trade-link { display: flex; align-items: center; justify-content: center; gap: 8px; width: fit-content; margin: 12px auto; padding: 5px 16px 5px 6px; border-radius: 999px;
+  background: var(--panel); color: var(--text); box-shadow: var(--shadow); font-weight: 800; font-size: .9rem; text-decoration: none; }
+.trade-link[hidden] { display: none; }
+.trade-link img { width: 34px; height: 34px; }
+.trade-out { opacity: .7; font-size: .85em; }

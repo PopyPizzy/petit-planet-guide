@@ -819,6 +819,8 @@
 
   function renderCollection() {
     if (currentView === "collection") setTint();
+    // Trading covers creatures (and crops, flowers, materials), not dishes
+    if ($("trade-col")) $("trade-col").hidden = currentCat === "recipes";
     const q = $("col-search").value.trim().toLowerCase();
     const grp = $("col-group").value;
     const where = $("col-where").value;
