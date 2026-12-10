@@ -1253,7 +1253,7 @@
   // Catch now, Cook and Dough maker sit under one Tools button; it reopens the one you used last.
   const TOOLS = ["now", "cook", "dough", "itin", "breed", "sea"];
   let lastTool = "now";
-  // The tool buttons stay at the top: two roomy rows when you scroll up, one slim row when you scroll down.
+  // The tool buttons stay at the top: two roomy rows at the very top of the page, one slim row once you scroll down.
   (function () {
     const ts = document.getElementById("tools-switch");
     if (!ts) return;
@@ -1302,8 +1302,7 @@
       const y = window.scrollY, d = y - lastY;
       if (Date.now() < quietUntil) { lastY = y; return; }
       if (y < 10) set(true);
-      else if (d > 8) set(false);
-      else if (d < -8) set(true);
+      else if (d > 8 || y > 60) set(false);
       else return;
       lastY = y;
     }, { passive: true });
