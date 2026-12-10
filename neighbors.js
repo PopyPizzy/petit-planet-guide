@@ -161,15 +161,18 @@
     if (p.met && p.keep < 11 && cost && s.archiboos >= cost) head.appendChild(el("span", "nb-badge", "Keepsake ✓"));
     head.appendChild(el("span", "nb-chev", isOpen ? "▴" : "▾"));
     c.appendChild(head);
-    // their own wardrobe: a round shirt button with a "+" at the card's top right; labelled when the card is open
+    // their own wardrobe: the cat face (the game's "neighbors can wear" icon) with a shirt and a "+", top right; labelled when open
     if (p.met && window.PPWardrobe && window.PPWardrobe.nbCount) {
       const wc = window.PPWardrobe.nbCount(n.slug);
       if (wc.total) {
         c.classList.add("has-nbw");
         const wb = btn("nb-wbtn", null, n.name + "'s wardrobe: " + wc.n + " of " + wc.total + " pieces", function () { window.PPWardrobe.openFor(n.slug, n.name); });
-        const im = el("img"); im.src = "icons/nb-shirt.png"; im.alt = "";
-        wb.appendChild(im);
-        wb.appendChild(el("span", "nb-wplus", "+"));
+        const ico = el("span", "nb-wico");
+        const im = el("img"); im.src = "icons/nb-wardrobe.png"; im.alt = "";
+        const sh = el("img", "nb-wshirt"); sh.src = "icons/nb-shirt.png"; sh.alt = "";
+        ico.appendChild(im); ico.appendChild(sh);
+        ico.appendChild(el("span", "nb-wplus", "+"));
+        wb.appendChild(ico);
         if (isOpen) {
           wb.classList.add("lab");
           wb.prepend(el("span", "nb-wlab", "Their wardrobe" + (wc.n ? " " + wc.n + "/" + wc.total : "")));
