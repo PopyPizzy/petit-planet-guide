@@ -1924,3 +1924,6 @@ button.sea-tile { cursor: pointer; }
 .sea-tname { font-size: .62rem; line-height: 1.15; text-align: center; max-width: 68px; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .sea-tile.shadow .sea-tname { opacity: .7; }
 .sea-pic img[src^="icons/spec-"] { width: 100%; height: 100%; }
+/* Wandering Star collected: the islet turns purple */
+.sea-isl.starred { background: #6a3fa8; border-color: #d9b8ff; box-shadow: 0 0 10px rgba(190, 140, 255, .6); }
+.sea-isl.starred img { filter: hue-rotate(250deg) saturate(1.6) brightness(1.1); mix-blend-mode: screen; }

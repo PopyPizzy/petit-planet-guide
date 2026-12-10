@@ -122,14 +122,13 @@
     map.style.backgroundImage = "url(" + z.map + ")";
     map.style.aspectRatio = String(z.ratio);
     shown.forEach(function (i) {
-      const k = key(z, i), b = el("button", "sea-isl" + (s.docked[k] ? " docked" : "") + (sel === i.n ? " sel" : ""));
+      const k = key(z, i), b = el("button", "sea-isl" + (s.docked[k] ? " docked" : "") + (s.star[k] ? " starred" : "") + (sel === i.n ? " sel" : ""));
       b.type = "button";
       b.style.left = i.pos[0] + "%"; b.style.top = i.pos[1] + "%";
       b.setAttribute("aria-label", i.n);
       b.title = i.n;
       if (s.docked[k]) { const im = el("img"); im.src = "icons/isl-" + i.t + ".png"; im.alt = ""; b.appendChild(im); }
       else b.appendChild(el("span", "sea-q", "?"));
-      if (s.star[k]) { const m = el("img", "sea-mk star"); m.src = "icons/tick-star.png"; m.alt = ""; b.appendChild(m); }
       if (done[k]) { const m = el("img", "sea-mk box"); m.src = "icons/tick-box.png"; m.alt = ""; b.appendChild(m); }
       b.addEventListener("click", function () { sel = sel === i.n ? null : i.n; render(); if (sel) { const d = document.getElementById("sea-detail"); if (d) d.scrollIntoView({ behavior: "smooth", block: "nearest" }); } });
       map.appendChild(b);
