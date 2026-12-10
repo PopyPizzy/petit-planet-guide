@@ -1723,7 +1723,12 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 #plant-breed { margin: 0 0 10px; }
 #plant-breed img { width: 22px; height: 22px; }
 .tools-switch { gap: 4px; }
-@media (max-width: 420px) { .tools-switch button { padding: 3px 9px 3px 4px; gap: 4px; font-size: 0.8rem; } .tools-switch button img { width: 22px; height: 22px; } }
+/* Phones: the five tool buttons share the width equally, icon above the label, so none runs off screen */
+@media (max-width: 560px) {
+  .tools-switch { gap: 5px; }
+  .tools-switch button { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 1px; padding: 5px 2px 4px; border-radius: 14px; font-size: 0.74rem; line-height: 1.1; }
+  .tools-switch button img, .tools-switch button .tool-ico { width: 22px; height: 22px; }
+}
 .br-next h2 { margin: 0 0 2px; }
 .br-mode { margin-top: 4px; }
 .br-chips button { display: inline-flex; align-items: center; gap: 4px; }
