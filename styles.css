@@ -1845,3 +1845,6 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .it-spare[open] > summary { margin-bottom: 8px; }
 /* Radiant quality (hair and eyes from Starsea Call) */
 .ppod.g-radiant { background: linear-gradient(180deg, #fbf8ec 0%, #f5f1e1 45%, #f3c6d8 70%, #b9dcf2 100%); }
+/* Neighbor wardrobe banner */
+.wnb-banner { background: var(--panel); box-shadow: var(--shadow); border: 2px dashed var(--accent, #b0791d); border-radius: 14px; padding: 10px 14px; margin-bottom: 12px; }
+.wnb-banner p { margin: 4px 0 8px; font-size: .85rem; }

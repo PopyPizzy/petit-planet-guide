@@ -231,7 +231,8 @@
     scan("clothes", D.wardrobe, S.wardrobe || {}, S.wish || {}, function (p) { return p[6] === "Glenn's Goods"; }, function (s) { return s[2] || []; });
     scan("furniture", D.furniture, S.furniture || {}, S.fwish || {}, function (p) { return !p[6] && !GACHA_FURN[p[7]]; }, function (s) { return s[1] || []; });
     sets.sort(function (a, b) { return a.missing.length - b.missing.length; });
-    return { sets: sets, wish: wish };
+    const nb = window.PPWardrobe && window.PPWardrobe.nbGlenn ? window.PPWardrobe.nbGlenn() : [];
+    return { sets: sets, wish: wish, nb: nb };
   }
   function renderFinish() {
     const box = $("home-finish");
@@ -284,7 +285,7 @@
       box.appendChild(ul);
     }
     const g = glenn();
-    if (g.sets.length || g.wish.length) {
+    if (g.sets.length || g.wish.length || g.nb.length) {
       box.appendChild(el("p", "hf-sub", "At Glenn's Goods (yours, or try other planets: each sells a different selection)"));
       const ul = el("ul", "hf-list");
       g.sets.slice(0, 6).forEach(function (x) {
@@ -295,6 +296,7 @@
         ul.appendChild(li);
       });
       if (g.wish.length) ul.appendChild(el("li", "hf-two", "Wishlist: " + g.wish.slice(0, 6).map(function (w) { return w.name; }).join(", ") + (g.wish.length > 6 ? "…" : "")));
+      g.nb.forEach(function (x) { ul.appendChild(el("li", "hf-two", "For " + x.name + " (doesn't have them): " + x.missing.slice(0, 5).join(", ") + (x.missing.length > 5 ? "…" : ""))); });
       box.appendChild(ul);
     }
     const go = el("button", "btn small", "Open Catch now");

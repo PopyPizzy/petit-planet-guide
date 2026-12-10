@@ -165,6 +165,7 @@
     const g = window.PPHome && window.PPHome.glenn ? window.PPHome.glenn() : { sets: [], wish: [] };
     const parts = g.sets.slice(0, 3).map(function (x) { return x.name + " (" + x.kind + "), " + (x.missing.length === 1 ? "last piece: " : "2 to go: ") + x.missing.join(" and "); });
     if (g.wish.length) parts.push("wishlist: " + g.wish.slice(0, 4).map(function (w) { return w.name; }).join(", ") + (g.wish.length > 4 ? "…" : ""));
+    (g.nb || []).forEach(function (x) { parts.push("for " + x.name + ": " + x.missing.slice(0, 3).join(", ") + (x.missing.length > 3 ? "…" : "")); });
     return parts.length ? "Look for " + parts.join(" · ") : null;
   }
 

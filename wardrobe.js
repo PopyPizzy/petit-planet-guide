@@ -12,7 +12,9 @@
   const GRADE_NAME = { grey: "Grey", blue: "Blue", purple: "Purple", gold: "Gold", radiant: "Radiant" };
   // Hair, eyes and eyebrows you have from the start are always yours.
   const START = "From the start";
-  let A = null, W = null, PIECES = [], BY = {};
+  let A = null, W = null, PIECES = [], BY = {}, WEAR = {};
+  // Neighbor mode: ticking a neighbor's own wardrobe (settings.nwear[slug]). Only pieces neighbors can wear.
+  let nb = null; // { slug, name }
   let mode = "set", type = "onepiece", show = "all", grade = "", shop = "", q = "";
   const $ = function (id) { return document.getElementById(id); };
 
@@ -22,6 +24,17 @@
   function save() { A.saveSettings(); render(); A.renderHome(); }
   function setOwned(slug, on) { const o = bag("wardrobe"); if (on) { o[slug] = 1; delete bag("wish")[slug]; } else delete o[slug]; }
   function toggleOwned(slug) { setOwned(slug, !owned(slug)); save(); }
+  function nbag(s) { const o = bag("nwear"); if (!o[s] || typeof o[s] !== "object") o[s] = {}; return o[s]; }
+  function nbHas(s, slug) { const o = A.settings.nwear; return !!(o && o[s] && o[s][slug]); }
+  // what the screen ticks: yours, or the neighbor's
+  function has(slug) { return nb ? nbHas(nb.slug, slug) : owned(slug); }
+  function setHas(slug, on) {
+    if (!nb) { setOwned(slug, on); return; }
+    const o = nbag(nb.slug);
+    if (on) { o[slug] = 1; if (A.settings.wardrobe) delete A.settings.wardrobe[slug]; } // the copy you gave is theirs now
+    else delete o[slug];
+  }
+  function list() { return nb ? PIECES.filter(function (p) { return WEAR[p.slug]; }) : PIECES; }
   function toggleWish(slug) { const w = bag("wish"); if (w[slug]) delete w[slug]; else w[slug] = 1; save(); }
 
   // Like Furniture: one group at a time shows every piece in detail (tap its title).
@@ -60,12 +73,13 @@
     return { n: keys.filter(function (s) { const p = setPieces(s); return p.length && p.every(function (x) { return owned(x.slug); }); }).length, total: keys.length };
   }
   function progress() {
+    if (nb) { const L = list(), m = L.filter(function (p) { return has(p.slug); }).length; return { n: m, total: L.length, pct: L.length ? Math.round(m / L.length * 100) : 0 }; }
     const n = PIECES.filter(function (p) { return owned(p.slug); }).length;
     return { n: n, total: PIECES.length, pct: PIECES.length ? Math.round(n / PIECES.length * 100) : 0 };
   }
   function passes(p) {
-    if (show === "not" && owned(p.slug)) return false;
-    if (show === "owned" && !owned(p.slug)) return false;
+    if (show === "not" && has(p.slug)) return false;
+    if (show === "owned" && !has(p.slug)) return false;
     if (show === "wish" && !wished(p.slug)) return false;
     if (grade && GRADE[p.stars] !== grade) return false;
     if (shop && p.shop !== shop) return false;
@@ -74,7 +88,7 @@
   }
 
   function card(p, detailed) {
-    const on = owned(p.slug), wish = wished(p.slug);
+    const on = has(p.slug), wish = !nb && wished(p.slug);
     const box = A.el("div", "wpiece" + (on ? " on" : "") + (detailed ? " fdet" : ""));
     const b = A.el("button", "wbtn");
     b.type = "button";
@@ -97,9 +111,9 @@
       if (p.sell) b.appendChild(A.el("span", "wsub", "Sells " + p.sell.toLocaleString("en") + " Dough"));
       if (p.shop) b.appendChild(A.el("span", "wsub csrc", p.shop + (p.buy ? " · " + p.buy.toLocaleString("en") : "")));
     }
-    b.addEventListener("click", function () { if (p.shop !== START) toggleOwned(p.slug); });
+    b.addEventListener("click", function () { if (nb) { setHas(p.slug, !has(p.slug)); save(); } else if (p.shop !== START) toggleOwned(p.slug); });
     box.appendChild(b);
-    if (!on || wish) {
+    if (!nb && (!on || wish)) {
       const h = A.el("button", "wheart" + (wish ? " on" : ""), wish ? "♥" : "♡");
       h.type = "button";
       h.setAttribute("aria-pressed", wish ? "true" : "false");
@@ -113,7 +127,7 @@
     const open = detKey() === key;
     const box = A.el("section", "plant-group wgroup");
     box.dataset.gkey = "ward:" + key.replace(/"/g, "");
-    box.appendChild(groupHead(key, items.filter(function (p) { return owned(p.slug); }).length + "/" + items.length, open, title));
+    box.appendChild(groupHead(key, items.filter(function (p) { return has(p.slug); }).length + "/" + items.length, open, title));
     if (extra) box.appendChild(extra);
     const grid = A.el("div", "plant-grid wgrid" + (open ? " wdetail" : ""));
     items.filter(passes).forEach(function (p) { grid.appendChild(card(p, open)); });
@@ -130,34 +144,37 @@
     });
     document.querySelectorAll("#ward-show button").forEach(function (b) { b.classList.toggle("active", b.dataset.show === show); });
     const pr = progress(), sd = setsDone();
-    $("ward-count").textContent = "Pieces " + pr.n + "/" + pr.total;
-    $("ward-sets").textContent = "Complete sets " + sd.n + "/" + sd.total;
+    $("ward-count").textContent = (nb ? nb.name + "'s pieces " : "Pieces ") + pr.n + "/" + pr.total;
+    $("ward-sets").textContent = nb ? "" : "Complete sets " + sd.n + "/" + sd.total;
     const host = $("ward-groups");
     host.replaceChildren();
     if (mode === "set") {
       setKeys().forEach(function (s) {
-        const items = setPieces(s);
+        const items = setPieces(s).filter(function (p) { return !nb || WEAR[p.slug]; });
         if (!items.length || !items.some(passes)) return;
-        const done = items.every(function (p) { return owned(p.slug); });
+        const done = items.every(function (p) { return has(p.slug); });
         const ex = A.el("div", "wset-line");
-        if (W.sets[s][1] != null) ex.appendChild(A.el("span", "wreward" + (done ? " done" : ""), (done ? "✓ " : "Reward: ") + W.sets[s][1] + " Lucasprouts"));
+        if (!nb && W.sets[s][1] != null) ex.appendChild(A.el("span", "wreward" + (done ? " done" : ""), (done ? "✓ " : "Reward: ") + W.sets[s][1] + " Lucasprouts"));
         if (!done) {
           const all = A.el("button", "wtickall", "Tick all");
           all.type = "button";
-          all.addEventListener("click", function () { items.forEach(function (p) { setOwned(p.slug, true); }); save(); });
+          all.addEventListener("click", function () { items.forEach(function (p) { setHas(p.slug, true); }); save(); });
           ex.appendChild(all);
         }
         host.appendChild(group(s, W.sets[s][0] + (done ? " ✓" : ""), items, ex));
       });
-      const loose = PIECES.filter(function (p) { return !p.set; });
+      const loose = list().filter(function (p) { return !p.set; });
       if (loose.some(passes)) host.appendChild(group("loose", "Not in a set", loose));
     } else {
-      const items = PIECES.filter(function (p) { return p.type === type; });
+      const items = list().filter(function (p) { return p.type === type; });
       host.appendChild(group("type-" + type, TYPES.find(function (t) { return t.key === type; }).title, items));
     }
     if (!host.children.length || !host.querySelector(".wpiece")) {
-      host.replaceChildren(A.el("p", "empty", show === "wish" ? "Your wishlist is empty. Tap ♡ on a piece you'd like." : "Nothing matches."));
+      host.replaceChildren(A.el("p", "empty", nb && mode === "type" && !list().some(function (p) { return p.type === type; }) ? "Neighbors can't wear these." :
+        show === "wish" && !nb ? "Your wishlist is empty. Tap ♡ on a piece you'd like." : "Nothing matches."));
     }
+    document.querySelectorAll("#ward-show button[data-show=wish]").forEach(function (b) { b.hidden = !!nb; });
+    if (nb) host.prepend(banner());
   }
 
   function tile() {
@@ -185,8 +202,39 @@
     t.addEventListener("click", open);
     host.appendChild(t);
   }
+  function banner() {
+    const b = A.el("div", "wnb-banner");
+    b.appendChild(A.el("b", null, "Ticking for " + nb.name + "'s wardrobe"));
+    b.appendChild(A.el("p", null, "Only clothes neighbors can wear. A piece you give stays with " + nb.name + ", so it leaves your wardrobe: buy another for anyone else. " +
+      "One copy can only be worn by one resident or neighbor at a time."));
+    const back = A.el("button", "btn small light", "Back to my wardrobe");
+    back.type = "button";
+    back.addEventListener("click", function () { nb = null; render(); });
+    b.appendChild(back);
+    return b;
+  }
+  // openFor(slug, name): a neighbor's own wardrobe (from their card)
+  function openFor(slug, name) {
+    nb = { slug: slug, name: name };
+    show = "all"; grade = ""; shop = ""; q = ""; $("ward-search").value = ""; $("ward-grade").value = ""; $("ward-shop").value = "";
+    if (mode === "type" && !list().some(function (p) { return p.type === type; })) type = "onepiece";
+    render(); A.showView("wardrobe"); window.scrollTo(0, 0);
+  }
+  function nbCount(slug) { const L = PIECES.filter(function (p) { return WEAR[p.slug]; }); return { n: L.filter(function (p) { return nbHas(slug, p.slug); }).length, total: L.length }; }
+  // Glenn's Goods pieces a neighbor doesn't have, for neighbors whose wardrobe you've started ticking
+  function nbGlenn() {
+    const o = A.settings.nwear || {}, D = window.PP_NEIGHBORS, out = [];
+    if (!W || !D) return out;
+    D.list.forEach(function (n) {
+      if (!o[n.slug] || !Object.keys(o[n.slug]).length) return;
+      const miss = PIECES.filter(function (p) { return WEAR[p.slug] && p.shop === "Glenn's Goods" && !o[n.slug][p.slug]; });
+      if (miss.length) out.push({ name: n.name, missing: miss.map(function (p) { return p.name; }) });
+    });
+    return out;
+  }
   // open(name): straight to one piece (its type, searched by name) — used by the neighbors' BFF outfit button.
   function open(name) {
+    nb = null;
     const p = typeof name === "string" && PIECES.find(function (x) { return x.name === name; });
     if (p) {
       mode = "type"; type = p.type; show = "all"; grade = ""; shop = ""; q = p.name.toLowerCase();
@@ -203,12 +251,13 @@
     if (!W || W.pieces.length < 500) { document.querySelectorAll('.catbar button[data-cat="wardrobe"]').forEach(function (b) { b.hidden = true; }); W = null; return; }
     PIECES = W.pieces.map(function (r) { return { slug: r[0], name: r[1], type: r[2], color: r[3], set: r[4], stars: r[5], shop: r[6], sell: r[7], pic: r[8], buy: r[9] || 0 }; });
     PIECES.forEach(function (p) { BY[p.slug] = p; });
+    (W.wear || []).forEach(function (s) { WEAR[s] = 1; });
     // the Wardrobe button in every Omnidex category bar
     document.querySelectorAll(".catbar").forEach(function (bar) {
       bar.addEventListener("click", function (e) {
         const b = e.target.closest("button[data-cat]");
         if (!b) return;
-        if (b.dataset.cat === "wardrobe") { e.stopPropagation(); open(); return; }
+        if (b.dataset.cat === "wardrobe") { e.stopPropagation(); nb = null; open(); return; }
         if (b.dataset.cat === "furniture") return;   // furniture.js
         if (bar.id === "cat-switch-w") { e.stopPropagation(); if (b.dataset.cat === "plants") window.PPPlants.open(); else A.openCat(b.dataset.cat); }
       }, true);
@@ -234,6 +283,6 @@
     render();
     A.renderHome();
   }
-  window.PPWardrobe = { progress: progress, setsDone: setsDone, render: render, tile: tile, open: open };
+  window.PPWardrobe = { progress: progress, setsDone: setsDone, render: render, tile: tile, open: open, openFor: openFor, nbCount: nbCount, nbGlenn: nbGlenn, wears: function (name) { const p = PIECES.find(function (x) { return x.name === name; }); return !!(p && WEAR[p.slug]); } };
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);
 })();

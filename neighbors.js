@@ -274,6 +274,10 @@
     });
     if (n.loved.length || n.liked.length) gf.appendChild(el("p", "hint", "Underlined: you can make or already have it."));
     if (n.bff && window.PPWardrobe) gf.appendChild(btn("btn small light", "BFF Outfit in the Wardrobe", null, function () { window.PPWardrobe.open(n.bff); }));
+    if (window.PPWardrobe && window.PPWardrobe.nbCount) {
+      const wc = window.PPWardrobe.nbCount(n.slug);
+      if (wc.total) gf.appendChild(btn("btn small light", "Their wardrobe " + wc.n + "/" + wc.total, "Tick the clothes you've given " + n.name, function () { window.PPWardrobe.openFor(n.slug, n.name); }));
+    }
     body.appendChild(gf);
 
     c.appendChild(body);
