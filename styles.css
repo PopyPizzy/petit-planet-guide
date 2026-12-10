@@ -2044,3 +2044,11 @@ span.dy-fam { cursor: default; }
 .dy-breed { background: var(--green); color: #fff; box-shadow: 0 2px 0 var(--green-deep); }
 .trade-mini, .trade-link.in-finish { background: var(--green); color: #fff; box-shadow: 0 2px 0 var(--green-deep); }
 .trade-note { background: var(--green-deep); color: #fff; }
+.dy-hlabel { font-weight: 800; }
+.dy-hairs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+.dy-htile { flex: 0 0 84px; display: grid; justify-items: center; gap: 2px; padding: 6px 4px; border-radius: 14px; border: 2px solid transparent; background: rgba(255, 255, 255, .06); color: inherit; font: inherit; cursor: pointer; scroll-snap-align: center; }
+.dy-htile.on { border-color: var(--green); background: rgba(255, 255, 255, .12); }
+.dy-hpic { width: 64px; height: 64px; border-radius: 50%; background: #8fb3c4; display: grid; place-items: center; overflow: hidden; }
+.dy-hpic img { width: 100%; height: 100%; object-fit: contain; }
+.dy-hname { font-size: .7rem; font-weight: 800; line-height: 1.15; text-align: center; }
+.dy-hcount { font-size: .68rem; color: var(--muted); font-weight: 700; }

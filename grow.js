@@ -3,7 +3,8 @@
 // Crop facts (from the in-game crop list, Dec 2026):
 //   1D crops are ready the next day and give 1 harvest. 2D crops take 2 days per harvest, 3 harvests,
 //   then wither. One crop per plot per harvest.
-//   Glenn sells seeds for 2 Dough, at most 20 a day (a second batch at another planet's Glenn).
+//   Glenn sells seeds for 2 Dough: up to 40 Wheat, 40 Rice and 20 of each other crop a day, no overall cap
+//   (more at another planet's Glenn).
 //   Dragon Fruit, Blueberry and Garlic seeds come from islet chests; Passion Fruit from Yunguo's garden.
 // Farming skill (in-game Farming Skill book). A level's page lists tasks; its rewards come once they're done,
 //   so they're yours from the next level: Lv. 2 Strange and Plump crops; Lv. 3 Wheat and Tomato seeds, YieldBoost;
@@ -31,7 +32,8 @@
   const DREAM_LV = 7;
   const NAMES = Object.keys(INFO);
   const BAG_CROPS = NAMES.filter(function (n) { return INFO[n][2] === "bag"; });
-  const SEEDS_A_DAY = 20;
+  // Glenn's daily seed limit, per crop (no overall cap): Wheat and Rice 40, every other crop 20.
+  function seedCap(n) { return n === "Wheat" || n === "Rice" ? 40 : 20; }
   const MAX_SIDE = 20;
   const MARK = { plump: "Plump", strange: "Strange", dream: "Dreamcrown", radiant: "Radiant Dreamcrown" };
   const MARK_LV = { plump: 2, strange: 2, dream: 7, radiant: 12, yield: 2 };
@@ -199,10 +201,10 @@
   // ---------- planning ----------
   function seedsLeft(f) {
     const mult = f.second ? 2 : 1;
-    const left = { total: SEEDS_A_DAY * mult };
+    const left = { total: Infinity };
     NAMES.forEach(function (n) {
       const info = INFO[n];
-      if (info[2] === "glenn") left[n] = info[3] > lv() ? 0 : (f.perType ? f.perType * mult : Infinity);
+      if (info[2] === "glenn") left[n] = info[3] > lv() ? 0 : seedCap(n) * mult;
       else left[n] = f.bag[n] || 0;
     });
     // Glenn seeds already planted today count against today's limit.
@@ -648,7 +650,7 @@
     if (p.list.some(function (s) { return s.bed !== "plain"; }))
       notes.push(pr.n || sr.n ? "Beds use your harvests: Plump beds " + Math.round(pr.r * 100) + "% purple (" + pr.n + " crops), Strange beds " + Math.round(sr.r * 100) + "% (" + sr.n + ")." :
         "Bed crops count as plain until you mark Strange / Plump crops and press Harvested.");
-    if (p.emptyLeft > 0 && p.list.length) notes.push(p.emptyLeft + (p.emptyLeft === 1 ? " plot stays" : " plots stay") + " empty: not enough seeds today" + (p.seedsLeft <= 0 ? " (Glenn's " + (f.second ? 40 : 20) + " are used up)." : "."));
+    if (p.emptyLeft > 0 && p.list.length) notes.push(p.emptyLeft + (p.emptyLeft === 1 ? " plot stays" : " plots stay") + " empty: not enough seeds today.");
     notes.push("Dough figures don't count seed costs, fertilizer or Greenmarket prices on later days.");
     $("grow-notes").textContent = notes.join(" ");
   }

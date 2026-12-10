@@ -21,7 +21,7 @@
       g[1].forEach(function (v) { if (Array.isArray(v) && D.flowers[v[1]]) FL[v[1]] = { name: v[1], kind: g[0], grade: v[0] || 0, pic: v[2], cols: D.flowers[v[1]] }; });
     });
     const W = window.PP_DATA.wardrobe;
-    HAIRS = W ? W.pieces.filter(function (p) { return p[2] === "hair"; }).map(function (p) { return { slug: p[0], name: p[1], start: p[6] === "From the start" }; }) : [];
+    HAIRS = W ? W.pieces.filter(function (p) { return p[2] === "hair"; }).map(function (p) { return { slug: p[0], name: p[1], start: p[6] === "From the start", pic: !!p[8] }; }) : [];
   }
   function mixOf(a, b) { if (a === b) return a; return D.mix[D.fams.indexOf(a)][D.fams.indexOf(b)]; }
   // What a flower dyes on its own: its colour, or (two-colour flowers, a guess) its two colours mixed.
@@ -270,14 +270,25 @@
     const list = hairList();
     if (!st.hair || !HAIRS.some(function (h) { return h.slug === st.hair; }) || (!st.all && !list.some(function (h) { return h.slug === st.hair; }))) st.hair = list[0] ? list[0].slug : null;
     const top = el("div", "panel dy-pick");
-    const lab = el("label", "dy-hair");
-    lab.appendChild(el("span", null, "Hairstyle"));
-    const sel = document.createElement("select");
-    list.forEach(function (h) { const o = new Option(h.name + " · " + (count(h.slug, "b") + count(h.slug, "h")) + "/120", h.slug); sel.appendChild(o); });
-    sel.value = st.hair || "";
-    sel.addEventListener("change", function () { st.hair = sel.value; keep(); rerender(); });
-    lab.appendChild(sel);
-    top.appendChild(lab);
+    // Hairstyles as pictures in a row you can scroll sideways; tap one to pick it.
+    top.appendChild(el("span", "dy-hlabel", "Hairstyle"));
+    const strip = el("div", "dy-hairs");
+    list.forEach(function (h) {
+      const on = h.slug === st.hair;
+      const b = el("button", "dy-htile" + (on ? " on" : ""));
+      b.type = "button";
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      const pod = el("span", "dy-hpic");
+      if (h.pic) { const im = el("img"); im.alt = ""; im.loading = "lazy"; im.src = "img/wardrobe/" + h.slug + ".webp"; pod.appendChild(im); }
+      b.appendChild(pod);
+      b.appendChild(el("span", "dy-hname", h.name));
+      b.appendChild(el("span", "dy-hcount", (count(h.slug, "b") + count(h.slug, "h")) + "/120"));
+      b.addEventListener("click", function () { st.hair = h.slug; keep(); rerender(); });
+      strip.appendChild(b);
+    });
+    top.appendChild(strip);
+    // keep the picked one in view
+    setTimeout(function () { const s = strip.querySelector(".on"); if (s) strip.scrollLeft = s.offsetLeft - strip.clientWidth / 2 + s.clientWidth / 2; }, 0);
     const all = el("label", "dy-all");
     const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!st.all;
     cb.addEventListener("change", function () { st.all = cb.checked; keep(); rerender(); });

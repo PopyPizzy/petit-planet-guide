@@ -387,7 +387,8 @@
         <details class="panel market" id="farm-panel">
           <summary><span data-ico="Near Crops"></span>Seeds</summary>
           <p class="hint" id="farm-lv-note"></p>
-          <label class="field">Seeds of one type per day at Glenn's (if you know it)<input type="number" id="farm-pertype" min="1" max="20" inputmode="numeric" placeholder="Not known — only the 20 a day counts"></label>
+          <label class="field" hidden>Seeds of one type per day at Glenn's<input type="number" id="farm-pertype" min="1" max="20" inputmode="numeric"></label>
+          <p class="hint">Glenn sells up to 40 Wheat, 40 Rice and 20 of each other crop a day.</p>
           <div class="switches"><label class="switch"><span>I'll visit another Glenn too<small>Another planet's Glenn sells a second batch of seeds.</small></span><input type="checkbox" id="farm-second"></label></div>
           <p class="field">Seeds in my bag <span class="hint">(from islet chests and Yunguo's garden)</span></p>
           <div class="market-grid" id="farm-bag"></div>
