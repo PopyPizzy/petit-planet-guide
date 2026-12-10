@@ -829,8 +829,15 @@
   }
   // From Dye: the Tree of one flower, to breed a colour you're short of.
   function openTree(kind) { st.top = "breed"; st.mode = "flower"; st.kinds = [kind]; st.open = null; keep(); open(); window.scrollTo(0, 0); }
+  // From Dye's "Breed it": My beds › My order › My flowers, with that one colour picked.
+  function openOrder(kind, colour) {
+    st.top = "breed"; st.mode = "beds"; st.kinds = [kind]; st.bmode = "order"; st.bsrc = "have";
+    st.pick = st.pick || {}; st.pick[kind] = {}; st.pick[kind][colour] = 1; st.open = null; keep();
+    if (A) { A.showView("breed"); render(); }
+    setTimeout(function () { const c = document.querySelector(".br-bmode"); if (c) window.scrollTo({ top: c.getBoundingClientRect().top + window.scrollY - 90, behavior: "smooth" }); }, 60);
+  }
   function setTop(t) { st.top = t; keep(); }
-  window.PPBreed = { render: render, open: open, openTree: openTree, setTop: setTop, stock: function () { return stock(); }, hasPairs: function (kind) { if (!KINDS.length && A) build(); return KINDS.some(function (k) { return k.kind === kind; }); },
+  window.PPBreed = { render: render, open: open, openTree: openTree, openOrder: openOrder, setTop: setTop, stock: function () { return stock(); }, hasPairs: function (kind) { if (!KINDS.length && A) build(); return KINDS.some(function (k) { return k.kind === kind; }); },
     beds: function () { return A ? beds().map(function (b, i) { return { n: i + 1, id: b.id, kind: b.kind, day: dayOf(b) }; }) : []; },
     openBeds: function () { st.mode = "beds"; keep(); open(); }, next: function () { if (!KINDS.length && A) build(); return next().map(function (x) { return { kind: x.K.kind, r: x.p.r, a: x.p.a, b: x.p.b, grade: x.g }; }); } };
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);

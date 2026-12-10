@@ -137,7 +137,7 @@
         if (f.grade > 0 && window.PPBreed && window.PPBreed.hasPairs(f.kind)) {
           const b = el("button", "dy-breed", "🌱 Breed it");
           b.type = "button";
-          b.addEventListener("click", function () { window.PPBreed.openTree(f.kind); });
+          b.addEventListener("click", function () { window.PPBreed.openOrder(f.kind, f.name.replace(new RegExp(" " + f.kind + "$"), "")); });
           s.appendChild(b);
         } else s.appendChild(el("span", "hint", f.grade > 0 ? "No breeding pairs known yet." : "A starter colour: plant or pick more."));
         li.appendChild(s);
