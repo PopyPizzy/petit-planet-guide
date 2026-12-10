@@ -1267,8 +1267,35 @@
     window.addEventListener("resize", setTop);
     function set(open) {
       if (ts.classList.contains("expanded") === open) return;
+      const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const btns = Array.prototype.slice.call(ts.querySelectorAll("button"));
+      const before = btns.map(function (b) { return b.getBoundingClientRect(); }), h0 = ts.offsetHeight;
       ts.classList.toggle("expanded", open);
-      quietUntil = Date.now() + 300; // the bar changing height moves the page: don't read that as a scroll
+      quietUntil = Date.now() + 450; // the bar changing height moves the page: don't read that as a scroll
+      if (!still && !ts.hidden) {
+        // Smooth switch: each button glides from where it was to its new place and size, the bar eases to its new height
+        const h1 = ts.offsetHeight;
+        btns.forEach(function (b, i) {
+          const a = before[i], c = b.getBoundingClientRect();
+          if (!c.width || !c.height) return;
+          b.style.transition = "none";
+          b.style.transformOrigin = "0 0";
+          b.style.transform = "translate(" + (a.left - c.left) + "px," + (a.top - c.top) + "px) scale(" + (a.width / c.width) + "," + (a.height / c.height) + ")";
+        });
+        ts.style.transition = "none";
+        ts.style.height = h0 + "px";
+        void ts.offsetHeight;
+        requestAnimationFrame(function () {
+          btns.forEach(function (b) { b.style.transition = "transform .3s ease"; b.style.transform = ""; });
+          ts.style.transition = "height .3s ease";
+          ts.style.height = h1 + "px";
+        });
+        setTimeout(function () {
+          btns.forEach(function (b) { b.style.transition = ""; b.style.transformOrigin = ""; });
+          ts.style.transition = ""; ts.style.height = "";
+          setH();
+        }, 340);
+      }
       setH();
     }
     window.addEventListener("scroll", function () {
