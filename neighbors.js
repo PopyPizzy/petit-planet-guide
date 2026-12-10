@@ -277,27 +277,52 @@
     if (n.luca) ks.appendChild(el("p", "hint", "Step 11 — " + n.luca[0] + ": " + n.luca[1]));
     body.appendChild(ks);
 
+    // Talents: how good they are at each islet job (Expert, Enthusiast, Struggles); no mention = not listed
+    if (n.talents && Object.keys(n.talents).length) {
+      const tl = el("div", "nb-sec");
+      tl.appendChild(el("h3", null, "Talents"));
+      const row = el("div", "nb-chips");
+      TALENT_ORDER.forEach(function (k) {
+        const v = n.talents[k];
+        if (!v) return;
+        row.appendChild(el("span", "nb-chip tal-" + v, TALENT_ICON[k] + " " + TALENT_NAME[k] + " " + TALENT_LEVEL[v]));
+      });
+      tl.appendChild(row);
+      body.appendChild(tl);
+    }
+
     // Gifts
     const gf = el("div", "nb-sec");
     gf.appendChild(el("h3", null, "Gifts"));
     if (!n.loved.length && !n.liked.length) gf.appendChild(el("p", "hint", "Gift lists are on their way from NiaDB."));
-    [["Loves", n.loved], ["Likes", n.liked]].forEach(function (g) {
-      if (!g[1].length) return;
+    if (n.loved.length) {
       const p2 = el("p", "nb-gifts");
-      p2.appendChild(el("b", null, g[0] + ": "));
-      g[1].forEach(function (name, i) {
+      p2.appendChild(el("b", null, "Loves: "));
+      n.loved.forEach(function (name, i) {
         if (i) p2.appendChild(document.createTextNode(", "));
         p2.appendChild(el("span", haveIt(name) ? "have" : null, name));
       });
       gf.appendChild(p2);
+      gf.appendChild(el("p", "hint", "Underlined: you can make or already have it."));
+    }
+    // Likes and dislikes are kinds of things (colours, styles, dish types), shown as chips
+    [["Likes", n.liked, ""], ["Dislikes", n.disliked || [], " no"]].forEach(function (g) {
+      if (!g[1].length) return;
+      const row = el("div", "nb-chips");
+      row.appendChild(el("b", null, g[0]));
+      g[1].forEach(function (x) { row.appendChild(el("span", "nb-chip" + g[2], x)); });
+      gf.appendChild(row);
     });
-    if (n.loved.length || n.liked.length) gf.appendChild(el("p", "hint", "Underlined: you can make or already have it."));
     if (n.bff && window.PPWardrobe) gf.appendChild(btn("btn small light", "BFF Outfit in the Wardrobe", null, function () { window.PPWardrobe.open(n.bff); }));
     body.appendChild(gf);
 
     c.appendChild(body);
     return c;
   }
+  const TALENT_ORDER = ["mining", "wood", "fishing", "bugs", "beach", "harvest"];
+  const TALENT_NAME = { mining: "Mining", wood: "Woodcutting", fishing: "Fishing", bugs: "Bug catching", beach: "Beachcombing", harvest: "Harvesting" };
+  const TALENT_ICON = { mining: "⛏", wood: "🪓", fishing: "🎣", bugs: "🦋", beach: "🐚", harvest: "🌾" };
+  const TALENT_LEVEL = { E: "Expert", A: "Enthusiast", S: "Struggles" };
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   // Journey drawn like the game's constellation: a centre star, one branch per counter, a star per step
   // (lit once reached). Tapping a star shows its title, task, reward and the counter with −/+.

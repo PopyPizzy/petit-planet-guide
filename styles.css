@@ -1866,3 +1866,11 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
   text-shadow: 0 0 3px var(--panel), 0 0 3px var(--panel), 0 0 3px var(--panel); }
 .nb-wlab { font-size: .8rem; font-weight: 800; color: var(--text); white-space: nowrap; }
 .nb-card.open.has-nbw > .nb-head { padding-right: 190px; }
+/* Neighbor cards: talents, likes and dislikes as chips */
+.nb-chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: .82rem; }
+.nb-chips > b { margin-right: 2px; font-size: .88rem; }
+.nb-chip { background: #ece5cf; color: #4a3a28; border-radius: 999px; padding: 3px 10px; font-weight: 700; }
+.nb-chip.no { background: #f1d9d4; color: #7a3b2e; }
+.nb-chip.tal-E { background: #f1cd6a; }
+.nb-chip.tal-A { background: #cfe3b5; }
+.nb-chip.tal-S { background: #e9e2d2; color: #8b7d68; text-decoration: none; font-style: italic; }
