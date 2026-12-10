@@ -68,6 +68,7 @@
   const GO = {
     sale: ["Best dish", goDough("sale")], grow: ["What to grow", goDough("grow")],
     cook: ["Cook", goCook("cook")], strength: ["Most strength", goCook("strength")],
+    sea: ["Starsea", function () { A.showView("sea"); if (window.PPStarsea) window.PPStarsea.render(); }],
     now: ["Catch now", function () { A.showView("now"); }], nb: ["Neighbors", function () { A.showView("neighbors"); }],
     plants: ["Plants", function () { if (window.PPPlants) window.PPPlants.open(); }],
     recipes: ["Recipes", function () { A.openCat("recipes"); }],
@@ -333,8 +334,8 @@
   function isletGroups() {
     const out = [];
     if (!A.settings.voyage) return out;
-    const home = A.settings.galaxy === "taffeh" ? "t31" : "h83";
-    const ZN = { h83: "Hexia", t31: "Taffeh" }, TY = { bugs: "bug", river: "freshwater fish", salt: "saltwater fish", shore: "shore creature" };
+    const home = A.settings.galaxy === "taffeh" ? ["t31"] : ["h83", "h84"];
+    const ZN = { h83: "Hexia", t31: "Taffeh", h84: "Snowfall" }, TY = { bugs: "bug", river: "freshwater fish", salt: "saltwater fish", shore: "shore creature" };
     const groups = {};
     A.catchableNow().items.filter(A.isIslet).forEach(function (c) {
       const l = A.isletsFor(c);
@@ -348,14 +349,15 @@
         if (l.length === 1) t = "Go to " + l[0].n + " (" + A.zoneLabel[l[0].z] + (night ? ", night" : "") + ")";
         else if (zs.length === 1) t = ZN[zs[0]] + " " + (night ? "night " : "") + TY[ty] + " islets: " + l.map(function (i) { return i.n.replace(/ Islet$/, ""); }).join(", ");
         else t = TY[ty].charAt(0).toUpperCase() + TY[ty].slice(1) + " islets: " + zs.map(function (z) { return l.filter(function (i) { return i.z === z; }).map(function (i) { return i.n.replace(/ Islet$/, ""); }).join(", ") + " (" + ZN[z] + ")"; }).join(" · ");
-        g = groups[key] = { key: key, home: zs.indexOf(home) !== -1 ? 0 : 1, items: [], t: t };
+        const SEA = window.PPStarsea, comp = l.length === 1 && SEA ? SEA.companionText(l[0].d) : null;
+        g = groups[key] = { key: key, home: zs.some(function (z) { return home.indexOf(z) !== -1; }) ? 0 : 1, items: [], t: t, comp: comp };
       }
       g.items.push(c);
     });
     Object.keys(groups).map(function (k) { return groups[k]; })
       .sort(function (a, b) { return (a.home - b.home) || (b.items.length - a.items.length); })
       .forEach(function (g, i) {
-        out.push({ id: "x-isl-" + g.key, t: g.t, d: g.items.length + " to catch", go: "now", when: i < 3 ? null : "spare",
+        out.push({ id: "x-isl-" + g.key, t: g.t, d: g.items.length + " to catch" + (g.comp ? " · " + g.comp : ""), go: "sea", when: i < 3 ? null : "spare",
           sub: g.items.map(function (c) { return { item: c, t: c.name, d: [c.location, c.time !== "all" ? c.time + " only" : "", c.weather && c.weather !== "any" ? c.weather : ""].filter(Boolean).join(" · ") || null }; }) });
       });
     return out;

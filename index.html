@@ -37,6 +37,7 @@
       <button type="button" data-tool="dough"><img src="icons/nav-dough.png" alt="">Dough</button>
       <button type="button" data-tool="breed"><span class="tool-ico tool-mask" style="--m: url(icons/pl-flowers.png)"></span>Breed</button>
       <button type="button" data-tool="itin"><span class="tool-ico" data-ico="sparkle"></span>Plan</button>
+      <button type="button" data-tool="sea"><img src="icons/cur-anchor.webp" alt="">Starsea</button>
     </div>
     <!-- Home -->
     <section id="view-home" class="view" data-title="Home">
@@ -293,6 +294,11 @@
       <div id="it-warn"></div>
       <div id="it-plan"></div>
       <p class="hint">Ticks are shared with Daily tasks on Home. Clears at 6:00 server time.</p>
+    </section>
+
+    <!-- Starsea travel (starsea.js) -->
+    <section id="view-sea" class="view" data-title="Starsea" hidden>
+      <div id="sea-root"></div>
     </section>
 
     <!-- Flower breeding (breeding.js) -->
@@ -587,6 +593,7 @@
   <script src="data/art-meow.js"></script>
   <script src="data/plants.js"></script>
   <script src="data/quality-in-game.js"></script>
+  <script src="data/starsea.js"></script>
   <script src="app.js"></script>
   <script src="cloud.js"></script>
   <script src="sale.js"></script>
@@ -604,6 +611,7 @@
   <script src="itinerary.js"></script>
   <script src="data/neighbors.js"></script>
   <script src="neighbors.js"></script>
+  <script src="starsea.js"></script>
   <script src="home.js"></script>
 </body>
 </html>

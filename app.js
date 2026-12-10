@@ -93,26 +93,48 @@
     "islet-h83": "Hexia Zone H83",
     "islet-t31": "Taffeh Zone T31"
   };
-  // The islets of each zone and what lives there: from the owner's in-game screenshots and 柚子不是柚子's
-  // community guide. Islets keep their own time of day; night = a night islet. Names of islets not explored
-  // in game yet are translated from the guide and may differ.
-  const ZONE_LABEL = { h83: "Hexia Zone H83", t31: "Taffeh Zone T31" };
-  const ISLETS = [
-    ["h83", "Cabin", "bugs"], ["h83", "Seaside", "bugs"], ["h83", "Ashen Ore", "bugs"], ["h83", "Autumnbreeze", "bugs"],
-    ["h83", "Night Bamboo", "bugs river", 1], ["h83", "Garden", "bugs"], ["h83", "Garlic Garden", "river"],
-    ["h83", "Lakeheart", "river"], ["h83", "Waterwheel", "salt river"], ["h83", "Nightcamp", "salt", 1],
-    ["h83", "Reef", "shore"], ["h83", "Twin Beach", "shore", 1],
-    ["t31", "Night Bug", "bugs", 1], ["t31", "Fence", "bugs"], ["t31", "Night Market", "shore", 1], ["t31", "Blue Cave", "shore"],
-    ["t31", "Little Jar", "salt river"], ["t31", "High Falls", "river"], ["t31", "Harbor", "salt"], ["t31", "Orevale", "bugs"],
-    ["t31", "Nightshore", "bugs river", 1], ["t31", "Cactus", "bugs river"], ["t31", "Orchard", "bugs river"], ["t31", "Pottery", "river"]
-  ].map(function (x) { return { z: x[0], n: x[1] + " Islet", t: x[2].split(" "), night: !!x[3] }; });
+  // The islets of each zone and what lives there: data/starsea.js (one list of creatures per islet).
+  // Islets keep their own time of day; night = a night islet.
+  const SS = window.PP_STARSEA;
+  const ZONE_LABEL = {};
+  SS.zones.forEach(function (z) { ZONE_LABEL[z.id] = z.label; });
+  const ISLETS = [];
+  SS.zones.forEach(function (z) {
+    z.islets.forEach(function (i) { ISLETS.push({ z: z.id, n: i.n, t: i.t, night: i.night, late: i.late, c: i.c, d: i }); });
+  });
+  // Starsea ticks: settings.starsea = { zone, docked: {"zone:Name": 1}, star: {...}, box: {day, done: {...}}, hide }
+  function seaState() {
+    let s = settings.starsea;
+    if (!s || typeof s !== "object") s = settings.starsea = { zone: "", docked: {}, star: {}, box: { day: "", done: {} }, hide: false };
+    if (!s.docked) s.docked = {};
+    if (!s.star) s.star = {};
+    if (!s.box || typeof s.box !== "object") s.box = { day: "", done: {} };
+    return s;
+  }
+  function serverDay() {
+    if (window.PPHome && window.PPHome.dayKey) return window.PPHome.dayKey();
+    return new Date(Date.now() + SERVER_UTC_OFFSET * 3600000).toISOString().slice(0, 10);
+  }
+  // A seasonal zone shows from the day it opens.
+  function zoneOpen(z) { if (typeof z === "string") z = SS.zones.filter(function (x) { return x.id === z; })[0]; return !!z && (!z.opens || serverDay() >= z.opens); }
+  function zoneDocked(zid) {
+    const d = seaState().docked, z = SS.zones.filter(function (x) { return x.id === zid; })[0];
+    return z.islets.filter(function (i) { return d[zid + ":" + i.n]; });
+  }
+  // The 4 late islets appear once the 8 first ones have all been docked at. On the map they stay hidden
+  // until then; elsewhere they only hide once you've started ticking Docked in that zone.
+  function lateOpen(zid, strict) {
+    const done = zoneDocked(zid), first = done.filter(function (i) { return !i.late; }).length;
+    if (first >= 8) return true;
+    return strict ? false : done.length === 0;
+  }
+  function isletShown(i) { return zoneOpen(i.z) && (!i.late || lateOpen(i.z, false)); }
   function isIslet(c) { return /^islet/.test(c.where || ""); }
   function isletType(c) { return c.cat === "fish" ? (c.location === "River" ? "river" : "salt") : c.cat; }
-  // The islets a creature can be on: its zone and type, then night-only and day-only ones on islets of that time.
+  // The islets a creature can be on: the islets that list it, then night-only and day-only ones on islets of that time.
   function isletsFor(c) {
     if (!isIslet(c)) return [];
-    const z = c.where === "islet-h83" ? ["h83"] : c.where === "islet-t31" ? ["t31"] : ["h83", "t31"], ty = isletType(c);
-    let l = ISLETS.filter(function (i) { return z.indexOf(i.z) !== -1 && i.t.indexOf(ty) !== -1; });
+    const l = ISLETS.filter(function (i) { return isletShown(i) && i.c.indexOf(c.name) !== -1; });
     const m = c.time === "night" ? l.filter(function (i) { return i.night; }) : c.time === "day" ? l.filter(function (i) { return !i.night; }) : l;
     return m.length ? m : l;
   }
@@ -120,6 +142,7 @@
   function isletLabel(c) {
     const l = isletsFor(c);
     if (l.length === 1) return l[0].n + " (" + ZONE_LABEL[l[0].z] + ")";
+    if (l.length > 1 && l.length <= 3) return l.map(function (i) { return i.n.replace(/ Islet$/, ""); }).join(", ") + " islets";
     return WHERE_LABEL[c.where] || c.where;
   }
   const TIME_INFO = { all: ["allday", "All day"], day: ["day", "Day"], night: ["night", "Night"] };
@@ -1228,7 +1251,7 @@
     if (t) document.documentElement.dataset.tint = t; else delete document.documentElement.dataset.tint;
   }
   // Catch now, Cook and Dough maker sit under one Tools button; it reopens the one you used last.
-  const TOOLS = ["now", "cook", "dough", "itin", "breed"];
+  const TOOLS = ["now", "cook", "dough", "itin", "breed", "sea"];
   let lastTool = "now";
   function showView(name) {
     if (name === "tools") name = lastTool;
@@ -1597,6 +1620,7 @@
     // for home.js and plants.js
     el: el, showView: showView, avatarSrc: avatarSrc, setOf: setOf, setState: setState, isDone: isDone,
     isIslet: isIslet, isletName: isletName, isletsFor: isletsFor, isletType: isletType, zoneLabel: ZONE_LABEL,
+    seaState: seaState, zoneOpen: zoneOpen, lateOpen: lateOpen, serverDay: serverDay, caught: caught, saveCaught: saveCaught, renderAll: function () { renderAll(); },
     catchableNow: catchableNow, renderHome: renderHome, artUrl: artUrl, nowWeather: nowWeather,
     setCaught: function (item, on) { if (on) caught[item.cat].add(item.name); else caught[item.cat].delete(item.name); saveCaught(); renderAll(); },
     realSeason: realSeason, autoTime: autoTime, setNowWeather: setNowWeather, stepLevel: stepLevel, levelRange: LEVEL_RANGE,

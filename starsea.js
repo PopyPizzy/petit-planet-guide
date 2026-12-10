@@ -1,0 +1,218 @@
+// Starsea travel: zone maps drawn like the game's, what each islet holds, your ticks, and who to take along.
+// Ticks live in settings.starsea (see seaState in app.js): Docked and Wandering Star stay, Surprise box clears daily.
+(function () {
+  "use strict";
+  let A = null;
+  const SS = window.PP_STARSEA;
+  let sel = null; // selected islet name
+  function el(tag, cls, text) { return A.el(tag, cls, text); }
+  function zones() { return SS.zones.filter(function (z) { return A.zoneOpen(z); }); }
+  function zone() {
+    const s = A.seaState(), list = zones();
+    let z = list.filter(function (x) { return x.id === s.zone; })[0];
+    if (!z) z = list.filter(function (x) { return x.id === (A.settings.galaxy === "taffeh" ? "t31" : "h83"); })[0] || list[0];
+    return z;
+  }
+  function key(z, i) { return z.id + ":" + i.n; }
+  function boxes() {
+    const s = A.seaState();
+    if (s.box.day !== A.serverDay()) { s.box = { day: A.serverDay(), done: {} }; }
+    return s.box.done;
+  }
+  function save() { A.saveSettings(); render(); }
+
+  // ---------- creatures ----------
+  let INDEX = null; // name -> category
+  function catOf(name) {
+    if (!INDEX) {
+      INDEX = {};
+      ["fish", "bugs", "shore"].forEach(function (k) { (window.PP_DATA[k] || []).forEach(function (r) { INDEX[r[0]] = k; }); });
+    }
+    return INDEX[name] || null;
+  }
+  function caught(name) { const c = catOf(name); return !!(c && A.caught[c] && A.caught[c].has(name)); }
+
+  // ---------- companions ----------
+  const JOB = { mining: "mining", wood: "woodcutting", fishing: "fishing", bugs: "bug catching", beach: "beachcombing", harvest: "harvesting" };
+  const CAT_JOB = { bugs: "bugs", fish: "fishing", shore: "beach" };
+  const PTS = { E: 3, A: 2, S: -4 };
+  function jobs(i) {
+    const main = SS.types[i.t].job, out = main ? [main] : [];
+    i.c.forEach(function (n) { const j = CAT_JOB[catOf(n)]; if (j && out.indexOf(j) === -1) out.push(j); });
+    return { main: main || out[0], all: out };
+  }
+  // The 2 residents best at this islet's work; nobody who struggles with its main job.
+  function companions(i) {
+    const NB = window.PPNeighbors;
+    if (!NB || !NB.residents) return [];
+    const j = jobs(i);
+    return NB.residents().map(function (n) {
+      const t = n.talents || {};
+      if (t[j.main] === "S") return null;
+      let sc = 0; const good = [];
+      j.all.forEach(function (k) {
+        const p = PTS[t[k]] || 0;
+        sc += k === j.main ? 2 * p : p;
+        if (t[k] === "E" || t[k] === "A") good.push(JOB[k]);
+      });
+      return sc > 0 ? { n: n, sc: sc, good: good } : null;
+    }).filter(Boolean).sort(function (a, b) { return b.sc - a.sc; }).slice(0, 2);
+  }
+  function companionText(i) {
+    const c = companions(i);
+    if (!c.length) return null;
+    return "Take " + c.map(function (x) { return x.n.name; }).join(" and ");
+  }
+
+  // ---------- render ----------
+  function render() {
+    const root = document.getElementById("sea-root");
+    if (!root || !A) return;
+    root.textContent = "";
+    const s = A.seaState(), z = zone(), done = boxes();
+    const lateOn = A.lateOpen(z.id, true);
+    const shown = z.islets.filter(function (i) { return !i.late || lateOn; });
+    if (sel && !shown.some(function (i) { return i.n === sel; })) sel = null;
+
+    // zone picker
+    const pick = el("div", "sea-zones");
+    zones().forEach(function (x) {
+      const b = el("button", "sea-zone" + (x.id === z.id ? " on" : ""), x.short);
+      b.type = "button";
+      if (x.seasonal) b.appendChild(el("span", "sea-season", "seasonal"));
+      b.addEventListener("click", function () { s.zone = x.id; sel = null; save(); });
+      pick.appendChild(b);
+    });
+    root.appendChild(pick);
+
+    const panel = el("div", "panel sea-panel");
+    panel.appendChild(el("h2", null, z.label));
+    const first = z.islets.filter(function (i) { return !i.late; }), dockedFirst = first.filter(function (i) { return s.docked[key(z, i)]; }).length;
+    const stars = shown.filter(function (i) { return s.star[key(z, i)]; }).length, bx = shown.filter(function (i) { return done[key(z, i)]; }).length;
+    panel.appendChild(el("p", "sea-sum", "Docked " + shown.filter(function (i) { return s.docked[key(z, i)]; }).length + "/" + shown.length +
+      " · Wandering Stars " + stars + "/" + shown.length + " · Surprise boxes today " + bx + "/" + shown.length));
+    if (!lateOn) panel.appendChild(el("p", "hint", "4 more islets appear once you've docked at all 8 (" + dockedFirst + "/8). Tick Docked on each islet you've been to."));
+
+    // map
+    const map = el("div", "sea-map");
+    map.style.backgroundImage = "url(" + z.map + ")";
+    map.style.aspectRatio = String(z.ratio);
+    shown.forEach(function (i) {
+      const k = key(z, i), b = el("button", "sea-isl" + (s.docked[k] ? " docked" : "") + (sel === i.n ? " sel" : ""));
+      b.type = "button";
+      b.style.left = i.pos[0] + "%"; b.style.top = i.pos[1] + "%";
+      b.setAttribute("aria-label", i.n);
+      b.title = i.n;
+      if (s.docked[k]) { const im = el("img"); im.src = "icons/isl-" + i.t + ".png"; im.alt = ""; b.appendChild(im); }
+      else b.appendChild(el("span", "sea-q", "?"));
+      if (s.star[k]) b.appendChild(el("span", "sea-mk star", "★"));
+      if (done[k]) b.appendChild(el("span", "sea-mk box", "✓"));
+      b.addEventListener("click", function () { sel = sel === i.n ? null : i.n; render(); if (sel) { const d = document.getElementById("sea-detail"); if (d) d.scrollIntoView({ behavior: "smooth", block: "nearest" }); } });
+      map.appendChild(b);
+    });
+    panel.appendChild(map);
+    panel.appendChild(el("p", "hint", sel ? "" : "Tap an islet to see what's there. ★ = Wandering Star collected, ✓ = Surprise box opened today."));
+    root.appendChild(panel);
+
+    const i = shown.filter(function (x) { return x.n === sel; })[0];
+    if (i) root.appendChild(detail(z, i));
+  }
+
+  function tick(label, on, fn, cls) {
+    const b = el("button", "sea-tick " + cls + (on ? " on" : ""), (on ? "✓ " : "") + label);
+    b.type = "button";
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.addEventListener("click", fn);
+    return b;
+  }
+
+  function detail(z, i) {
+    const s = A.seaState(), k = key(z, i), done = boxes();
+    const d = el("div", "panel sea-detail");
+    d.id = "sea-detail";
+    const h = el("div", "sea-head");
+    const im = el("img"); im.src = "icons/isl-" + i.t + ".png"; im.alt = "";
+    h.appendChild(im);
+    const ht = el("div");
+    ht.appendChild(el("h2", null, i.n));
+    ht.appendChild(el("p", "sea-type", SS.types[i.t].label + (i.night ? " · night islet" : "") + (i.late ? " · appears after the first 8" : "")));
+    h.appendChild(ht);
+    d.appendChild(h);
+    if (i.guess) d.appendChild(el("p", "hint", "This islet shares its symbol with another one: which of the two sits here isn't confirmed yet."));
+
+    const tk = el("div", "sea-ticks");
+    tk.appendChild(tick("Docked", !!s.docked[k], function () { if (s.docked[k]) delete s.docked[k]; else s.docked[k] = 1; save(); }, "dock"));
+    tk.appendChild(tick("Wandering Star", !!s.star[k], function () { if (s.star[k]) delete s.star[k]; else s.star[k] = 1; save(); }, "star"));
+    tk.appendChild(tick("Surprise box today", !!done[k], function () { if (done[k]) delete done[k]; else done[k] = 1; save(); }, "box"));
+    d.appendChild(tk);
+
+    // companions
+    const c = companions(i), cs = el("div", "nb-sec");
+    cs.appendChild(el("h3", null, "Take along"));
+    if (c.length) {
+      c.forEach(function (x) {
+        const p = el("p", "sea-comp");
+        p.appendChild(el("b", null, x.n.name));
+        p.appendChild(document.createTextNode(x.good.length ? " is better at " + x.good.join(" and ") : ""));
+        cs.appendChild(p);
+      });
+    } else cs.appendChild(el("p", "hint", (window.PPNeighbors && window.PPNeighbors.residents().length) ? "None of your residents is good at this islet's work." : "Neighbors who live on your planet can come along: tick them as residents in Neighbors."));
+    d.appendChild(cs);
+
+    // specialties
+    const sp = el("div", "nb-sec");
+    sp.appendChild(el("h3", null, "Local specialties"));
+    const row = el("div", "nb-chips");
+    i.spec.forEach(function (x) { row.appendChild(el("span", "nb-chip", x)); });
+    sp.appendChild(row);
+    d.appendChild(sp);
+
+    // creatures
+    const cr = el("div", "nb-sec");
+    const top = el("div", "sea-crhead");
+    const left = i.c.filter(function (n) { return catOf(n) && !caught(n); }).length;
+    top.appendChild(el("h3", null, "Creatures (" + left + " to catch)"));
+    const sw = el("label", "sea-hide");
+    const cb = el("input"); cb.type = "checkbox"; cb.checked = !!s.hide;
+    cb.addEventListener("change", function () { s.hide = cb.checked; save(); });
+    sw.appendChild(cb); sw.appendChild(document.createTextNode(" Hide caught"));
+    top.appendChild(sw);
+    cr.appendChild(top);
+    const groups = [["bugs", "Insects"], ["fish", "Fish"], ["shore", "Shore-dwellers"], [null, "Not in the Omnidex yet"]];
+    groups.forEach(function (g) {
+      const names = i.c.filter(function (n) { return catOf(n) === g[0] && !(s.hide && caught(n)); });
+      if (!names.length) return;
+      cr.appendChild(el("p", "sea-cat", g[1]));
+      const r = el("div", "nb-chips");
+      names.forEach(function (n) {
+        const on = caught(n), b = el("button", "nb-chip sea-cr" + (on ? " got" : "") + (g[0] ? "" : " new"), (on ? "✓ " : "") + n);
+        b.type = "button";
+        if (g[0]) {
+          b.title = on ? "Caught: tap to untick" : "Tap when caught";
+          b.addEventListener("click", function () { A.setCaught({ cat: g[0], name: n }, !on); render(); });
+        } else b.disabled = true;
+        r.appendChild(b);
+      });
+      cr.appendChild(r);
+    });
+    if (s.hide && !left && !i.c.some(function (n) { return !catOf(n); })) cr.appendChild(el("p", "hint", "You've caught everything here."));
+    d.appendChild(cr);
+    return d;
+  }
+
+  function init() {
+    A = window.PPApp;
+    if (!A || !SS) return;
+    render();
+    document.addEventListener("click", function (e) {
+      const b = e.target.closest && e.target.closest('#tools-switch button[data-tool="sea"]');
+      if (b) render();
+    });
+  }
+  window.PPStarsea = { render: function () { render(); }, companions: companions, companionText: companionText, islets: function () {
+    const out = [];
+    SS.zones.forEach(function (z) { z.islets.forEach(function (i) { out.push({ z: z, i: i }); }); });
+    return out;
+  } };
+  if (window.PPApp) init(); else document.addEventListener("ppapp-ready", init);
+})();

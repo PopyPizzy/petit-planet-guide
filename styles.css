@@ -1874,3 +1874,34 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .nb-chip.tal-E { background: #f1cd6a; }
 .nb-chip.tal-A { background: #cfe3b5; }
 .nb-chip.tal-S { background: #e9e2d2; color: #8b7d68; text-decoration: none; font-style: italic; }
+/* Starsea travel */
+.sea-zones { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.sea-zone { flex: 1 1 0; min-width: 0; border: 2px solid #d9cfb2; background: #f6f0de; color: #4a3a28; border-radius: 12px; padding: 7px 6px; font-weight: 800; font-size: .86rem; cursor: pointer; }
+.sea-zone.on { background: #2a3a66; color: #fff6dc; border-color: #f1cd6a; }
+.sea-season { display: block; font-size: .66rem; font-weight: 700; opacity: .8; }
+.sea-sum { margin: 0 0 6px; font-weight: 700; font-size: .86rem; }
+.sea-map { position: relative; width: 100%; max-width: 560px; margin: 6px auto 0; background-size: 100% 100%; border-radius: 14px; overflow: hidden; }
+.sea-isl { position: absolute; width: 9.5%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; border: 2px solid #efe3bf; background: #1b2a4f;
+  padding: 0; cursor: pointer; display: grid; place-items: center; box-shadow: 0 0 8px rgba(255, 240, 190, .25); }
+.sea-isl img { width: 100%; height: 100%; border-radius: 50%; display: block; }
+.sea-isl .sea-q { color: #efe3bf; font-weight: 900; font-size: clamp(.8rem, 3.4vw, 1.2rem); }
+.sea-isl.sel { border-color: #f1cd6a; box-shadow: 0 0 0 3px rgba(241, 205, 106, .55), 0 0 14px rgba(241, 205, 106, .7); }
+.sea-mk { position: absolute; font-size: .62rem; line-height: 1; padding: 2px 3px; border-radius: 999px; font-weight: 900; }
+.sea-mk.star { top: -6px; right: -7px; background: #f1cd6a; color: #5a3d00; }
+.sea-mk.box { bottom: -6px; right: -7px; background: #7cc47a; color: #10340f; }
+.sea-head { display: flex; gap: 10px; align-items: center; }
+.sea-head img { width: 46px; height: 46px; flex: none; }
+.sea-head h2 { margin: 0; }
+.sea-type { margin: 2px 0 0; font-size: .82rem; opacity: .85; }
+.sea-ticks { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 4px; }
+.sea-tick { flex: 1 1 0; min-width: 96px; border: 2px solid #d9cfb2; background: #f6f0de; color: #4a3a28; border-radius: 10px; padding: 7px 6px; font-weight: 800; font-size: .82rem; cursor: pointer; }
+.sea-tick.on.dock { background: #2a3a66; color: #fff6dc; border-color: #2a3a66; }
+.sea-tick.on.star { background: #f1cd6a; border-color: #d9a933; }
+.sea-tick.on.box { background: #cfe3b5; border-color: #8fbd6c; }
+.sea-comp { margin: 0; font-size: .9rem; }
+.sea-crhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sea-hide { font-size: .82rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.sea-cat { margin: 4px 0 0; font-size: .78rem; font-weight: 800; opacity: .8; }
+.sea-cr { border: 0; cursor: pointer; font: inherit; font-weight: 700; }
+.sea-cr.got { background: #cfe3b5; }
+.sea-cr.new { background: #e3ddf2; color: #4a3a68; cursor: default; }
