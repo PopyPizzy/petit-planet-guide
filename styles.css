@@ -1871,8 +1871,8 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .nb-chips > b { margin-right: 2px; font-size: .88rem; }
 .nb-chip { background: #ece5cf; color: #4a3a28; border-radius: 999px; padding: 3px 10px; font-weight: 700; }
 .nb-chip.no { background: #f1d9d4; color: #7a3b2e; }
-.nb-chip.tal-E { background: #f1cd6a; }
-.nb-chip.tal-A { background: #cfe3b5; }
+.nb-chip.tal-E { background: #cfe3b5; }
+.nb-chip.tal-A { background: #f6e7a8; }
 .nb-chip.tal-S { background: #e9e2d2; color: #8b7d68; text-decoration: none; font-style: italic; }
 /* Starsea travel */
 .sea-zones { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
@@ -1905,3 +1905,22 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .sea-cr { border: 0; cursor: pointer; font: inherit; font-weight: 700; }
 .sea-cr.got { background: #cfe3b5; }
 .sea-cr.new { background: #e3ddf2; color: #4a3a68; cursor: default; }
+/* Starsea: icon ticks, Omnidex-style pictures */
+.sea-tick { flex: 0 0 auto; min-width: 0; width: 64px; height: 64px; padding: 6px; display: grid; place-items: center; background: #1b2a4f; border-color: #3c4d7a; }
+.sea-tick img { width: 100%; height: 100%; object-fit: contain; }
+.sea-tick.on.dock, .sea-tick.on.star, .sea-tick.on.box { background: #2a3a66; border-color: #f1cd6a; }
+.sea-ticks { justify-content: center; gap: 14px; }
+.sea-mk { width: 42%; height: auto; padding: 0; background: none !important; }
+.sea-mk.star { top: -12%; right: -14%; }
+.sea-mk.box { bottom: -12%; right: -14%; }
+.sea-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
+.sea-tile { display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: default; }
+button.sea-tile { cursor: pointer; }
+.sea-pic { width: 56px; height: 56px; border-radius: 50%; background: #f6f0de; display: grid; place-items: center; overflow: hidden; }
+.sea-pic img { width: 88%; height: 88%; object-fit: contain; }
+.sea-tile.shadow .sea-pic { background: #c9c1ab; }
+.sea-tile.shadow .sea-pic img { filter: brightness(0); opacity: .45; }
+.sea-nopic { font-weight: 900; color: #7c705a; font-size: 1.2rem; }
+.sea-tname { font-size: .62rem; line-height: 1.15; text-align: center; max-width: 68px; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sea-tile.shadow .sea-tname { opacity: .7; }
+.sea-pic img[src^="icons/spec-"] { width: 100%; height: 100%; }

@@ -27,8 +27,32 @@
     if (!INDEX) {
       INDEX = {};
       ["fish", "bugs", "shore"].forEach(function (k) { (window.PP_DATA[k] || []).forEach(function (r) { INDEX[r[0]] = k; }); });
+      const H = window.PP_DATA.hiddenNew || {};
+      Object.keys(H).forEach(function (k) { H[k].forEach(function (n) { if (!INDEX[n]) INDEX[n] = k; }); });
     }
     return INDEX[name] || null;
+  }
+  // Specialties that are plants: picture and whether it's in your Omnidex. A group name ("Bellflowers") uses
+  // its first pictured colour and counts as registered once any colour is.
+  let PIDX = null;
+  function plantOf(name) {
+    if (!PIDX) {
+      PIDX = {};
+      const P = window.PP_DATA.plants || {};
+      Object.keys(P).forEach(function (k) {
+        P[k].forEach(function (g) {
+          if (Array.isArray(g[1])) {
+            const vs = g[1].filter(Array.isArray), pic = (vs.filter(function (v) { return v[2]; })[0] || [])[2] || null;
+            vs.forEach(function (v) { PIDX[v[1]] = { pic: v[2] || pic, names: [v[1]] }; });
+            const plural = g[0] + (/s$/.test(g[0]) ? "" : "s");
+            const grp = { pic: pic, names: vs.map(function (v) { return v[1]; }) };
+            if (!PIDX[plural]) PIDX[plural] = grp;
+            if (!PIDX[g[0]]) PIDX[g[0]] = grp;
+          } else PIDX[g[0]] = { pic: g[1] || null, names: [g[0]] };
+        });
+      });
+    }
+    return PIDX[name] || null;
   }
   function caught(name) { const c = catOf(name); return !!(c && A.caught[c] && A.caught[c].has(name)); }
 
@@ -105,13 +129,13 @@
       b.title = i.n;
       if (s.docked[k]) { const im = el("img"); im.src = "icons/isl-" + i.t + ".png"; im.alt = ""; b.appendChild(im); }
       else b.appendChild(el("span", "sea-q", "?"));
-      if (s.star[k]) b.appendChild(el("span", "sea-mk star", "★"));
-      if (done[k]) b.appendChild(el("span", "sea-mk box", "✓"));
+      if (s.star[k]) { const m = el("img", "sea-mk star"); m.src = "icons/tick-star.png"; m.alt = ""; b.appendChild(m); }
+      if (done[k]) { const m = el("img", "sea-mk box"); m.src = "icons/tick-box.png"; m.alt = ""; b.appendChild(m); }
       b.addEventListener("click", function () { sel = sel === i.n ? null : i.n; render(); if (sel) { const d = document.getElementById("sea-detail"); if (d) d.scrollIntoView({ behavior: "smooth", block: "nearest" }); } });
       map.appendChild(b);
     });
     panel.appendChild(map);
-    panel.appendChild(el("p", "hint", sel ? "" : "Tap an islet to see what's there. ★ = Wandering Star collected, ✓ = Surprise box opened today."));
+    panel.appendChild(el("p", "hint", sel ? "" : "Tap an islet to see what's there."));
     root.appendChild(panel);
 
     const i = shown.filter(function (x) { return x.n === sel; })[0];
@@ -119,13 +143,29 @@
   }
 
   function tick(label, on, fn, cls) {
-    const b = el("button", "sea-tick " + cls + (on ? " on" : ""), (on ? "✓ " : "") + label);
+    const b = el("button", "sea-tick " + cls + (on ? " on" : ""));
     b.type = "button";
+    b.title = label;
+    b.setAttribute("aria-label", label);
+    const im = el("img"); im.alt = ""; im.src = "icons/tick-" + cls + (on ? "" : "-off") + ".png";
+    b.appendChild(im);
     b.setAttribute("aria-pressed", on ? "true" : "false");
     b.addEventListener("click", fn);
     return b;
   }
 
+  // A picture like the Omnidex: in colour once registered, a shadow until then.
+  function tile(name, src, on, fn) {
+    const b = el(fn ? "button" : "div", "sea-tile" + (on ? " got" : " shadow"));
+    if (fn) { b.type = "button"; b.title = name + (on ? ": registered, tap to untick" : ": tap when caught"); b.addEventListener("click", fn); }
+    else b.title = name;
+    const pic = el("span", "sea-pic");
+    if (src) { const im = el("img"); im.src = src; im.alt = ""; im.loading = "lazy"; pic.appendChild(im); }
+    else pic.appendChild(el("span", "sea-nopic", on ? name.charAt(0) : "?"));
+    b.appendChild(pic);
+    b.appendChild(el("span", "sea-tname", name));
+    return b;
+  }
   function detail(z, i) {
     const s = A.seaState(), k = key(z, i), done = boxes();
     const d = el("div", "panel sea-detail");
@@ -162,8 +202,12 @@
     // specialties
     const sp = el("div", "nb-sec");
     sp.appendChild(el("h3", null, "Local specialties"));
-    const row = el("div", "nb-chips");
-    i.spec.forEach(function (x) { row.appendChild(el("span", "nb-chip", x)); });
+    const row = el("div", "sea-grid");
+    i.spec.forEach(function (x) {
+      const p = plantOf(x), own = !!(p && p.names.some(function (n) { return A.settings.plants && A.settings.plants[n]; }));
+      const ore = { "Stone": 1, "Quartz": 1, "Iron Ore": 1, "Goldflux Ore": 1 }[x] ? "icons/spec-" + x.toLowerCase().replace(/ /g, "-") + ".png" : null;
+      row.appendChild(tile(x, p && p.pic ? "img/plants/" + p.pic + ".webp" : ore, p ? own : true, null));
+    });
     sp.appendChild(row);
     d.appendChild(sp);
 
@@ -178,24 +222,19 @@
     sw.appendChild(cb); sw.appendChild(document.createTextNode(" Hide caught"));
     top.appendChild(sw);
     cr.appendChild(top);
-    const groups = [["bugs", "Insects"], ["fish", "Fish"], ["shore", "Shore-dwellers"], [null, "Not in the Omnidex yet"]];
+    const groups = [["bugs", "Insects"], ["fish", "Fish"], ["shore", "Shore-dwellers"]];
     groups.forEach(function (g) {
       const names = i.c.filter(function (n) { return catOf(n) === g[0] && !(s.hide && caught(n)); });
       if (!names.length) return;
       cr.appendChild(el("p", "sea-cat", g[1]));
-      const r = el("div", "nb-chips");
+      const r = el("div", "sea-grid");
       names.forEach(function (n) {
-        const on = caught(n), b = el("button", "nb-chip sea-cr" + (on ? " got" : "") + (g[0] ? "" : " new"), (on ? "✓ " : "") + n);
-        b.type = "button";
-        if (g[0]) {
-          b.title = on ? "Caught: tap to untick" : "Tap when caught";
-          b.addEventListener("click", function () { A.setCaught({ cat: g[0], name: n }, !on); render(); });
-        } else b.disabled = true;
-        r.appendChild(b);
+        const on = caught(n);
+        r.appendChild(tile(n, A.artUrl({ cat: g[0], name: n }), on, function () { A.setCaught({ cat: g[0], name: n }, !on); render(); }));
       });
       cr.appendChild(r);
     });
-    if (s.hide && !left && !i.c.some(function (n) { return !catOf(n); })) cr.appendChild(el("p", "hint", "You've caught everything here."));
+    if (s.hide && !left) cr.appendChild(el("p", "hint", "You've caught everything here."));
     d.appendChild(cr);
     return d;
   }
