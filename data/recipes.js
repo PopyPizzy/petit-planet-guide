@@ -118,7 +118,7 @@ window.PP_DATA.recipes = [
   ["Pitaya Berry Bowl", "Signature", 7, null, ["Dragon Fruit", "Blueberry", "Milk"], null, null],
   ["Prime Veggie Wheat Blend", "Signature", 5, null, ["Wheat", "Vegetable (Rare or better)", "Wheat"], "Blender", null],
   ["Rainbow Fruit Rice Bowl", "Banquet", 8, null, ["Yellow Fruit", "Green Fruit", "Red Fruit", "Grain (Rare or better)"], "Cooking Pot", null],
-  ["Rare Blend", "Simple", null, null, ["Produce or Meat", "Produce or Meat"], "Blender", null],
+  ["Rare Blend", "Simple", null, null, ["Produce or Meat (Rare or better)", "Produce or Meat", "Produce or Meat"], "Blender", null],
   ["Rare Claypot Medley", "Simple", null, null, ["Produce or Meat", "Produce or Meat"], "Cooking Pot", null],
   ["Rare Crab & Spring Bamboo Broth", "Signature", 6, null, ["Crab (Rare or better)", "Bamboo Shoot", "Bamboo Shoot"], "Cooking Pot", null],
   ["Rare Mixed Grill", "Simple", null, null, ["Produce or Meat", "Produce or Meat"], "Oven", null],
