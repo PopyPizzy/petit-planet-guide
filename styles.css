@@ -1029,7 +1029,7 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 
 /* ---------- Field grids v2: icons, sticky toolbar, bed outlines ---------- */
 :root { --mk-plump: #6fbf5a; --mk-strange: #e8604f; --mk-dream: #f38fc2; --mk-radiant: #9a6ff0; }
-.growbar { position: sticky; top: calc(58px + env(safe-area-inset-top)); z-index: 4; background: var(--panel); margin: 8px -16px 0; padding: 8px 16px 6px; box-shadow: 0 6px 10px -8px rgba(0,0,0,.35); }
+.growbar { position: sticky; top: calc(58px + env(safe-area-inset-top) + var(--tools-h, 0px)); z-index: 4; background: var(--panel); margin: 8px -16px 0; padding: 8px 16px 6px; box-shadow: 0 6px 10px -8px rgba(0,0,0,.35); }
 .growbar .tools { margin-top: 0; }
 .growbar .tools button { flex: 1; }
 .crop-strip { display: flex; gap: 6px; overflow-x: auto; padding: 8px 2px 4px; scrollbar-width: thin; }
@@ -1927,3 +1927,13 @@ button.sea-tile { cursor: pointer; }
 /* Wandering Star collected: the islet turns purple */
 .sea-isl.starred { background: #6a3fa8; border-color: #d9b8ff; box-shadow: 0 0 10px rgba(190, 140, 255, .6); }
 .sea-isl.starred img { filter: hue-rotate(250deg) saturate(1.6) brightness(1.1); mix-blend-mode: screen; }
+/* Tools bar: sticks under the title; two rows of three when expanded (scrolling up), one row when scrolling down */
+.tools-switch { position: sticky; top: calc(58px + env(safe-area-inset-top)); z-index: 4; margin: 0 -14px 12px; padding: 6px 14px 8px;
+  background: var(--band); box-shadow: 0 6px 10px -8px rgba(0,0,0,.35); }
+@media (prefers-color-scheme: dark) { .tools-switch { background: rgba(11, 22, 54, 0.92); } }
+.tools-switch.expanded { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tools-switch.expanded[hidden] { display: none; }
+.tools-switch.expanded button { flex-direction: column; justify-content: center; gap: 3px; padding: 8px 4px 7px; border-radius: 16px; font-size: 0.86rem; line-height: 1.1; }
+.tools-switch.expanded button img, .tools-switch.expanded button .tool-ico { width: 32px; height: 32px; }
+.tools-switch.expanded button .tool-ico .ico { width: 28px; height: 28px; }
+.tools-switch.expanded button .tool-mask { -webkit-mask-size: 28px 28px; mask-size: 28px 28px; }
