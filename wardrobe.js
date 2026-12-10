@@ -5,15 +5,18 @@
   "use strict";
   const TYPES = [
     { key: "onepiece", title: "One-pieces" }, { key: "top", title: "Tops" }, { key: "bottom", title: "Bottoms" },
-    { key: "socks", title: "Socks" }, { key: "shoes", title: "Footwear" }, { key: "acc", title: "Accessories" }
+    { key: "socks", title: "Socks" }, { key: "shoes", title: "Footwear" }, { key: "acc", title: "Accessories" },
+    { key: "hair", title: "Hair" }, { key: "eyes", title: "Eyes" }, { key: "brows", title: "Eyebrows" }
   ];
-  const GRADE = { 1: "grey", 2: "grey", 3: "blue", 4: "purple", 5: "gold" };
-  const GRADE_NAME = { grey: "Grey", blue: "Blue", purple: "Purple", gold: "Gold" };
+  const GRADE = { 1: "grey", 2: "grey", 3: "blue", 4: "purple", 5: "gold", 6: "radiant" };
+  const GRADE_NAME = { grey: "Grey", blue: "Blue", purple: "Purple", gold: "Gold", radiant: "Radiant" };
+  // Hair, eyes and eyebrows you have from the start are always yours.
+  const START = "From the start";
   let A = null, W = null, PIECES = [], BY = {};
   let mode = "set", type = "onepiece", show = "all", grade = "", shop = "", q = "";
   const $ = function (id) { return document.getElementById(id); };
 
-  function owned(slug) { return !!(A.settings.wardrobe && A.settings.wardrobe[slug]); }
+  function owned(slug) { return !!(A.settings.wardrobe && A.settings.wardrobe[slug]) || !!(BY[slug] && BY[slug].shop === START); }
   function wished(slug) { return !!(A.settings.wish && A.settings.wish[slug]); }
   function bag(k) { if (!A.settings[k] || typeof A.settings[k] !== "object") A.settings[k] = {}; return A.settings[k]; }
   function save() { A.saveSettings(); render(); A.renderHome(); }
@@ -89,12 +92,12 @@
     b.appendChild(pod);
     b.appendChild(A.el("span", "plant-name", p.name));
     if (detailed) {
-      const one = { onepiece: "One-piece", top: "Top", bottom: "Bottom", socks: "Socks", shoes: "Footwear", acc: "Accessory" }[p.type];
+      const one = { onepiece: "One-piece", top: "Top", bottom: "Bottom", socks: "Socks", shoes: "Footwear", acc: "Accessory", hair: "Hair", eyes: "Eyes", brows: "Eyebrows" }[p.type];
       b.appendChild(A.el("span", "wsub", [one, p.color].filter(Boolean).join(" · ")));
       if (p.sell) b.appendChild(A.el("span", "wsub", "Sells " + p.sell.toLocaleString("en") + " Dough"));
-      if (p.shop) b.appendChild(A.el("span", "wsub csrc", p.shop));
+      if (p.shop) b.appendChild(A.el("span", "wsub csrc", p.shop + (p.buy ? " · " + p.buy.toLocaleString("en") : "")));
     }
-    b.addEventListener("click", function () { toggleOwned(p.slug); });
+    b.addEventListener("click", function () { if (p.shop !== START) toggleOwned(p.slug); });
     box.appendChild(b);
     if (!on || wish) {
       const h = A.el("button", "wheart" + (wish ? " on" : ""), wish ? "♥" : "♡");
@@ -198,7 +201,7 @@
     W = window.PP_DATA && window.PP_DATA.wardrobe;
     // stays hidden until the full NiaDB wardrobe is in (it's still downloading)
     if (!W || W.pieces.length < 500) { document.querySelectorAll('.catbar button[data-cat="wardrobe"]').forEach(function (b) { b.hidden = true; }); W = null; return; }
-    PIECES = W.pieces.map(function (r) { return { slug: r[0], name: r[1], type: r[2], color: r[3], set: r[4], stars: r[5], shop: r[6], sell: r[7], pic: r[8] }; });
+    PIECES = W.pieces.map(function (r) { return { slug: r[0], name: r[1], type: r[2], color: r[3], set: r[4], stars: r[5], shop: r[6], sell: r[7], pic: r[8], buy: r[9] || 0 }; });
     PIECES.forEach(function (p) { BY[p.slug] = p; });
     // the Wardrobe button in every Omnidex category bar
     document.querySelectorAll(".catbar").forEach(function (bar) {
@@ -220,7 +223,7 @@
     document.querySelectorAll("#ward-mode button").forEach(function (b) { b.addEventListener("click", function () { mode = b.dataset.mode; render(); }); });
     document.querySelectorAll("#ward-show button").forEach(function (b) { b.addEventListener("click", function () { show = b.dataset.show; render(); }); });
     const gs = $("ward-grade");
-    ["grey", "blue", "purple", "gold"].forEach(function (g) { const o = A.el("option", null, GRADE_NAME[g]); o.value = g; gs.appendChild(o); });
+    ["grey", "blue", "purple", "gold", "radiant"].forEach(function (g) { const o = A.el("option", null, GRADE_NAME[g]); o.value = g; gs.appendChild(o); });
     gs.addEventListener("change", function () { grade = gs.value; render(); });
     const ss = $("ward-shop");
     PIECES.map(function (p) { return p.shop; }).filter(function (s, i, a) { return s && a.indexOf(s) === i; }).sort().forEach(function (s) {

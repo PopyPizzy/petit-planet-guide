@@ -1843,3 +1843,5 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .it-spare > summary { cursor: pointer; font-weight: 900; font-size: 0.92rem; color: var(--text); background: var(--panel); box-shadow: var(--shadow); border: 2px dashed var(--accent, #b0791d); border-radius: 14px; padding: 10px 14px; }
 .it-spare > summary::before { content: ""; display: inline-block; width: 22px; height: 22px; margin-right: 6px; vertical-align: -6px; background: url("icons/cur-anchor.webp") center / contain no-repeat; }
 .it-spare[open] > summary { margin-bottom: 8px; }
+/* Radiant quality (hair and eyes from Starsea Call) */
+.ppod.g-radiant { background: linear-gradient(180deg, #fbf8ec 0%, #f5f1e1 45%, #f3c6d8 70%, #b9dcf2 100%); }
