@@ -52,10 +52,29 @@
   // Luca Arbor: +5 farm plots at these levels, and new places to catch things.
   const PLOT_UP = [3, 6, 8, 11, 16, 18, 21, 22, 26, 27, 29];
   const AREA_UP = { 1: "Coastal Waters & shore-dwellers", 13: "Highland (Mountain Lake, Waterfall, cliffs)" };
-  // Jars of Luca to reach a level (known up to Lv. 14: 20 each, 35 for Lv. 5 and Lv. 10),
-  // and the levels that first need a Memo task done (shown on a white band in the game).
-  // Jars of Luca to reach level l: 20 each, 35 for Lv. 5 and 10, 40 for Lv. 14; not known past Lv. 19.
-  function jarsFor(l) { return l > 19 ? null : l === 14 ? 40 : (l === 5 || l === 10 ? 35 : 20); }
+  // Every Luca Arbor level (from the owner's screenshots of a community site, terms checked, no credit needed):
+  // [jars of Luca to reach it, what it unlocks, Lucasprouts back, Sea Whistles]. 1,000 Luca in all.
+  // Sea Whistles come from the Planet Growth Rewards event. "hexia|taffeh" = the name differs by galaxy.
+  const LUCA = {
+    1: [0, "Beach · Luca Fruit slot"], 2: [20, "Farming", 10, 1], 3: [20, "+5 farm plots", 10], 4: [20, "Luca: Starlined Meadows|Luca: Starbloom Meadows", 10],
+    5: [35, "Weather", 50], 6: [20, "+5 farm plots", 10], 7: [20, "Luca: Dragonstone Reef · Luca Fruit slot", 10, 1], 8: [20, "+5 farm plots", 10],
+    9: [20, "Dirt Mounds to dig up", 10], 10: [35, "Luca: Pinecone Constellations · Luca Fruit slot", 50, 1], 11: [20, "+5 farm plots", 10],
+    12: [20, "Luca Fruit slot", 10], 13: [20, "Mountain area (Mountain Lake, Waterfall, cliffs)", 10], 14: [20, "Hexian Flower Trees|Taffean Flower Trees", 10],
+    15: [40, "Luca: Cherry Blossom Beaches", 50, 1], 16: [20, "+5 farm plots", 10], 17: [20, "+1 Neighbor space", 10], 18: [20, "+5 farm plots", 10],
+    19: [20, "Luca Fruit slot", 10], 20: [40, "Luca: Starbloom Meadows|Luca: Starlined Meadows", 50, 2], 21: [20, "+5 farm plots", 10], 22: [20, "+5 farm plots", 10],
+    23: [20, "Meteor showers", 10], 24: [20, "+1 Neighbor space", 10], 25: [40, "Luca: Morning Glory Meadows", 50, 2], 26: [20, "+5 farm plots", 10],
+    27: [20, "+5 farm plots", 10], 28: [20, "+1 Neighbor space", 10], 29: [20, "+5 farm plots", 10], 30: [50, "Luca Fruit slot", 50, 2],
+    31: [25, "+1 Neighbor space", 20], 32: [25, "Lucasprout gift", 20], 33: [25, "Luca Fruit slot", 20], 34: [25, "Lucasprout gift", 20],
+    35: [50, "Luca Fruit slot", 50], 36: [25, "Lucasprout gift", 20], 37: [25, "Luca Fruit slot", 20], 38: [25, "Lucasprout gift", 20],
+    39: [25, "Luca Fruit slot", 20], 40: [50, "Title: Planet Homesteader", 60]
+  };
+  function jarsFor(l) { return LUCA[l] ? LUCA[l][0] : null; }
+  function lucaUnlock(l) {
+    const u = LUCA[l]; if (!u) return "";
+    const tx = /\|/.test(u[1]) ? u[1].split("|")[A.settings.galaxy === "taffeh" ? 1 : 0] : u[1];
+    const back = [u[2] ? u[2] + " Lucasprouts" : "", u[3] ? u[3] + " Sea Whistle" + (u[3] > 1 ? "s" : "") + " (Planet Growth event)" : ""].filter(Boolean);
+    return tx + (back.length ? " · " + back.join(" · ") : "");
+  }
   const MEMO = { 20: "", 21: "Luca: Starbloom Meadows" };
   // Neighbors who can live on your planet: 5, +1 at Luca Arbor Lv. 17, 24, 28 and 31.
   function residentSpaces(l) { return 5 + [17, 24, 28, 31].filter(function (x) { return x <= l; }).length; }
@@ -354,11 +373,7 @@
       const jars = jarsFor(L1);
       pn = [[jars ? jars + " Jars of Luca" : "Jars of Luca (amount as the game shows)"]];
       if (MEMO[L1] !== undefined) pn.push([MEMO[L1] ? "Memo task: " + MEMO[L1] : "Finish a Memo task", false]);
-      const bits = [];
-      if (PLOT_UP.indexOf(L1) !== -1) bits.push("+5 farm plots");
-      if (AREA_UP[L1]) bits.push(AREA_UP[L1]);
-      const np = PLOT_UP.filter(function (x) { return x > L1; })[0];
-      pr = bits.length ? "Lv. " + L1 + ": " + bits.join(" · ") : (np ? "+5 farm plots at Lv. " + np : "");
+      pr = "Lv. " + L1 + ": " + lucaUnlock(L1);
     }
     grid.appendChild(card("planet", "luca", "Planet", L, pn, pr));
 
