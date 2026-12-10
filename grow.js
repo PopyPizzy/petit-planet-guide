@@ -34,7 +34,7 @@
   const SEEDS_A_DAY = 20;
   const MAX_SIDE = 20;
   const MARK = { plump: "Plump", strange: "Strange", dream: "Dreamcrown", radiant: "Radiant Dreamcrown" };
-  const MARK_LV = { plump: 2, strange: 2, dream: 7, radiant: 12 };
+  const MARK_LV = { plump: 2, strange: 2, dream: 7, radiant: 12, yield: 2 };
   // Fertiliser logged on a tile (tile.f), shown as a see-through tint.
   const FERT = { quality: "QualityPro", yield: "YieldBoost", fast: "FastGro" };
   // Luca Arbor: farming starts with 35 plots at Lv. 2, then +5 at these levels (in-game level rewards).
@@ -182,11 +182,11 @@
       if (st === "withered") { delete field.tiles[i]; cleared++; return; }
       if (st !== "ready") return;
       const bed = beds.byCell[i] || { b: "plain", p: null };
-      f.log.push({ t: Date.now(), c: t.c, b: bed.b, p: bed.p, m: t.m || null, f: t.f || null });
+      f.log.push({ t: Date.now(), c: t.c, b: bed.b, p: bed.p, m: t.m || null, f: t.f || null, y: t.y ? 1 : 0 });
       picked++; if (isPurple(t.m)) purple++;
       got.push(t.m === "plump" ? "Plump " + t.c : t.m === "strange" ? "Strange " + t.c : t.m ? "Dreamcrown " + t.c : t.c);
       const info = INFO[t.c];
-      t.k++; t.m = null; delete t.f;
+      t.k++; t.m = null; delete t.f; delete t.y;
       if (t.k >= info[1]) { if (info[1] > 1) t.w = true; else delete field.tiles[i]; }
       else t.n = day + info[0];
     });
@@ -374,7 +374,7 @@
     const fertBtn = document.querySelector('#grow-tools [data-tool="fert"]');
     fertBtn.hidden = !Object.keys(FERT).some(fertOk);
     if (fertBtn.hidden && tool === "fert") { tool = "plant"; return renderTools(); }
-    if (MARK_LV[markKind] > lv()) markKind = "plump";
+    if ((MARK_LV[markKind] || 0) > lv()) markKind = "plump";
     document.querySelectorAll("#mark-opts button").forEach(function (b) {
       b.hidden = MARK_LV[b.dataset.mark] > lv();
       b.classList.toggle("active", b.dataset.mark === markKind);
@@ -402,8 +402,9 @@
       }
       if (t.f) cell.appendChild(el("span", "fert " + t.f));
       if (t.m) cell.appendChild(el("span", "badge " + t.m));
+      if (t.y) cell.appendChild(el("span", "ydot"));
       const when = st === "ready" ? "ready to pick" : st === "withered" ? "withered" : "ready " + (t.n - day === 1 ? "tomorrow" : "in " + (t.n - day) + " days");
-      cell.title = t.c + " · " + when + (t.f ? " · " + FERT[t.f] : "") + (t.m ? " · " + MARK[t.m] : "");
+      cell.title = t.c + " · " + when + (t.f ? " · " + FERT[t.f] : "") + (t.m ? " · " + MARK[t.m] : "") + (t.y ? " · increased yield" : "");
       return;
     }
     const pv = preview && preview.cells[fl.id + ":" + i];
@@ -530,6 +531,12 @@
         if (!t || t.w) return;
         if (eraseMark == null) eraseMark = t.f === fertKind;           // first tile decides: add or remove
         if (eraseMark) delete t.f; else t.f = fertKind;
+      }
+      else if (field.tiles[i] && markKind === "yield") {
+        // Increased yield is its own yellow dot: it can sit with Plump, Strange or Dreamcrown
+        const t = field.tiles[i];
+        if (eraseMark == null) eraseMark = !!t.y;
+        if (eraseMark) delete t.y; else t.y = 1;
       }
       else if (field.tiles[i]) {
         const t = field.tiles[i];
