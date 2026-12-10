@@ -625,9 +625,9 @@
       li.appendChild(head);
       const notes = el("div", "sale-notes");
       const c0 = s.parts[0][0];
-      const fz = fertilizer(s), sd = fz === "FastGro" ? s.days - 1 : s.days;   // FastGro on each growth: 1 day off
+      const fz = fertilizer(s), sd = fz === "FastGro" ? s.days - 1 : s.days;   // FastGro counts for the first growth only (it has to be put on again after each harvest)
       notes.appendChild(el("span", "fact", "First harvest " + (sd === 1 ? "tomorrow" : "in " + sd + " days") + (sd !== s.days ? " with FastGro" : "") +
-        (c0.harvests > 1 ? " · " + c0.harvests + " harvests over " + sd * c0.harvests + " days" : "")));
+        (c0.harvests > 1 ? " · " + c0.harvests + " harvests over " + (sd + s.days * (c0.harvests - 1)) + " days" : "")));
       notes.appendChild(el("span", "fact " + (sd <= back ? "home" : "away"), sd <= back ? "Ready when you're back" : "Not ready when you're back"));
       if (s.parts.some(function (x) { return x[0].week; })) notes.appendChild(el("span", "fact gold", "Greenmarket buys it this week"));
       notes.appendChild(el("span", "fact", fz ? "Fertilizer: " + fz : "No fertilizer yet (Farming Lv. 2)"));
