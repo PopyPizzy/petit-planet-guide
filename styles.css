@@ -1940,3 +1940,8 @@ button.sea-tile { cursor: pointer; }
 /* Measured title-bar height (app.js), so nothing peeks between the title and the Tools bar */
 .tools-switch { top: var(--top-h, calc(58px + env(safe-area-inset-top))); margin-top: -1px; }
 .growbar { top: calc(var(--top-h, calc(58px + env(safe-area-inset-top))) + var(--tools-h, 0px)); }
+/* v134: the Tools buttons live inside the title banner, so the two scroll as one block */
+.topbar { flex-wrap: wrap; }
+.topbar .tools-switch { position: static; flex: 1 1 100%; margin: 2px 0 0; padding: 0; background: none; box-shadow: none; }
+@media (prefers-color-scheme: dark) { .topbar .tools-switch { background: none; } }
+.growbar { top: var(--top-h, calc(58px + env(safe-area-inset-top))); }

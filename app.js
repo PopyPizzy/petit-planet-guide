@@ -1258,7 +1258,7 @@
     const ts = document.getElementById("tools-switch");
     if (!ts) return;
     let lastY = window.scrollY, quietUntil = 0;
-    function setH() { document.documentElement.style.setProperty("--tools-h", ts.hidden ? "0px" : ts.offsetHeight + "px"); }
+    function setH() { if (typeof setTop === "function") setTop(); }
     // Stick right under the title bar, whatever its real height on this phone (notch, font size)
     const bar = document.querySelector(".topbar");
     function setTop() { if (bar && bar.offsetHeight) document.documentElement.style.setProperty("--top-h", bar.offsetHeight + "px"); }
