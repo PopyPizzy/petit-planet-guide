@@ -711,6 +711,7 @@ window.PP_DATA.furniture = {
     ["verdant-black-ceramic-planter","Verdant Black Ceramic Planter","greenery","","1 by 1",76,null,null,1],
     ["verdant-bloom-topiary","Verdant Bloom Topiary","greenery","Landscape Plants","",90,null,null,1],
     ["verdant-guardian-topiary","Verdant Guardian Topiary","greenery","Landscape Plants","",90,null,null,1],
+["verdant-rattan-hanging-planter","Verdant Rattan Hanging Planter","greenery","Hanging Plants","1 by 1",null,null,null,1],
     ["whimsical-sprout-planter","Whimsical Sprout Planter","greenery","","",174,null,null,1],
     ["winter-plum-miniature-landscape","Winter Plum Miniature Landscape","greenery","","",72,null,"winter-plum",1],
     ["cooking-counter","Cooking Counter","other","Crafting Tables","",24,"Broken Wood x10",null,1],
