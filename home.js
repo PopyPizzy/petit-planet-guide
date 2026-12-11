@@ -275,7 +275,7 @@
   function catIcon(c) {
     const s = el("span", "td-ico");
     s.setAttribute("aria-hidden", "true");
-    const g = el("span", "td-ico-glyph");
+    const g = el("span", "td-ico-glyph g-" + c.cat);
     g.style.setProperty("--glyph", "url(icons/" + c.ico + ".png)");
     s.appendChild(g);
     return s;

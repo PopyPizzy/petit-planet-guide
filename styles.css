@@ -2358,3 +2358,4 @@ button.lv-pic { cursor: pointer; }
 .it-must[open] > summary::after { content: " ▴"; }
 .it-home { margin-bottom: 6px; }
 .it-more .td-list { margin: 6px 0; }
+.td-ico-glyph.g-dough { width: 18px; height: 18px; }
