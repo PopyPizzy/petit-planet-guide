@@ -580,7 +580,10 @@
     box.appendChild(A.el("summary", null, "My " + (K.all ? "" : K.kind + " ") + "stems (" + n + ")"));
     box.appendChild(A.el("p", "hint", "Stems you have to plant in beds: they can't be picked or spent. Picked flowers (for dyes and crafts) are counted apart, in Dye and the Craft toolbox."));
     let lastK = null;
-    K.colours.forEach(function (x) {
+    // Only colours registered in your Omnidex (or ones you already have stems of).
+    const shown = K.colours.filter(function (x) { const nm = col(K, x.c).name; return (A.settings.plants && A.settings.plants[nm]) || haveN(K, x.c) > 0; });
+    if (!shown.length) box.appendChild(A.el("p", "hint", "No flowers registered in your Omnidex yet: tick them in Plants first."));
+    shown.forEach(function (x) {
       if (K.all && x.kind !== lastK) { lastK = x.kind; box.appendChild(A.el("div", "br-khead", x.kind)); }
       const row = A.el("div", "br-srow");
       row.appendChild(pod(K, x.c, true));
