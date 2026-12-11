@@ -61,7 +61,7 @@
   function farm() {
     const f = A.settings.farm || {};
     return {
-      fields: f.fields || [], perType: f.perType || null, second: !!f.second, bag: f.bag || {},
+      fields: f.fields || [], perType: f.perType || null, second: !!f.second, bag: f.bag || {}, seeds: f.seeds || {},
       back: f.back || 1, log: f.log || []
     };
   }
@@ -208,14 +208,29 @@
   }
 
   // ---------- planning ----------
+  // Seeds you can plant: Glenn's crops by default his daily limit (0 until your Farming Lv. unlocks them), or the amount
+  // you typed in Seeds (f.seeds); bag crops what's in your bag. A crop at 0 is greyed on the Plant tool's crop buttons.
+  function glennDefault(f, n) { return INFO[n][3] > lv() ? 0 : seedCap(n) * (f.second ? 2 : 1); }
+  function seedAmount(f, n) {
+    if (INFO[n][2] === "glenn") { const o = f.seeds && f.seeds[n]; return o != null ? o : glennDefault(f, n); }
+    return f.bag[n] || 0;
+  }
+  function setAvailable(n, on) {
+    const g = farm();
+    if (INFO[n][2] === "glenn") {
+      g.seeds = Object.assign({}, g.seeds);
+      if (on) { if (glennDefault(g, n) > 0) delete g.seeds[n]; else g.seeds[n] = seedCap(n) * (g.second ? 2 : 1); }
+      else g.seeds[n] = 0;
+    } else {
+      g.bag = Object.assign({}, g.bag);
+      if (on) g.bag[n] = 10; else delete g.bag[n];
+    }
+    if (!on && brushCrop === n) brushCrop = NAMES.find(function (x) { return x !== n && seedAmount(g, x) > 0; }) || brushCrop;
+    saveFarm(g); render();
+  }
   function seedsLeft(f) {
-    const mult = f.second ? 2 : 1;
     const left = { total: Infinity };
-    NAMES.forEach(function (n) {
-      const info = INFO[n];
-      if (info[2] === "glenn") left[n] = info[3] > lv() ? 0 : seedCap(n) * mult;
-      else left[n] = f.bag[n] || 0;
-    });
+    NAMES.forEach(function (n) { left[n] = seedAmount(f, n); });
     // Glenn seeds already planted today count against today's limit.
     const day = today();
     f.fields.forEach(function (fl) {
@@ -239,9 +254,10 @@
       const plain = unitValue(n, 1), purple = unitValue(n, 3);
       return {
         name: n, days: info[0], harvests: info[1], week: week.indexOf(n) !== -1, plain: plain, purple: purple,
-        unit: { plain: plain, plump: (1 - plump) * plain + plump * purple, strange: (1 - strange) * plain + strange * purple }
+        unit: { plain: plain, plump: (1 - plump) * plain + plump * purple, strange: (1 - strange) * plain + strange * purple },
+        rate: { plain: 0, plump: plump, strange: strange }
       };
-    }).sort(function (a, b) { const da = fastDays(a.days), db = fastDays(b.days); return (b.week - a.week) || (b.unit.plain / db - a.unit.plain / da) || (da - db); });
+    }).sort(function (a, b) { const da = fastDays(a.days), db = fastDays(b.days); return (b.unit.plain / db - a.unit.plain / da) || (da - db); });
   }
 
   // Where full 3×3 beds fit on free plots, field by field.
@@ -258,6 +274,11 @@
     return slots;
   }
 
+  // The plan. Each crop is judged by:
+  //   1. ready when you're back first (crops wait, ripe, until you pick them);
+  //   2. then Dough per plot per day it takes the plot. This week's Greenmarket crops are valued at today's best price
+  //      (assumed to hold until harvest), falling with each crop you'd sell the same day (−1 per 5 sold to start, learned
+  //      from your sales, never below 9), and at Glenn's or cooking for a harvest after Monday's change.
   function plan(f) {
     const left = seedsLeft(f);
     const cands = candidates(f);
@@ -266,10 +287,38 @@
     const used = {};
     const takenCells = {};
     function bump(n) { used[n] = (used[n] || 0) + 1; }
+    const M = S.marketModel ? S.marketModel() : null;
+    const day0 = today();
+    const resetIdx = M ? Math.floor((M.reset + A.serverOffset * 3600000) / 86400000) : -1;
+    const sold = {};   // crop -> { day: crops already planned to sell that day }
+    function hDays(c) { const sd = fastDays(c.days), o = []; for (let h = 0; h < c.harvests; h++) o.push(day0 + sd + c.days * h); return o; }
+    function mPrice(c) { return M && M.week.indexOf(c.name) !== -1 && M.best[c.name] ? M.best[c.name] : 0; }
+    function batch(c, r, units, already, p) {
+      if (!p) return units * ((1 - r) * c.plain + r * c.purple);
+      const floor = Math.min(p, M.min);
+      let sum = 0;
+      for (let j = 0; j < units; j++) {
+        const pr = Math.max(floor, p - (already + j) * M.drop);
+        sum += (1 - r) * Math.max(c.plain, pr * M.mult[1]) + r * Math.max(c.purple, pr * M.mult[3]);
+      }
+      return sum;
+    }
+    function worth(c, bed, units) {
+      const r = c.rate[bed] || 0, p = mPrice(c);
+      let tot = 0;
+      hDays(c).forEach(function (d) { const on = p && d < resetIdx; tot += batch(c, r, units, on ? ((sold[c.name] || {})[d] || 0) : 0, on ? p : 0); });
+      return tot;
+    }
+    function book(c, units) { const s = sold[c.name] || (sold[c.name] = {}); hDays(c).forEach(function (d) { s[d] = (s[d] || 0) + units; }); }
+    function spanOf(c) { return fastDays(c.days) + c.days * (c.harvests - 1); }
+    function ready(c) { return fastDays(c.days) <= f.back ? 1 : 0; }
+    function score(c, bed, units) { return worth(c, bed, units) / units / spanOf(c); }
+    function order(bed, units) {
+      return function (a, b) { return (ready(b) - ready(a)) || (score(b, bed, units) - score(a, bed, units)) || ((used[a.name] || 0) - (used[b.name] || 0)) || (cands.indexOf(a) - cands.indexOf(b)); };
+    }
     let s = 0;
     while (s < slots.length) {
-      const pool = cands.filter(function (c) { return avail(left, c.name) >= 3; })
-        .sort(function (a, b) { return (b.week - a.week) || ((used[a.name] || 0) - (used[b.name] || 0)) || (cands.indexOf(a) - cands.indexOf(b)); });
+      const pool = cands.filter(function (c) { return avail(left, c.name) >= 3; }).sort(order("plump", 9));
       if (!pool.length) break;
       const top = pool[0];
       const slot = slots[s];
@@ -280,7 +329,9 @@
         const bothGlenn = INFO[outer.name][2] === "glenn" && INFO[mid.name][2] === "glenn";
         if (avail(left, outer.name) >= 6 && avail(left, mid.name) >= 3 && (!bothGlenn || left.total >= 9)) {
           take(left, outer.name, 6); take(left, mid.name, 3); bump(outer.name); bump(mid.name);
-          item = { bed: "strange", days: top.days, parts: [[outer, 6, "top and bottom rows"], [mid, 3, "middle row"]],
+          let total = worth(outer, "strange", 6); book(outer, 6);
+          total += worth(mid, "strange", 3); book(mid, 3);
+          item = { bed: "strange", days: top.days, total: total, market: !!(mPrice(outer) || mPrice(mid)), parts: [[outer, 6, "top and bottom rows"], [mid, 3, "middle row"]],
             cells: slot.cells.map(function (i, p) { return { f: slot.f, i: i, p: p, c: (p >= 3 && p <= 5 ? mid : outer).name }; }) };
         }
       }
@@ -288,26 +339,32 @@
         const one = pool.find(function (c) { return avail(left, c.name) >= 9; });
         if (!one) break;
         take(left, one.name, 9); bump(one.name);
-        item = { bed: "plump", days: one.days, parts: [[one, 9, "a solid 3×3 block"]],
+        const total = worth(one, "plump", 9); book(one, 9);
+        item = { bed: "plump", days: one.days, total: total, market: !!mPrice(one), parts: [[one, 9, "a solid 3×3 block"]],
           cells: slot.cells.map(function (i, p) { return { f: slot.f, i: i, p: p, c: one.name }; }) };
       }
       item.cells.forEach(function (x) { takenCells[x.f + ":" + x.i] = true; });
       out.push(item);
       s++;
     }
-    // Leftover free plots: plain crops, best first.
+    // Leftover free plots, one at a time: the best crop for the next plot (a Greenmarket crop loses value as more are planned).
     const rest = [];
     f.fields.forEach(function (fl) { freeCells(fl).forEach(function (i) { if (!takenCells[fl.id + ":" + i]) rest.push({ f: fl.id, i: i }); }); });
+    const plainOf = {};
     let r = 0;
-    cands.forEach(function (c) {
-      if (r >= rest.length) return;
-      const k = Math.min(rest.length - r, avail(left, c.name));
-      if (k <= 0) return;
-      take(left, c.name, k);
-      out.push({ bed: "plain", days: c.days, parts: [[c, k, null]],
-        cells: rest.slice(r, r + k).map(function (x) { return { f: x.f, i: x.i, p: null, c: c.name }; }) });
-      r += k;
-    });
+    while (r < rest.length) {
+      const opts = cands.filter(function (c) { return avail(left, c.name) >= 1; });
+      if (!opts.length) break;
+      opts.sort(order("plain", 1));
+      const c = opts[0];
+      const v = worth(c, "plain", 1);
+      take(left, c.name, 1); book(c, 1);
+      let it = plainOf[c.name];
+      if (!it) { it = plainOf[c.name] = { bed: "plain", days: c.days, total: 0, market: !!mPrice(c), parts: [[c, 0, null]], cells: [] }; out.push(it); }
+      it.parts[0][1]++; it.total += v;
+      it.cells.push({ f: rest[r].f, i: rest[r].i, p: null, c: c.name });
+      r++;
+    }
     return { list: out, emptyLeft: rest.length - r, seedsLeft: left.total };
   }
 
@@ -330,6 +387,31 @@
     $("farm-lv-note").textContent = "Farming Lv. " + lv() + " (change it in My planet): Glenn sells you " + unlocked.join(", ") + ".";
     $("farm-pertype").value = f.perType || "";
     $("farm-second").checked = f.second;
+    // Glenn's seeds: today's amount per crop (blank = his daily limit), above the bag.
+    let gl = $("farm-glenn");
+    if (!gl) {
+      const p = el("p", "field", "Glenn's seeds today ");
+      p.appendChild(el("span", "hint", "(blank = his daily limit; 0 = none)"));
+      gl = el("div", "market-grid"); gl.id = "farm-glenn";
+      const bagHead = $("farm-bag").previousElementSibling;
+      bagHead.before(p); bagHead.before(gl);
+    }
+    gl.replaceChildren();
+    NAMES.filter(function (n) { return INFO[n][2] === "glenn"; }).forEach(function (n) {
+      const lab = el("label", "market-cell" + (seedAmount(f, n) <= 0 ? " off" : ""));
+      lab.appendChild(el("span", null, n));
+      const inp = document.createElement("input");
+      inp.type = "number"; inp.min = "0"; inp.inputMode = "numeric"; inp.placeholder = String(glennDefault(f, n));
+      if (f.seeds[n] != null) inp.value = f.seeds[n];
+      inp.addEventListener("change", function () {
+        const g = farm(); const v = parseInt(inp.value, 10);
+        g.seeds = Object.assign({}, g.seeds);
+        if (isNaN(v) || v < 0 || v === glennDefault(g, n)) delete g.seeds[n]; else g.seeds[n] = v;
+        saveFarm(g); render();
+      });
+      lab.appendChild(inp);
+      gl.appendChild(lab);
+    });
     const bag = $("farm-bag");
     bag.replaceChildren();
     BAG_CROPS.forEach(function (n) {
@@ -366,13 +448,38 @@
     $("fert-opts").hidden = tool !== "fert";
     const strip = $("brush-crops");
     strip.replaceChildren();
-    if (!brushCrop) brushCrop = NAMES.find(function (n) { return INFO[n][2] === "glenn" && INFO[n][3] <= lv(); }) || NAMES[0];
+    const fm = farm();
+    if (!brushCrop) brushCrop = NAMES.find(function (n) { return seedAmount(fm, n) > 0; }) || NAMES[0];
+    // Greyed: no seeds of it. A tap makes it available (10 in the bag, or Glenn's daily limit) without picking it;
+    // a long tap on an available crop greys it again (the ring fills while you hold).
     NAMES.forEach(function (n) {
-      const b = el("button", "crop-btn" + (n === brushCrop ? " active" : ""));
-      b.type = "button"; b.title = n; b.setAttribute("aria-label", n); b.setAttribute("aria-pressed", n === brushCrop ? "true" : "false");
+      const off = seedAmount(fm, n) <= 0;
+      const b = el("button", "crop-btn" + (n === brushCrop && !off ? " active" : "") + (off ? " off" : ""));
+      b.type = "button";
+      b.title = off ? n + ": tap to say you have seeds" : n + " (hold to say you have none)";
+      b.setAttribute("aria-label", off ? n + ", no seeds: tap to make it available" : n);
+      b.setAttribute("aria-pressed", n === brushCrop && !off ? "true" : "false");
       b.appendChild(window.ppCropIcon(n));
       b.appendChild(el("span", "crop-name", n));
-      b.addEventListener("click", function () { brushCrop = n; renderTools(); });
+      if (!off) {
+        const ring = el("span", "hold-ring");
+        ring.innerHTML = '<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" pathLength="100"></circle></svg>';
+        b.appendChild(ring);
+      }
+      let timer = null, longDone = false;
+      function stop() { clearTimeout(timer); b.classList.remove("holding"); }
+      b.addEventListener("pointerdown", function () {
+        if (off) return;
+        longDone = false; b.classList.add("holding");
+        timer = setTimeout(function () { longDone = true; stop(); setAvailable(n, false); }, 650);
+      });
+      ["pointerup", "pointerleave", "pointercancel"].forEach(function (t) { b.addEventListener(t, stop); });
+      b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      b.addEventListener("click", function () {
+        if (longDone) { longDone = false; return; }
+        if (off) { setAvailable(n, true); return; }
+        brushCrop = n; renderTools();
+      });
       strip.appendChild(b);
     });
     document.querySelectorAll("#brush-days button").forEach(function (b) {
@@ -606,7 +713,8 @@
     return o;
   }
   function planSig(f) {
-    return JSON.stringify([today(), f.back, f.perType, f.second, A.settings.farming,
+    const M = S.marketModel ? S.marketModel() : null;
+    return JSON.stringify([today(), f.back, f.perType, f.second, A.settings.farming, f.seeds, M && [M.week, M.best, M.drop],
       f.fields.map(function (fl) { return [fl.id, fl.w, fl.h, fl.plots || null]; })]);
   }
   function keepsPlan(f, occ) {
@@ -655,11 +763,11 @@
         "Strange bed: " + s.parts.map(function (x) { return x[0].name + " in the " + x[2]; }).join(", ");
       t.appendChild(el("span", "sale-line", how + " · " + fieldNames.join(", ")));
       head.appendChild(t);
-      let total = 0;
-      s.parts.forEach(function (x) { total += x[0].unit[s.bed] * x[1] * x[0].harvests; });
+      let total = s.total;
+      if (total == null) { total = 0; s.parts.forEach(function (x) { total += x[0].unit[s.bed] * x[1] * x[0].harvests; }); }
       const amt = el("span", "sale-amt");
       amt.appendChild(A.icon("coin"));
-      amt.appendChild(document.createTextNode((s.bed !== "plain" ? "≈ " : "") + Math.round(total)));
+      amt.appendChild(document.createTextNode((s.bed !== "plain" || s.market ? "≈ " : "") + Math.round(total)));
       head.appendChild(amt);
       li.appendChild(head);
       const notes = el("div", "sale-notes");
@@ -793,7 +901,7 @@
     summary: function () {
       if (!A || !S) return null;
       const f = farm(), c = counts(f), seeds = {};
-      if (c.free) plan(f).forEach(function (it) { it.parts.forEach(function (p) { seeds[p[0].name] = (seeds[p[0].name] || 0) + p[1]; }); });
+      if (c.free) plan(f).list.forEach(function (it) { it.parts.forEach(function (p) { seeds[p[0].name] = (seeds[p[0].name] || 0) + p[1]; }); });
       return { plots: c.plots, free: c.free, ready: c.ready, seeds: seeds };
     }
   };

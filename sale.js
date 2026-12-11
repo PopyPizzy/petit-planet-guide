@@ -438,21 +438,124 @@
     const g = $("market-grid");
     g.replaceChildren();
     const wk = weekCrops();
+    if (!market.mine) market.mine = {};
+    const head = el("div", "market-row market-headrow");
+    head.appendChild(el("span", null, ""));
+    head.appendChild(el("span", null, "Best today"));
+    head.appendChild(el("span", null, "My planet"));
+    g.appendChild(head);
     CROPS.filter(function (c) { return !wk.length || wk.indexOf(c[0]) !== -1; }).forEach(function (c) {
-      const lab = el("label", "market-cell");
-      lab.appendChild(el("span", null, c[0]));
-      const inp = document.createElement("input");
-      inp.type = "number"; inp.min = "0"; inp.inputMode = "numeric"; inp.placeholder = "–";
-      if (market.prices[c[0]]) inp.value = market.prices[c[0]];
-      inp.addEventListener("change", function () {
-        const v = parseInt(inp.value, 10);
-        if (isNaN(v) || v <= 0) delete market.prices[c[0]]; else market.prices[c[0]] = v;
-        market.at = Date.now(); keep(STORE_MARKET, market); stamp(); render();
+      const row = el("div", "market-row");
+      row.appendChild(el("span", null, c[0]));
+      [["prices", "Best price today (any planet)"], ["mine", "My planet's price (optional)"]].forEach(function (k) {
+        const inp = document.createElement("input");
+        inp.type = "number"; inp.min = "0"; inp.inputMode = "numeric"; inp.placeholder = "–";
+        inp.setAttribute("aria-label", c[0] + ": " + k[1]);
+        if (market[k[0]][c[0]]) inp.value = market[k[0]][c[0]];
+        inp.addEventListener("change", function () {
+          const v = parseInt(inp.value, 10);
+          if (isNaN(v) || v <= 0) delete market[k[0]][c[0]]; else market[k[0]][c[0]] = v;
+          market.at = Date.now(); keep(STORE_MARKET, market);
+          noteHist(c[0]);
+          stamp(); renderGmExtra(); render(); changed();
+        });
+        row.appendChild(inp);
       });
-      lab.appendChild(inp);
-      g.appendChild(lab);
+      g.appendChild(row);
     });
     stamp();
+    renderGmExtra();
+  }
+
+  // ---------- Greenmarket history, guesses and what your sales do to your planet's price ----------
+  // History (A.settings.gmHist, backed up with everything else): crop -> [{ t: board update (ms), b: best, m: my planet }].
+  // Sales (A.settings.gmSales): [{ c: crop, n: how many, t: when, mine: sold at my planet? }].
+  const GM = { min: 9, max: 21, drop: 0.2, rec: 2 };   // starting guesses: −1 for every 5 sold, +2 a night
+  function gmHist() { if (!A.settings.gmHist) A.settings.gmHist = {}; return A.settings.gmHist; }
+  function gmSales() { return A.settings.gmSales || []; }
+  function noteHist(crop) {
+    const h = gmHist(), t = lastUpdate();
+    const list = h[crop] || (h[crop] = []);
+    let e = list.find(function (x) { return x.t === t; });
+    if (!e) { e = { t: t }; list.push(e); list.sort(function (a, b) { return a.t - b.t; }); }
+    if (market.prices[crop]) e.b = market.prices[crop]; else delete e.b;
+    if (market.mine[crop]) e.m = market.mine[crop]; else delete e.m;
+    if (list.length > 300) list.splice(0, list.length - 300);
+    A.saveSettings();
+  }
+  // The guess is "the best price stays as it was": compare each typed best price with the one before it (same crop, within 2 days).
+  function accuracy() {
+    let n = 0, sum = 0, last = null;
+    const h = gmHist();
+    Object.keys(h).forEach(function (crop) {
+      const l = h[crop].filter(function (e) { return e.b; });
+      for (let i = 1; i < l.length; i++) {
+        if (l[i].t - l[i - 1].t > 2 * 86400000) continue;
+        n++; sum += Math.abs(l[i].b - l[i - 1].b);
+        if (!last || l[i].t >= last.t) last = { t: l[i].t, crop: crop, guess: l[i - 1].b, real: l[i].b };
+      }
+    });
+    return n ? { n: n, avg: sum / n, last: last } : null;
+  }
+  // Learn from your planet's prices: days with no sale there show the overnight rise, days with sales the drop per crop.
+  function learned() {
+    const h = gmHist(), sales = gmSales(), recs = [], drops = [];
+    Object.keys(h).forEach(function (crop) {
+      const l = h[crop].filter(function (e) { return e.m; });
+      for (let i = 1; i < l.length; i++) {
+        const a = l[i - 1], b = l[i], days = (b.t - a.t) / 86400000;
+        if (days <= 0 || days > 2) continue;
+        const sold = sales.filter(function (x) { return x.c === crop && x.mine && x.t >= a.t && x.t < b.t; }).reduce(function (s, x) { return s + x.n; }, 0);
+        if (!sold) { if (a.m < GM.max) recs.push((b.m - a.m) / days); }
+        else drops.push({ sold: sold, fall: a.m - b.m, days: days });
+      }
+    });
+    const rec = recs.length >= 3 ? Math.max(0, recs.reduce(function (s, x) { return s + x; }, 0) / recs.length) : null;
+    const r = rec == null ? GM.rec : rec;
+    const ds = drops.map(function (d) { return Math.max(0, (d.fall + r * d.days) / d.sold); });
+    const drop = ds.length >= 3 ? ds.reduce(function (s, x) { return s + x; }, 0) / ds.length : null;
+    return { rec: r, drop: drop == null ? GM.drop : drop, recN: recs.length, dropN: ds.length, recOk: rec != null, dropOk: drop != null };
+  }
+  function renderGmExtra() {
+    let box = $("gm-extra");
+    if (!box) { box = el("div", "gm-extra"); box.id = "gm-extra"; $("market-grid").after(box); }
+    box.replaceChildren();
+    const acc = accuracy();
+    box.appendChild(el("p", "hint", acc
+      ? "Guess (the best price stays the same): " + acc.last.guess + " for " + acc.last.crop + ", real " + acc.last.real + " · off by " + (Math.round(acc.avg * 10) / 10) + " on average over " + acc.n + (acc.n === 1 ? " price." : " prices.")
+      : "Type the best price at each board update (12:00 and 20:00): the app compares its guess with the real price and keeps every price, crop by crop."));
+    const L = learned();
+    const per = L.drop > 0 ? Math.round(10 / L.drop) / 10 : null;
+    box.appendChild(el("p", "hint", "Your sales: −1 for every " + (per == null ? "?" : per) + " sold" + (L.dropOk ? " (learned from " + L.dropN + ")" : " (a guess)") +
+      ", +" + (Math.round(L.rec * 10) / 10) + " a night" + (L.recOk ? " (learned from " + L.recN + ")" : " (a guess)") + ". Prices stay between " + GM.min + " and " + GM.max + "."));
+    // Log a Greenmarket sale
+    const wk = weekCrops();
+    const form = el("div", "gm-log");
+    form.appendChild(el("b", null, "I sold at the Greenmarket"));
+    const crop = document.createElement("select"); crop.setAttribute("aria-label", "Crop");
+    (wk.length ? wk : CROPS.map(function (c) { return c[0]; })).forEach(function (n) { crop.appendChild(new Option(n, n)); });
+    const num = document.createElement("input"); num.type = "number"; num.min = "1"; num.inputMode = "numeric"; num.placeholder = "How many"; num.setAttribute("aria-label", "How many");
+    const at = document.createElement("select"); at.setAttribute("aria-label", "Sold at");
+    at.appendChild(new Option("at my planet", "mine")); at.appendChild(new Option("at another planet", "other"));
+    const add = el("button", "btn small", "Save"); add.type = "button";
+    add.addEventListener("click", function () {
+      const n = parseInt(num.value, 10);
+      if (isNaN(n) || n <= 0) { num.focus(); return; }
+      A.settings.gmSales = gmSales().concat([{ c: crop.value, n: n, t: Date.now(), mine: at.value === "mine" }]).slice(-300);
+      A.saveSettings(); renderGmExtra();
+    });
+    form.appendChild(crop); form.appendChild(num); form.appendChild(at); form.appendChild(add);
+    box.appendChild(form);
+    const recent = gmSales().slice(-3).reverse();
+    if (recent.length) box.appendChild(el("p", "hint", "Last: " + recent.map(function (x) {
+      return x.n + " " + x.c + (x.mine ? " at my planet" : " elsewhere") + ", " + new Date(x.t).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" });
+    }).join(" · ")));
+  }
+  // For What to grow: this week's crops, the best prices, the sale maths, and when the week's crops change.
+  function marketModel() {
+    const L = learned();
+    return { week: weekCrops(), best: Object.assign({}, market.prices), mult: MARKET_MULT, min: GM.min, max: GM.max, drop: L.drop, rec: L.rec,
+      reset: lastWeekReset() + 7 * 86400000 };
   }
   function stamp() {
     const s = $("market-stamp");
@@ -637,7 +740,7 @@
     $("sale-n").addEventListener("change", function () { setN(parseInt(this.value, 10)); });
     $("sale-minus").addEventListener("click", function () { setN(state.n - 1); });
     $("sale-plus").addEventListener("click", function () { setN(state.n + 1); });
-    $("market-clear").addEventListener("click", function () { market.prices = {}; market.at = 0; keep(STORE_MARKET, market); renderMarket(); render(); });
+    $("market-clear").addEventListener("click", function () { market.prices = {}; market.mine = {}; market.at = 0; keep(STORE_MARKET, market); renderMarket(); render(); });
     document.querySelectorAll("#dough-switch button").forEach(function (b) {
       b.addEventListener("click", function () { setMode(b.dataset.dmode); });
     });
@@ -657,7 +760,7 @@
     // What to grow (grow.js) works with the same values as Best sale.
     window.PPSale = {
       crops: CROPS, glenn: glenn, options: options, items: function () { return items; }, byName: function (n) { return byName[n.toLowerCase()]; },
-      weekCrops: weekCrops, dishValue: dishValue, shopValue: shopValue, setMode: setMode, estimate: estimate, logSale: logSale,
+      weekCrops: weekCrops, marketModel: marketModel, dishValue: dishValue, shopValue: shopValue, setMode: setMode, estimate: estimate, logSale: logSale,
       mode: function () { return mode; },
       // Greenmarket: typed prices, whether they're older than the last board update, when the next one comes (ms)
       market: function () {
