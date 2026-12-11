@@ -286,7 +286,7 @@
     return out;
   }
   function socialSteps() {
-    const out = [dailyStep("planets")];
+    const out = [dailyStep("planets", st().obj.indexOf("farm") !== -1 && A.settings.friends ? "Pick their crops while you're there." : null)];
     const NB = window.PPNeighbors, data = window.PP_NEIGHBORS;
     const res = NB ? NB.residents() : [];
     const names = {}; learned().forEach(function (r) { names[r.name] = 1; });
@@ -408,12 +408,11 @@
           if (dv && (!best || dv.v > best.v)) best = { n: n, r: r, v: dv.v };
         });
       });
-      return best ? [{ id: "s-gift-" + best.n.slug, t: "Cook " + best.r.name + " for " + best.n.name + ", and extra to sell", d: best.n.name + " loves it, and it sells for " + best.v + " Dough.", go: "cook" }] : [];
+      return best ? [{ id: "s-gift-" + best.n.slug, dish: best.r.name, gift: best.n.slug, t: "Cook " + best.r.name + " for " + best.n.name + ", and extra to sell", d: best.n.name + " loves it, and it sells for " + best.v + " Dough.", go: "cook" }] : [];
     },
     "farm+social": function () {
       const out = [{ id: "x-seeds", t: "Buy seeds from the " + otherGal() + " seed shop", d: "Seeds your own galaxy doesn't sell." }];
       if (A.settings.friends) {
-        out.push({ id: "x-fcrops", t: "Visit friends' planets to pick their crops" });
         out.push({ id: "x-fwater", t: "Water your friends' flowerbeds", d: "Each watering raises the chance of a new colour." });
       }
       const NB = window.PPNeighbors;
@@ -616,7 +615,7 @@
             const c = comboDish(d1.fx, d2.fx);
             if (!c) return;
             d1.gone = d2.gone = true;
-            both.push({ id: "x-dish", t: "Cook " + c.r.name, d: c.e1 + " + " + c.e2 + (c.str ? " · Strength +" + c.str : "") + " — " + d1.why + " and " + d2.why, go: "cook" });
+            both.push({ id: "x-dish", dish: c.r.name, t: "Cook " + c.r.name, d: c.e1 + " + " + c.e2 + (c.str ? " · Strength +" + c.str : "") + " — " + d1.why + " and " + d2.why, go: "cook" });
           });
         });
         // What the two objectives have in common: new steps, or steps taken from either list.
