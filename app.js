@@ -1922,9 +1922,29 @@
   const navStack = [];
   let goingBack = false, shownCat = null;
   function goBack() { if (navStack.length) history.back(); }
+  // Pop-up sheets (card details, Craft list, levels, dyes, bubbles…) get their own step too: back closes them.
+  function openSheets() { return Array.prototype.filter.call(document.querySelectorAll(".craft-sheet"), function (x) { return !x.hidden && x.isConnected; }); }
+  let sheetCount = 0;
+  new MutationObserver(function () {
+    const n = openSheets().length;
+    if (n > sheetCount) { navStack.push({ sheet: true }); history.pushState({ pp: navStack.length }, ""); $("nav-back").hidden = false; }
+    sheetCount = n;
+  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"] });
   window.addEventListener("popstate", function () {
     const prev = navStack.pop();
     if (!prev) return;
+    if (prev.sheet) {
+      const open = openSheets();
+      if (open.length) {
+        // Every sheet closes on Escape; hide it anyway if one didn't.
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        const still = openSheets();
+        if (still.length === open.length) still[still.length - 1].hidden = true;
+        sheetCount = openSheets().length;
+      } else if (navStack.length) history.back();   // already closed with its ✕: skip this step
+      $("nav-back").hidden = !navStack.length;
+      return;
+    }
     goingBack = true;
     if (prev.cat && prev.cat !== currentCat) { currentCat = prev.cat; $("col-search").value = ""; setupCollectionControls(); renderCollection(); }
     showView(prev.v);
