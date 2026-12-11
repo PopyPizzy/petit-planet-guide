@@ -2140,3 +2140,6 @@ span.dy-fam { cursor: default; }
 .lv-badge.lv-skill .lv-label { margin-top: 3px; }
 .levels-row .lv-badge.lv-planet { background: var(--k-planet); border: 2px solid var(--k-planet-edge); color: var(--card-text, var(--text)); }
 .levels-row .lv-badge.lv-planet .lv-label { color: var(--k-planet-ink); }
+/* v165: the Planet level wears your galaxy's colour (Home card and My planet badge) */
+:root { --k-planet: var(--gold-pale); --k-planet-edge: var(--green); --k-planet-ink: var(--gold-ink); }
+@media (prefers-color-scheme: dark) { :root { --k-planet: var(--green-soft); --k-planet-edge: var(--green); --k-planet-ink: var(--green-deep); } }

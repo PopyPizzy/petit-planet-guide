@@ -178,6 +178,7 @@
     const beds = detectBeds(field);
     let picked = 0, purple = 0, cleared = 0;
     const got = [];   // Omnidex Plants entries to tick
+    const toBasket = {};   // crops for the Cook basket: 1 each, or 2 with increased yield (3 for Rice and Potato)
     Object.keys(field.tiles).forEach(function (i) {
       const t = field.tiles[i];
       const st = stage(t, day);
@@ -187,6 +188,7 @@
       f.log.push({ t: Date.now(), c: t.c, b: bed.b, p: bed.p, m: t.m || null, f: t.f || null, y: t.y ? 1 : 0 });
       picked++; if (isPurple(t.m)) purple++;
       got.push(t.m === "plump" ? "Plump " + t.c : t.m === "strange" ? "Strange " + t.c : t.m ? "Dreamcrown " + t.c : t.c);
+      toBasket[t.c] = (toBasket[t.c] || 0) + (t.y ? (t.c === "Rice" || t.c === "Potato" ? 3 : 2) : 1);
       const info = INFO[t.c];
       t.k++; t.m = null; delete t.f; delete t.y; delete t.fd;
       if (t.k >= info[1]) { if (info[1] > 1) t.w = true; else delete field.tiles[i]; }
@@ -195,7 +197,10 @@
     f.log = f.log.slice(-3000);
     saveFarm(f);
     if (window.PPPlants) window.PPPlants.collect(got);
-    return { picked: picked, purple: purple, cleared: cleared };
+    let added = 0;
+    Object.keys(toBasket).forEach(function (k) { added += toBasket[k]; });
+    if (added && A && A.addToBasket) A.addToBasket(toBasket);
+    return { picked: picked, purple: purple, cleared: cleared, added: added };
   }
 
   // ---------- planning ----------
@@ -486,7 +491,8 @@
       hv.addEventListener("click", function () {
         const r = harvest(fl);
         flash = "Logged " + r.picked + " crops from " + fl.name + (r.purple ? ", " + r.purple + " purple" : "") +
-          (r.cleared ? "; cleared " + r.cleared + " withered" : "") + ".";
+          (r.cleared ? "; cleared " + r.cleared + " withered" : "") + "." +
+          (r.added ? " " + r.added + " added to your Cook basket." : "");
         render();
       });
       const clr = el("button", "btn small light", "Clear");

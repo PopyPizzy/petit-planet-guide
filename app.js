@@ -179,7 +179,7 @@
     catch (e) { return fallback; }
   }
   // Keys that make up your progress: a change to one of them is what the Google Drive save syncs.
-  const SYNCED_KEYS = new Set(["pp.caught.v1", "pp.settings.v1", "pp.quality.v1", "pp.cook.v1"]);
+  const SYNCED_KEYS = new Set(["pp.caught.v1", "pp.settings.v1", "pp.quality.v1", "pp.cook.v1", "pp.cookqty.v1"]);
   const changeListeners = [];
   function save(key, value) {
     const s = JSON.stringify(value);
@@ -1060,6 +1060,9 @@
 
   // ---------- What can I cook? ----------
   const pantry = new Set(load(STORE_COOK, []));
+  // How many of each ingredient you have, when the app knows (crops logged as harvested in What to grow).
+  const STORE_COOK_QTY = "pp.cookqty.v1";
+  const pantryQty = load(STORE_COOK_QTY, {});
 
   function learnedRecipes() {
     return available("recipes").filter(function (r) { return caught.recipes.has(r.name); });
@@ -1082,7 +1085,7 @@
   const GENERAL = new Set();
   Object.keys(PARENTS).forEach(function (k) { PARENTS[k].forEach(function (p) { GENERAL.add(p); }); });
   function setPantry(k, on) {
-    if (on) pantry.add(k); else pantry.delete(k);
+    if (on) pantry.add(k); else { pantry.delete(k); delete pantryQty[k]; save(STORE_COOK_QTY, pantryQty); }
     save(STORE_COOK, Array.from(pantry));
     renderCookIngredients();
     renderCook();
@@ -1121,7 +1124,7 @@
       const b = el("button", "basket-chip");
       b.type = "button";
       b.setAttribute("aria-label", "Remove " + k);
-      b.appendChild(document.createTextNode(k));
+      b.appendChild(document.createTextNode(pantryQty[k] ? k + " ×" + pantryQty[k] : k));
       b.appendChild(icon("close"));
       b.addEventListener("click", function () { setPantry(k, false); });
       bi.appendChild(b);
@@ -1392,7 +1395,7 @@
     const c = {};
     CATS.forEach(function (k) { c[k] = Array.from(caught[k]); });
     return { app: "petit-planet-guide", version: 2, exported: new Date().toISOString(),
-      settings: settings, caught: c, quality: quality, pantry: Array.from(pantry) };
+      settings: settings, caught: c, quality: quality, pantry: Array.from(pantry), pantryQty: pantryQty };
   }
   function applySnapshot(data) {
     if (!data || data.app !== "petit-planet-guide" || !data.caught) throw new Error("bad file");
@@ -1404,6 +1407,9 @@
     save(STORE_QUALITY, quality);
     if (data.settings) { Object.assign(settings, data.settings); saveSettings(); }
     if (data.pantry) { pantry.clear(); data.pantry.forEach(function (p) { pantry.add(p); }); save(STORE_COOK, data.pantry); }
+    Object.keys(pantryQty).forEach(function (k) { delete pantryQty[k]; });
+    if (data.pantryQty) Object.assign(pantryQty, data.pantryQty);
+    save(STORE_COOK_QTY, pantryQty);
     loadSettingsForm();
     setupCollectionControls();
     renderAll();
@@ -1623,7 +1629,9 @@
       sel.addEventListener("change", renderCook);
     })();
     $("cook-clear").addEventListener("click", function () {
-      pantry.clear(); save(STORE_COOK, []); renderCookIngredients(); renderCook();
+      pantry.clear(); save(STORE_COOK, []);
+      Object.keys(pantryQty).forEach(function (k) { delete pantryQty[k]; }); save(STORE_COOK_QTY, pantryQty);
+      renderCookIngredients(); renderCook();
     });
     $("cook-jump").addEventListener("click", function () {
       const target = $("cook-can").children.length ? $("cook-can").previousElementSibling : $("cook-almost-title");
@@ -1729,6 +1737,13 @@
     catchableNow: catchableNow, renderHome: renderHome, artUrl: artUrl, nowWeather: nowWeather,
     setCaught: function (item, on) { if (on) caught[item.cat].add(item.name); else caught[item.cat].delete(item.name); saveCaught(); renderAll(); },
     realSeason: realSeason, autoTime: autoTime, setNowWeather: setNowWeather, stepLevel: stepLevel, levelRange: LEVEL_RANGE,
+    // Put harvested crops in the Cook basket: { "Potato": 6, ... }.
+    addToBasket: function (counts) {
+      Object.keys(counts).forEach(function (k) { if (!counts[k]) return; pantry.add(k); pantryQty[k] = (pantryQty[k] || 0) + counts[k]; });
+      save(STORE_COOK_QTY, pantryQty);
+      save(STORE_COOK, Array.from(pantry));
+      renderCookIngredients(); renderCook();
+    },
     openItem: function (cat, name) { currentCat = cat; $("col-search").value = name; openRows.add(cat + ":" + name); setupCollectionControls(); renderCollection(); showView("collection"); },
     openCat: function (cat) { currentCat = cat; $("col-search").value = ""; setupCollectionControls(); renderCollection(); showView("collection"); }
   };
