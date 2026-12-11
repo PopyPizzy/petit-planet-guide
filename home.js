@@ -230,7 +230,9 @@
       b.appendChild(el("span", "hd-chev", nbOpen[key] ? "▴" : "▾"));
       b.addEventListener("click", function () { nbOpen[key] = !nbOpen[key]; ctx.after(true); });
     } else {
-      b.addEventListener("click", function () {
+      b.addEventListener("click", function (e) {
+        // A group: the box ticks all its tasks; anywhere else on the row folds or opens it.
+        if (t.sub && !e.target.closest(".hd-box")) { toggleGroup(t, gOpen); ctx.after(true); return; }
         const d = daily(), before = catDone(catOf(t.id));
         if (t.n) {
           if (!d.count) d.count = {};
@@ -247,11 +249,7 @@
       c.type = "button";
       c.setAttribute("aria-expanded", gOpen ? "true" : "false");
       c.setAttribute("aria-label", (gOpen ? "Fold " : "Open ") + t.t);
-      c.addEventListener("click", function () {
-        if (!A.settings.todoOpen) A.settings.todoOpen = {};
-        if (gOpen) delete A.settings.todoOpen[t.id]; else A.settings.todoOpen[t.id] = 1;
-        A.saveSettings(); ctx.after(true);
-      });
+      c.addEventListener("click", function () { toggleGroup(t, gOpen); ctx.after(true); });
       row.appendChild(c);
     }
     if (t.go && window.PPItinerary && window.PPItinerary.goLabel) {
@@ -280,6 +278,11 @@
       li.appendChild(ul);
     }
     return li;
+  }
+  function toggleGroup(t, open) {
+    if (!A.settings.todoOpen) A.settings.todoOpen = {};
+    if (open) delete A.settings.todoOpen[t.id]; else A.settings.todoOpen[t.id] = 1;
+    A.saveSettings();
   }
   function catItems(c) { return shownItems(c.items).sort(function (a, b) { return (isMust(b) ? 1 : 0) - (isMust(a) ? 1 : 0); }); }
   function catCount(c) { const it = catItems(c); return [it.filter(doneT).length, it.length]; }
