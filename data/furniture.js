@@ -739,7 +739,7 @@ window.PP_DATA.furniture = {
     ["grainharvesters-wheat-bouquet","Grainharvester's Wheat Bouquet","other","","",84,null,null,1],
     ["green-street-patio-umbrella","Green Street Patio Umbrella","other","","",56,null,null,1],
     ["harvest-basket","Harvest Basket","other","","",84,null,null,1],
-    ["harvest-produce-pile","Harvest Produce Pile","functional","Other","",84,null,null,1],
+    ["harvest-produce-pile","Harvest Produce Pile","decor","","",84,null,null,1],
     ["harvestsong-grow-bed","Harvestsong Grow Bed","other","","",84,"Bamboo Log x10, Broken Wood x10","harvestsong",1],
     ["icy-fluorite-fireplace","Icy Fluorite Fireplace","other","","",192,"Iron Ore x3, Quartz x5","icy-fluorite",1],
     ["laneway-green-postbox","Laneway Green Postbox","other","","",100,null,"laneway",1],
