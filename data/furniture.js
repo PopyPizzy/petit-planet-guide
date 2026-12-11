@@ -680,7 +680,7 @@ window.PP_DATA.furniture = {
     ["sprouting-star-gazebo","Sprouting Star Gazebo","outdoor","Structures","",820,null,"sprouting-star",1],
     ["sprouting-star-large-planter","Sprouting Star Large Planter","outdoor","","",272,null,"sprouting-star",1],
     ["stone-garden-balustrade","Stone Garden Balustrade","outdoor","Building Elements","",8,null,"stone-garden",1],
-["rustic-wooden-fence","Rustic Wooden Fence","outdoor","Building Elements","1 by 1",null,null,null,1],
+["rustic-wooden-fence","Rustic Wooden Fence","outdoor","Building Elements","1 by 1",null,"Broken Wood x3",null,1],
     ["stone-garden-mossy-rock","Stone Garden Mossy Rock","outdoor","","",76,null,"stone-garden",1],
     ["stone-garden-pond","Stone Garden Pond","outdoor","","",104,null,"stone-garden",1],
     ["stone-garden-rockery","Stone Garden Rockery","outdoor","","",140,null,"stone-garden",1],
