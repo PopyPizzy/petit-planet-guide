@@ -114,7 +114,7 @@
     if (!d || typeof d !== "object") d = { day: "", done: [], hidden: [], off: false };
     if (!Array.isArray(d.done)) d.done = [];
     if (!Array.isArray(d.hidden)) d.hidden = [];
-    if (d.day !== dayKey()) { d.day = dayKey(); d.done = []; d.count = {}; A.settings.todoFold = {}; }
+    if (d.day !== dayKey()) { d.day = dayKey(); d.done = []; d.count = {}; A.settings.todoFold = {}; A.settings.todoOpen = {}; }
     A.settings.daily = d;
     return d;
   }
@@ -216,6 +216,8 @@
     const tx = el("span", "td-t", t.t);
     if (ctx.desc && ctx.desc[t.id]) tx.appendChild(el("small", "td-d", ctx.desc[t.id]));
     b.appendChild(tx);
+    const gOpen = !!(t.sub && (A.settings.todoOpen || {})[t.id]);
+    if (t.sub) { const ss = subsOf(t); b.appendChild(el("span", "td-gcount", ss.filter(doneT).length + "/" + ss.length)); }
     if (t.n) {
       const dots = el("span", "td-dots");
       dots.setAttribute("aria-label", count(t.id) + " of " + t.n);
@@ -240,6 +242,18 @@
       });
     }
     row.appendChild(b);
+    if (t.sub) {
+      const c = el("button", "td-fold", gOpen ? "▴" : "▾");
+      c.type = "button";
+      c.setAttribute("aria-expanded", gOpen ? "true" : "false");
+      c.setAttribute("aria-label", (gOpen ? "Fold " : "Open ") + t.t);
+      c.addEventListener("click", function () {
+        if (!A.settings.todoOpen) A.settings.todoOpen = {};
+        if (gOpen) delete A.settings.todoOpen[t.id]; else A.settings.todoOpen[t.id] = 1;
+        A.saveSettings(); ctx.after(true);
+      });
+      row.appendChild(c);
+    }
     if (t.go && window.PPItinerary && window.PPItinerary.goLabel) {
       const g = el("button", "td-go", "›");
       g.type = "button";
@@ -260,7 +274,7 @@
       });
       li.appendChild(sub);
     }
-    if (t.sub) {
+    if (t.sub && gOpen) {
       const ul = el("ul", "td-sub");
       subsOf(t).forEach(function (x) { ul.appendChild(taskLi(x, ctx)); });
       li.appendChild(ul);

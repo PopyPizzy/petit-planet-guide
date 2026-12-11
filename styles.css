@@ -2359,3 +2359,6 @@ button.lv-pic { cursor: pointer; }
 .it-home { margin-bottom: 6px; }
 .it-more .td-list { margin: 6px 0; }
 .td-ico-glyph.g-dough { width: 18px; height: 18px; }
+.td-gcount { margin-left: auto; font-size: 0.8rem; font-weight: 900; color: var(--card-muted); flex: none; }
+.td-fold { font: inherit; font-size: 0.85rem; border: 0; border-radius: 999px; width: 30px; height: 30px; flex: none; cursor: pointer; background: rgba(255,255,255,.6); color: var(--card-text); }
+@media (prefers-color-scheme: dark) { .td-fold { background: rgba(255,255,255,.1); } }
