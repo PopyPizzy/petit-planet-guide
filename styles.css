@@ -2407,3 +2407,8 @@ button.lv-pic { cursor: pointer; }
 /* Back button in the top bar */
 .nav-back { flex: none; width: 36px; height: 36px; margin-right: -2px; border: 0; border-radius: 50%; background: var(--card, #fffdf4); color: var(--ink); font-family: inherit; font-weight: 900; font-size: 1.75rem; line-height: 1; padding: 0 2px 4px 0; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.12); display: grid; place-items: center; }
 .nav-back[hidden] { display: none; }
+
+/* Plan a bed: Edit this bed / Start this bed side by side */
+.br-acts { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.br-acts .br-save { margin: 0; }
+.br-save.light { background: var(--card, #fffdf4); color: var(--ink); box-shadow: inset 0 0 0 2px var(--pill); }

@@ -647,15 +647,27 @@
     box.appendChild(A.el("p", "br-bsize", "Bed: " + P.w + " × " + P.h + " tiles"));
     box.appendChild(bedGrid(K, P.w, P.h, P.g, bs));
     box.appendChild(summary(K, P.g, bs, true));
+    // Start it as is, or start it and open it in the editor to change the suggestion.
+    function startBed(edit) {
+      const list = beds(), id = Date.now().toString(36);
+      list.push({ id: id, kind: K.kind, w: P.w, h: P.h, cells: P.g.slice(), start: Date.now(), log: {} });
+      A.settings.beds = list;
+      if (edit) { st.bedEdit = id; st.bedOpen = null; keep(); }
+      A.saveSettings(); render();
+      setTimeout(function () {
+        const c = edit ? document.querySelector(".br-edit") : document.querySelector(".br-mybeds");
+        if (c) window.scrollTo({ top: c.getBoundingClientRect().top + window.scrollY - (edit ? 120 : 70), behavior: "smooth" });
+      }, 60);
+    }
+    const acts = A.el("div", "br-acts");
+    const ed = A.el("button", "br-save light", "Edit this bed");
+    ed.type = "button";
+    ed.addEventListener("click", function () { startBed(true); });
     const go = A.el("button", "br-save", "Start this bed");
     go.type = "button";
-    go.addEventListener("click", function () {
-      const list = beds();
-      list.push({ id: Date.now().toString(36), kind: K.kind, w: P.w, h: P.h, cells: P.g, start: Date.now(), log: {} });
-      A.settings.beds = list; A.saveSettings(); render();
-      setTimeout(function () { const c = document.querySelector(".br-mybeds"); if (c) window.scrollTo({ top: c.getBoundingClientRect().top + window.scrollY - 70, behavior: "smooth" }); }, 60);
-    });
-    box.appendChild(go);
+    go.addEventListener("click", function () { startBed(false); });
+    acts.appendChild(ed); acts.appendChild(go);
+    box.appendChild(acts);
     return box;
   }
   function summary(K, g, bs, withStock) {
