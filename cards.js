@@ -739,7 +739,7 @@
       b.appendChild(A.el("span", "ing-tab-name", g.label));
       const n = g.mats.filter(function (m) { return haveOf(m) != null; }).length;
       if (n) b.appendChild(A.el("span", "badge", String(n)));
-      b.addEventListener("click", function () { tbTab = g.label; keep("pp.tbtab.v1", tbTab); renderCraft(); });
+      b.addEventListener("click", function () { tbTab = g.label; keep("pp.tbtab.v1", tbTab); renderToolbox(); });   // not renderCraft: it does nothing when the toolbox sits in Dough › Best craft
       tabs.appendChild(b);
     });
     const host = $("tb-mats");

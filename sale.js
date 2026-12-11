@@ -413,11 +413,13 @@
     return w.crops;
   }
   function boughtThisWeek(name) { const w = weekCrops(); return !w.length || w.indexOf(name) !== -1; }
+  let weekAll = false;   // the 3 crops are known: the others hide until Monday unless "Show hidden"
   function renderWeek() {
     const fs = $("market-week");
-    fs.querySelectorAll("label").forEach(function (l) { l.remove(); });
-    const wk = weekCrops();
+    fs.querySelectorAll("label, .wk-more").forEach(function (l) { l.remove(); });
+    const wk = weekCrops(), fold = wk.length >= 3 && !weekAll;
     CROPS.forEach(function (c) {
+      if (fold && wk.indexOf(c[0]) === -1) return;
       const lab = el("label");
       const inp = document.createElement("input");
       inp.type = "checkbox"; inp.value = c[0]; inp.checked = wk.indexOf(c[0]) !== -1;
@@ -431,6 +433,12 @@
       lab.appendChild(document.createTextNode(c[0]));
       fs.appendChild(lab);
     });
+    if (wk.length >= 3) {
+      const more = el("button", "wk-more linkish", weekAll ? "Hide the others" : "Show hidden (" + (CROPS.length - wk.length) + ")");
+      more.type = "button";
+      more.addEventListener("click", function () { weekAll = !weekAll; renderWeek(); });
+      fs.appendChild(more);
+    }
     $("week-stamp").textContent = wk.length ? "This week: " + wk.join(", ") + "." : "Not ticked yet this week.";
   }
   function renderMarket() {

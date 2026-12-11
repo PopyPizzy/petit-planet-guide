@@ -17,6 +17,15 @@
 
   // ---------- data ----------
   // KINDS: [{ kind, colours: [{ c, name, grade, pic }], pairs: [{ r, a, b, mine }] }]
+  // A clear call-out with a button to Omnidex › Plants › Flowers, where flowers are ticked.
+  function omniLink(text) {
+    const d = A.el("div", "br-omni");
+    d.appendChild(A.el("p", null, text));
+    const b = A.el("button", "btn small", "Open Omnidex › Flowers"); b.type = "button";
+    b.addEventListener("click", function () { if (window.PPPlants) window.PPPlants.open("flowers"); });
+    d.appendChild(b);
+    return d;
+  }
   function build() {
     const P = window.PP_DATA.plants, B = window.PP_DATA.breeding || {};
     // A flower with no known pairs yet (Petunia) stays out of the Tree until someone finds them.
@@ -203,7 +212,7 @@
     box.appendChild(h);
     if (st.nextHide) return box;
     if (!n.length) {
-      box.appendChild(A.el("p", "hint", "Nothing to breed from what's in your Omnidex. Tick the flowers you have in Plants › Flowers, or plan a hair dye in Dye: it tells you which colours to breed."));
+      box.appendChild(omniLink("Nothing to breed from what's in your Omnidex. Tick the flowers you have, or plan a hair dye in Dye: it tells you which colours to breed."));
       return box;
     }
     box.appendChild(A.el("p", "hint", "You have both parents but not the flower they grow. Tap + for its family tree and how to plant it."));
@@ -582,7 +591,7 @@
     let lastK = null;
     // Only colours registered in your Omnidex (or ones you already have stems of).
     const shown = K.colours.filter(function (x) { const nm = col(K, x.c).name; return (A.settings.plants && A.settings.plants[nm]) || haveN(K, x.c) > 0; });
-    if (!shown.length) box.appendChild(A.el("p", "hint", "No flowers registered in your Omnidex yet: tick them in Plants first."));
+    if (!shown.length) box.appendChild(omniLink("No flowers registered in your Omnidex yet: tick the ones you have first."));
     shown.forEach(function (x) {
       if (K.all && x.kind !== lastK) { lastK = x.kind; box.appendChild(A.el("div", "br-khead", x.kind)); }
       const row = A.el("div", "br-srow");
@@ -695,8 +704,17 @@
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) cells.push(x < b.w && y < b.h ? b.cells[y * b.w + x] || null : null);
     b.w = w; b.h = h; b.cells = cells;
   }
+  // Undo for the bed editor: one stack per bed, kept while the app is open.
+  const bedUndo = {};
+  function bedSnap(b) { return JSON.stringify({ w: b.w, h: b.h, cells: b.cells }); }
   function bedEditor(K, b) {
     const box = A.el("div", "br-edit");
+    const uk = b.id || b.start || "bed", stack = bedUndo[uk] || (bedUndo[uk] = []);
+    const undo = A.el("button", "btn small light br-undo", "↶ Undo"); undo.type = "button";
+    undo.disabled = !stack.length;
+    undo.setAttribute("aria-label", "Undo the last change to this bed");
+    undo.addEventListener("click", function () { const p = stack.pop(); if (!p) return; const o = JSON.parse(p); b.w = o.w; b.h = o.h; b.cells = o.cells; A.saveSettings(); render(); });
+    box.appendChild(undo);
     // Size
     const size = A.el("div", "br-esize");
     [["Width", "w"], ["Height", "h"]].forEach(function (d) {
@@ -704,7 +722,7 @@
       size.appendChild(l);
       size.appendChild(stepper(b[d[1]], function (v) {
         v = Math.max(1, Math.min(14, v));
-        resizeBed(b, d[1] === "w" ? v : b.w, d[1] === "h" ? v : b.h); A.saveSettings(); render();
+        stack.push(bedSnap(b)); resizeBed(b, d[1] === "w" ? v : b.w, d[1] === "h" ? v : b.h); A.saveSettings(); render();
       }, d[0].toLowerCase()));
     });
     box.appendChild(size);
@@ -763,9 +781,10 @@
       if (sumEl) sumEl.replaceWith(ns);
       sumEl = ns;
     }
-    grid.addEventListener("pointerdown", function (e) { painting = true; changed = false; lastK = null; e.preventDefault(); try { grid.setPointerCapture(e.pointerId); } catch (x) {} paint(e.target); });
+    let before = null;
+    grid.addEventListener("pointerdown", function (e) { painting = true; changed = false; lastK = null; before = bedSnap(b); e.preventDefault(); try { grid.setPointerCapture(e.pointerId); } catch (x) {} paint(e.target); });
     grid.addEventListener("pointermove", function (e) { if (painting) paint(document.elementFromPoint(e.clientX, e.clientY)); });
-    function end() { if (!painting) return; painting = false; if (changed) { A.saveSettings(); render(); } }
+    function end() { if (!painting) return; painting = false; if (changed) { stack.push(before); if (stack.length > 40) stack.shift(); A.saveSettings(); render(); } }
     grid.addEventListener("pointerup", end);
     grid.addEventListener("pointercancel", end);
     box.appendChild(grid);
@@ -942,6 +961,7 @@
     build();
     render();
     A.onChange(function () { build(); if (!$("view-breed").hidden) render(); });
+    document.addEventListener("ppview", function (e) { if (e.detail === "breed") { build(); render(); } });   // back arrow or links: never show a stale page
     window.addEventListener("resize", function () { if (!$("view-breed").hidden) redraws.forEach(function (f) { f(); }); });
     document.addEventListener("click", function (e) { if (e.target.closest('[data-tool="breed"], #plant-breed')) setTimeout(render, 0); });
   }

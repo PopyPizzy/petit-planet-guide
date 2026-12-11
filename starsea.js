@@ -170,17 +170,22 @@
     const d = el("div", "panel sea-detail");
     d.id = "sea-detail";
     const h = el("div", "sea-head");
-    const im = el("img"); im.src = "icons/isl-" + i.t + ".png"; im.alt = "";
-    h.appendChild(im);
+    const docked = !!s.docked[k];   // before your first visit only the name shows: no spoilers
+    if (docked) { const im = el("img"); im.src = "icons/isl-" + i.t + ".png"; im.alt = ""; h.appendChild(im); }
     const ht = el("div");
     ht.appendChild(el("h2", null, i.n));
-    ht.appendChild(el("p", "sea-type", SS.types[i.t].label + (i.night ? " · night islet" : "") + (i.late ? " · appears after the first 8" : "")));
+    if (docked) ht.appendChild(el("p", "sea-type", SS.types[i.t].label + (i.night ? " · night islet" : "") + (i.late ? " · appears after the first 8" : "")));
     h.appendChild(ht);
     d.appendChild(h);
-    if (i.guess) d.appendChild(el("p", "hint", "This islet shares its symbol with another one: which of the two sits here isn't confirmed yet."));
+    if (i.guess && docked) d.appendChild(el("p", "hint", "This islet shares its symbol with another one: which of the two sits here isn't confirmed yet."));
 
     const tk = el("div", "sea-ticks");
     tk.appendChild(tick("Docked", !!s.docked[k], function () { if (s.docked[k]) delete s.docked[k]; else s.docked[k] = 1; save(); }, "dock"));
+    if (!docked) {
+      d.appendChild(tk);
+      d.appendChild(el("p", "hint", "Islet info stays hidden until you have docked here once. Tick Docked after your first visit."));
+      return d;
+    }
     tk.appendChild(tick("Wandering Star", !!s.star[k], function () { if (s.star[k]) delete s.star[k]; else s.star[k] = 1; save(); }, "star"));
     tk.appendChild(tick("Surprise box today", !!done[k], function () { if (done[k]) delete done[k]; else done[k] = 1; save(); }, "box"));
     d.appendChild(tk);

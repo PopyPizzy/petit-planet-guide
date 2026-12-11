@@ -2476,3 +2476,14 @@ button.lv-pic { cursor: pointer; }
 .ob-foot { display: flex; align-items: center; gap: 8px; }
 .ob-count { flex: 1; font-size: .8rem; opacity: .6; font-weight: 800; }
 .ob-next { border: 0; border-radius: 999px; padding: 6px 14px; background: var(--pill, #3f3833); color: var(--pill-text, #f6f1e1); font: inherit; font-weight: 900; cursor: pointer; }
+.br-omni { margin: 8px 0 4px; padding: 12px 14px; border-radius: 14px; border: 2px dashed var(--gold, #e0a83a); background: rgba(224, 168, 58, .1); }
+.br-omni p { margin: 0 0 8px; font-weight: 800; line-height: 1.4; }
+.hab-legend { margin: 4px 0 10px; font-size: .9rem; }
+.hab-legend summary { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 800; opacity: .85; list-style: none; }
+.hab-legend summary::-webkit-details-marker { display: none; }
+.hab-i { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 2px solid currentColor; font-style: italic; font-weight: 900; font-size: .78rem; font-family: Georgia, serif; }
+.hab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 12px; margin-top: 8px; padding: 10px 12px; border-radius: 14px; background: var(--panel); }
+.hab-row { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.hab-row .ico { width: 22px; height: 22px; flex: none; }
+.grow-undo, .br-undo { display: block; margin: 8px 0 8px auto; }
+.grow-undo:disabled, .br-undo:disabled { opacity: .45; cursor: default; }

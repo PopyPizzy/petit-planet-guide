@@ -65,7 +65,32 @@
       back: f.back || 1, log: f.log || []
     };
   }
-  function saveFarm(f) { A.settings.farm = f; A.saveSettings(); }
+  // Undo for the fields: each save that changes them keeps the fields as they were (while the app is open).
+  const undoStack = [];
+  let lastFields = null;
+  function saveFarm(f) {
+    const now = JSON.stringify(f.fields || []);
+    if (lastFields != null && now !== lastFields) { undoStack.push(lastFields); if (undoStack.length > 40) undoStack.shift(); }
+    lastFields = now;
+    A.settings.farm = f; A.saveSettings();
+    syncUndo();
+  }
+  function syncUndo() { const u = document.getElementById("grow-undo"); if (u) u.disabled = !undoStack.length; }
+  function undoFields() {
+    const p = undoStack.pop(); if (p == null) return;
+    const f = farm(); f.fields = JSON.parse(p); lastFields = p;
+    A.settings.farm = f; A.saveSettings(); syncUndo(); render();
+  }
+  function addUndo() {
+    const tools = document.getElementById("grow-tools");
+    if (!tools || document.getElementById("grow-undo")) return;
+    const u = document.createElement("button");
+    u.type = "button"; u.id = "grow-undo"; u.className = "btn small light grow-undo"; u.textContent = "↶ Undo";
+    u.setAttribute("aria-label", "Undo the last change to your fields");
+    u.addEventListener("click", undoFields);
+    tools.insertAdjacentElement("afterend", u);
+    syncUndo();
+  }
   function today() { return Math.floor((Date.now() + A.serverOffset * 3600000) / 86400000); }
   function lv() { return A.settings.farming || 1; }
 
@@ -495,6 +520,7 @@
     fertBtn.hidden = !Object.keys(FERT).some(fertOk);
     if (fertBtn.hidden && tool === "fert") { tool = "plant"; return renderTools(); }
     if ((MARK_LV[markKind] || 0) > lv()) markKind = lv() >= 2 ? "plump" : "stunted";
+    addUndo();
     document.querySelectorAll("#mark-opts button").forEach(function (b) {
       b.hidden = MARK_LV[b.dataset.mark] > lv();
       b.classList.toggle("active", b.dataset.mark === markKind);
@@ -876,6 +902,8 @@
 
   function start() {
     A = window.PPApp; S = window.PPSale;
+    lastFields = JSON.stringify((A.settings.farm && A.settings.farm.fields) || []);
+    A.onChange(function () { lastFields = JSON.stringify((A.settings.farm && A.settings.farm.fields) || []); });   // Drive sync or restore
     document.querySelectorAll("#grow-tools button").forEach(function (b) {
       b.addEventListener("click", function () { tool = b.dataset.tool; renderTools(); });
     });

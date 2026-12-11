@@ -15,37 +15,56 @@
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
   // ---------- Tips: page -> [[selector(s), text], ...] ----------
+  // A step: [selector(s), text, options]. open: tapping Next also taps the target (opens a row);
+  // optional: skipped when nothing on screen matches.
   const TIPS = {
-    home: [["#hd-plantab", "Tap here each day: your to-do list, built from your levels."]],
+    home: [["#hd-plantab", "Tap here each day: your to-do list, built from your objectives."]],
     collection: [
-      ["#cat-switch", "Pick a part of your Omnidex: fish, bugs, plants, furniture and more."],
-      ["#col-groups .row, #col-groups li, #col-groups button, #col-groups", "Tap something once you have it. Tap again to set its quality."]
+      ["#cat-switch", "Pick a part of your Omnidex: fish, bugs, plants, clothes, furniture, vignettes and more."],
+      ["#col-groups .spot-tiles .tile:nth-child(2), #col-groups .tiles .tile", "Pick a spot to see what lives there.", { open: true, optional: true }],
+      ["#col-groups .row-main", "Tap the circle once you have it. Tap the row to see details.", { open: true }],
+      ["#col-groups .row.open .row-details", "Where to find it, its sell price, its collection and the best quality you caught.", { optional: true }]
     ],
-    now: [["#now-list, #now-title", "What you can catch right now, with where to find it."]],
+    recipes: [
+      ["#col-groups .tiles .tile:nth-child(2), #col-groups .tiles .tile", "Pick a group to see its recipes.", { open: true, optional: true }],
+      ["#col-groups .row-main", "Tap a recipe to see its details.", { open: true }],
+      ["#col-groups .row.open .qpick", "Choose your proficiency level: the sell price depends on it.", { optional: true }]
+    ],
+    furniture: [
+      ["#furn-groups .plant-group-head[aria-expanded=\"false\"] .wgsign, #furn-groups .plant-group-head .wgsign", "Tap + to see the sell prices.", { optional: true }]
+    ],
+    cards: [
+      ["#furn-groups .wpiece .cicons .cicon:nth-child(1)", "Tick it when it's available to you.", { optional: true }],
+      ["#furn-groups .wpiece .cicons .cicon:nth-child(2)", "Tick it once you've crafted it.", { optional: true }],
+      ["#furn-groups .wpiece .cadd", "Add it to your To craft list.", { optional: true }]
+    ],
+    now: [
+      ["#now-list .row, #now-list, #now-title", "What you can catch right now, with where to find it."],
+      ["#hab-now summary", "Each icon shows the creature's habitat. Tap here to see which is which.", { optional: true }]
+    ],
     cook: [
       ["#basket-panel, #basket-home", "Tick the ingredients you have: they go into your basket."],
       ["#cook-sub", "I have: dishes you can cook now. I want: plan a dish."],
       ["#cook-switch", "Most strength finds the best dish for a buff."]
     ],
     dough: [
-      ["#dough-switch", "Pick what to do: best dish to sell, best sale, or what to grow."],
-      ["#sale-market", "Type today's Greenmarket prices here for better advice."]
+      ["#dough-switch", "Pick how you want to make money: best dish to sell, item to craft, crop to grow."],
+      ["#sale-market", "Type today's Greenmarket prices here for better advice.", { optional: true }],
+      ["#sale-log summary", "Log your sales to check and improve accuracy.", { optional: true }]
     ],
+    toolbox: [["#tb-tabs, #tb-mats", "Tick the materials you have."]],
+    craft: [["#xcan, #craft-sub", "See what you can craft now, or plan what you want."]],
     grow: [
       ["#field-new, #fields", "Add your fields, then set their size and shape."],
       ["#grow-tools", "Pick Plant, then tap or drag over plots to log what you planted."],
       ["#grow-list, #grow-lead, #fields, #field-new", "Then follow the faded suggestion in your fields, and tap Plant this."]
     ],
     breed: [
-      ["#br-root .seg", "Breed plans beds, Dye finds hair colours, My beds keeps your beds."],
-      [".plant-tabs, .br-tree", "Pick a flower to see which colours cross into which."],
-      [".br-save, #br-root .seg", "Plan a bed, then start it or edit it to match yours."]
+      ["#br-root .seg", "Breed plans your beds, Dye finds hair colours, save your beds in My beds to track new hybrids."],
+      [".plant-tabs, .br-tree", "Pick a flower to see which colours cross into which.", { optional: true }],
+      [".br-omni", "Tick the flowers you have in the Omnidex first: this button takes you there.", { optional: true }]
     ],
-    craft: [
-      ["#tb-tabs, #tb-mats", "Tick the materials you have."],
-      ["#xcan, #craft-sub", "See what you can craft now, or plan what you want."]
-    ],
-    sea: [["#sea-root", "Pick an islet to see what lives there and what to bring."]],
+    sea: [[".sea-map, #sea-root", "Islet info stays hidden until you've docked there once."]],
     neighbors: [["#nb-root .nb-head, #nb-root", "Tap a neighbor to log meeting them, Bond and gifts."]],
     settings: [[".levels-row", "Keep your levels up to date: the advice depends on them."]]
   };
@@ -69,9 +88,15 @@
     tour = null;
     later(current());   // the page may have changed under the tip (e.g. Dough › What to grow)
   }
+  // Which tip sets fit the screen now, in order (the first one not seen yet shows).
+  function shown(id) { const e = document.getElementById(id); return !!e && !e.hidden && !e.closest("[hidden]"); }
   function current() {
-    const v = document.documentElement.dataset.view || "home", g = document.getElementById("grow-view");
-    return v === "dough" && g && !g.hidden ? "grow" : v;
+    const v = document.documentElement.dataset.view || "home";
+    if (v === "collection") return [A && A.cat && A.cat() === "recipes" ? "recipes" : "collection"];
+    if (v === "dough") return shown("grow-view") ? ["dough", "grow"] : shown("craft-view") ? ["dough", "toolbox"] : ["dough"];
+    if (v === "craft") return ["toolbox", "craft"];
+    if (v === "furniture") { const m = document.querySelector("#furn-mode .active"); return [m && m.dataset.mode === "cards" ? "cards" : "furniture"]; }
+    return [v];
   }
   function place() {
     if (!tour) return;
@@ -95,6 +120,7 @@
   function showStep() {
     const s = tour.steps[tour.i];
     const t = find(s[0]);
+    if (!t && s[2] && s[2].optional) { if (tour.i < tour.steps.length - 1) { tour.i++; showStep(); } else endTour(); return; }
     tour.target = t;
     if (t) t.scrollIntoView({ block: "center", behavior: "instant" in document.documentElement.style ? "instant" : "auto" });
     tour.text.textContent = s[1];
@@ -103,8 +129,9 @@
     requestAnimationFrame(place);
     setTimeout(place, 250);
   }
-  function startTour(key) {
-    if (tour || !st.w || st.s.all || st.s[key] || !TIPS[key]) return;
+  function startTour(keys) {
+    const key = [].concat(keys).filter(function (k) { return !st.s[k] && TIPS[k]; })[0];
+    if (tour || !st.w || st.s.all || !key) return;
     if (document.querySelector(".ob-welcome")) return;
     const box = el("div", "ob-layer");
     const ring = el("div", "ob-ring");
@@ -119,7 +146,12 @@
     box.appendChild(ring); box.appendChild(bubble);
     document.body.appendChild(box);
     tour = { key: key, steps: TIPS[key], i: 0, box: box, ring: ring, bubble: bubble, text: text, count: count, next: next };
-    function advance() { if (!tour) return; if (tour.i < tour.steps.length - 1) { tour.i++; showStep(); } else endTour(); }
+    function advance() {
+      if (!tour) return;
+      const s = tour.steps[tour.i];
+      if (s[2] && s[2].open && tour.target) tour.target.click();   // e.g. opens the row the next tip is about
+      if (tour.i < tour.steps.length - 1) { tour.i++; setTimeout(showStep, s[2] && s[2].open ? 200 : 0); } else endTour();
+    }
     skip.addEventListener("click", function (e) { e.stopPropagation(); endTour(true); });
     next.addEventListener("click", function (e) { e.stopPropagation(); advance(); });
     box.addEventListener("click", advance);   // a tap anywhere moves on
@@ -133,11 +165,43 @@
     if (tour) endTour();
     later(current());
   });
+  // Sub-tabs that change the tips without changing the page: Dough › What to grow / Best craft, Omnidex categories.
   function watchGrow() {
-    const g = document.getElementById("grow-view");
-    if (!g) return;
-    new MutationObserver(function () { if (!g.hidden && document.documentElement.dataset.view === "dough") later("grow"); })
-      .observe(g, { attributes: true, attributeFilter: ["hidden"] });
+    ["grow-view", "craft-view"].forEach(function (id) {
+      const g = document.getElementById(id);
+      if (g) new MutationObserver(function () { if (!g.hidden) later(current()); }).observe(g, { attributes: true, attributeFilter: ["hidden"] });
+    });
+    const cs = document.getElementById("cat-switch");
+    if (cs) cs.addEventListener("click", function () { later(current()); });
+    const fm = document.getElementById("furn-mode");
+    if (fm) fm.addEventListener("click", function () { later(current()); });
+  }
+
+  // ---------- Habitat legend: which icon is which spot (Catch now, Omnidex creatures) ----------
+  function habitats() {
+    const D = window.PP_DATA || {}, seen = {}, out = [];
+    ["fish", "bugs", "shore"].forEach(function (k) { (D[k] || []).forEach(function (x) { const l = x[1]; if (l && !seen[l] && window.PP_ICONS && window.PP_ICONS[l]) { seen[l] = 1; out.push(l); } }); });
+    return out.sort();
+  }
+  function legend(id) {
+    const d = el("details", "hab-legend"); d.id = id;
+    const sm = el("summary"); sm.appendChild(el("span", "hab-i", "i")); sm.appendChild(document.createTextNode("Habitat icons: which is which"));
+    d.appendChild(sm);
+    const g = el("div", "hab-grid");
+    habitats().forEach(function (l) { const r = el("div", "hab-row"); r.appendChild(A.icon(l)); r.appendChild(el("span", null, l)); g.appendChild(r); });
+    d.appendChild(g);
+    return d;
+  }
+  function addLegends() {
+    const nl = document.getElementById("now-list"), cg = document.getElementById("col-groups");
+    if (nl && !document.getElementById("hab-now")) nl.parentNode.insertBefore(legend("hab-now"), nl);
+    if (cg && !document.getElementById("hab-col")) {
+      const lg = legend("hab-col");
+      cg.parentNode.insertBefore(lg, cg);
+      const sync = function () { lg.hidden = A.cat && A.cat() === "recipes"; };
+      new MutationObserver(sync).observe(cg, { childList: true });
+      sync();
+    }
   }
 
   // ---------- Welcome ----------
@@ -275,6 +339,7 @@
     A = window.PPApp;
     replayButton();
     watchGrow();
+    addLegends();
     if (!st.w) welcome();
     else later(current());
   }

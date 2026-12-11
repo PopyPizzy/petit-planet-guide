@@ -2412,6 +2412,7 @@
       renderCookIngredients(); renderCook();
     },
     openCook: function (sub) { setCookMode("cook"); setCookSub(sub); showView("cook"); },
+    cat: function () { return currentCat; },
     openCat: function (cat) { currentCat = cat; $("col-search").value = ""; setupCollectionControls(); renderCollection(); showView("collection"); }
   };
   document.dispatchEvent(new Event("ppapp-ready"));

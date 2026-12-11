@@ -172,7 +172,8 @@
       const loose = PIECES.filter(function (p) { return !p.set; });
       if (loose.some(passes)) host.appendChild(group("loose", "Not in a set", loose));
     } else {
-      host.appendChild(group("type-" + type, TYPES.find(function (t) { return t.key === type; }).title, PIECES.filter(function (p) { return p.kind === type; })));
+      if (type === "all") TYPES.forEach(function (t) { const items = PIECES.filter(function (p) { return p.kind === t.key; }); if (items.some(passes)) host.appendChild(group("type-" + t.key, t.title, items)); });
+      else host.appendChild(group("type-" + type, TYPES.find(function (t) { return t.key === type; }).title, PIECES.filter(function (p) { return p.kind === type; })));
     }
     if (!host.querySelector(".wpiece")) {
       host.replaceChildren(A.el("p", "empty", show === "wish" ? "Your wishlist is empty. Tap ♡ on a piece you'd like." : "Nothing matches."));
@@ -227,7 +228,7 @@
       }, true);
     });
     const types = $("furn-types");
-    TYPES.forEach(function (t) {
+    [{ key: "all", title: "All" }].concat(TYPES).forEach(function (t) {
       const b = A.el("button", null, t.title);
       b.type = "button"; b.dataset.type = t.key;
       b.addEventListener("click", function () { type = t.key; render(); });
