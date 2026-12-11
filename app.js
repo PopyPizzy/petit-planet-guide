@@ -165,8 +165,8 @@
   // [tab icon, tab name, kinds, options]. "specificOnly": you always hold a specific fruit or vegetable,
   // so the umbrella kind ("Fruit", "Vegetable") isn't offered as a chip; any fruit you tick still counts as Fruit.
   const INGREDIENT_GROUPS = [
-    ["fish", "Fish & seafood", ["Fish", "Freshwater Fish", "Saltwater Fish", "Seafood", "Shrimp", "Crab", "Shellfish", "Lobster", "Sea Urchin", "Crayfish"],
-      { sections: [["Fish", ["Fish", "Freshwater Fish", "Saltwater Fish"]], ["Seafood", ["Seafood", "Shrimp", "Crab", "Shellfish", "Lobster", "Sea Urchin", "Crayfish"]]] }],
+    ["fish", "Fish & seafood", ["Fish", "Freshwater Fish", "Saltwater Fish", "Seafood", "Shrimp", "Crab", "Shellfish", "Lobster", "Sea Urchin"],
+      { sections: [["Fish", ["Fish", "Freshwater Fish", "Saltwater Fish"]], ["Seafood", ["Seafood", "Shrimp", "Crab", "Shellfish", "Lobster", "Sea Urchin"]]] }],
     ["ing-fruit", "Fruit", ["Fruit", "Red Fruit", "Yellow Fruit", "Green Fruit", "Blue Fruit", "Apple", "Plum", "Melon", "Mango", "Avocado", "Strawberry", "Blueberry", "Dragon Fruit", "Pineapple", "Passion Fruit", "Cactus Fruit"], { specificOnly: true }],
     ["ing-veg", "Vegetables", ["Vegetable", "Green Vegetable", "Red Vegetable", "Yellow Vegetable", "Carrot", "Tomato", "Cabbage", "Cucumber", "Potato", "Eggplant", "Pepper", "Garlic", "Corn", "Bamboo Shoot", "Mushroom"], { specificOnly: true }],
     ["Near Crops", "Grain & more", ["Grain", "Rice", "Wheat", "Milk", "Egg", "Meat", "Flower"],
@@ -1133,6 +1133,14 @@
     inp.value = k;
     inp.checked = pantry.has(k);
     inp.addEventListener("change", function () { setPantry(k, inp.checked); });
+    // Already in the basket: tapping it opens its counts (remove it from the basket chip above, or with Remove).
+    lab.addEventListener("click", function (e) {
+      if (!pantry.has(k)) return;
+      e.preventDefault();
+      editK = k; renderCookIngredients();
+      const ed = $("cook-basket-edit"); if (ed && ed.scrollIntoView) ed.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+    if (pantry.has(k)) lab.title = "Tap to set how many";
     lab.appendChild(inp);
     lab.appendChild(document.createTextNode(k));
     return lab;
@@ -1156,14 +1164,13 @@
     items.forEach(function (k) {
       const b = el("button", "basket-chip" + (k === editK ? " on" : ""));
       b.type = "button";
-      b.setAttribute("aria-label", "Set how many " + k + " and their colour");
+      b.setAttribute("aria-label", "Remove " + k + " from the basket");
+      b.title = "Tap to remove from the basket";
       b.appendChild(document.createTextNode(k));
       const a = pantryQty[k];
       if (a) a.forEach(function (n, t) { if (n) { b.appendChild(qDot(t, "●")); b.appendChild(el("span", "bq-n", String(n))); } });
-      b.addEventListener("click", function () {
-        editK = editK === k ? null : k;
-        renderCookIngredients();
-      });
+      b.appendChild(el("span", "bq-x", "✕"));
+      b.addEventListener("click", function () { setPantry(k, false); });
       bi.appendChild(b);
     });
   }
