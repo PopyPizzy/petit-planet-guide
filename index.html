@@ -33,7 +33,7 @@
       <button type="button" data-tool="cook"><img src="icons/nav-cook.png" alt="">Cook</button>
       <button type="button" data-tool="dough"><img src="icons/nav-dough.png" alt="">Dough</button>
       <button type="button" data-tool="breed"><span class="tool-ico tool-mask" style="--m: url(icons/pl-flowers.png)"></span>Flowers</button>
-      <button type="button" data-tool="itin"><span class="tool-ico" data-ico="sparkle"></span>Plan</button>
+      <button type="button" data-tool="craft"><span class="tool-ico" data-ico="furniture"></span>Craft</button>
       <button type="button" data-tool="sea"><img src="icons/cur-anchor.webp" alt="">Starsea</button>
     </div>
   </header>
@@ -362,6 +362,59 @@
     </section>
 
 
+    <!-- Craft (cards.js): I have | I want, with the toolbox -->
+    <section id="view-craft" class="view" data-title="What can I craft?" hidden>
+      <div class="seg sub" id="craft-sub" role="group" aria-label="What can I craft?">
+        <button type="button" data-xsub="have" class="active" aria-pressed="true">I have</button>
+        <button type="button" data-xsub="want" aria-pressed="false">I want</button>
+      </div>
+      <div id="xhave-view">
+        <div id="toolbox-home">
+          <div class="panel" id="toolbox-panel">
+            <h2><span data-ico="furniture"></span>My materials</h2>
+            <p class="hint">Tick what you have, then tap an item in the toolbox to set how many. Flowers are shared with Flowers › My beds and crops with the Cook basket. Only materials your learned cards use are listed.</p>
+            <div class="basket" id="tb-box">
+              <div class="basket-head"><span class="basket-title">In my toolbox</span></div>
+              <div class="basket-items" id="tb-items"></div>
+              <div class="basket-edit" id="tb-edit" hidden></div>
+              <div class="made" id="tb-made" hidden></div>
+            </div>
+            <div class="ing-tabs" id="tb-tabs" role="tablist" aria-label="Material group"></div>
+            <div id="tb-mats"></div>
+          </div>
+        </div>
+        <h2 class="section-title"><span data-ico="sparkle"></span>You can craft</h2>
+        <ol class="want-list" id="xcan"></ol>
+        <p class="empty" id="xcan-empty" hidden></p>
+        <h2 class="section-title" id="xalmost-title"><span data-ico="sparkle"></span>Missing just one material</h2>
+        <ol class="want-list" id="xalmost"></ol>
+        <div id="xhidden"></div>
+      </div>
+      <div id="xwant-view" hidden>
+        <div class="panel">
+          <h2><span data-ico="sparkle"></span>Pieces I want</h2>
+          <p class="hint">Top of the list comes first: your toolbox is shared out from the top down.</p>
+          <ol class="want-list" id="xw-list"></ol>
+          <p class="empty" id="xw-empty">Nothing yet: add pieces below, or tap + on an Inspo Card.</p>
+          <p class="hint" id="xw-value"></p>
+        </div>
+        <div class="panel">
+          <h2><span data-ico="sparkle"></span>Materials you need</h2>
+          <p class="hint">What the whole list needs: in your toolbox / needed.</p>
+          <ul class="shop-list" id="xw-shop"></ul>
+          <p class="empty" id="xw-shop-empty" hidden></p>
+        </div>
+        <div class="panel">
+          <h2><span data-ico="sparkle"></span>Add pieces</h2>
+          <label class="searchbox"><span data-ico="search"></span>
+            <input type="search" id="xw-search" autocomplete="off" placeholder="Search your learned cards" aria-label="Search your learned cards">
+          </label>
+          <ul class="want-add" id="xw-add"></ul>
+          <p class="empty" id="xw-add-empty" hidden></p>
+        </div>
+      </div>
+    </section>
+
     <!-- Personalised itinerary (itinerary.js) -->
     <section id="view-itin" class="view" data-title="Plan my day" hidden>
       <div class="panel">
@@ -394,6 +447,18 @@
         <button type="button" data-dmode="grow" aria-pressed="false">What to grow</button>
       </div>
       <div id="craft-view" hidden>
+        <div class="seg sub" id="bc-src" role="group" aria-label="Craft from">
+          <button type="button" data-src="toolbox" class="active" aria-pressed="true">My toolbox</button>
+          <button type="button" data-src="item" aria-pressed="false">One material</button>
+        </div>
+        <div id="bc-tb-view">
+          <div id="toolbox-mount"></div>
+          <h2 class="section-title"><span data-ico="coin"></span><span id="bct-title">Best pieces from my toolbox</span></h2>
+          <ol class="want-list" id="bct-list"></ol>
+          <p class="empty" id="bct-empty" hidden></p>
+          <div id="bct-hidden"></div>
+        </div>
+        <div id="bc-item-view" hidden>
         <div class="panel">
           <h2><span data-ico="furniture"></span>What material do you have?</h2>
           <label class="searchbox sale-search"><span data-ico="search"></span>
@@ -411,6 +476,7 @@
           <label class="bc-skip"><input type="checkbox" id="bc-np"> Skip pieces that need purple materials</label>
           <label class="bc-skip"><input type="checkbox" id="bc-ng"> Skip pieces that need gold materials</label>
           <div id="bc-list"></div>
+        </div>
         </div>
         <p class="hint">Only cards you've learned are ranked. Gain = what the pieces sell for, minus the other materials at what they'd sell for raw; anything left over is sold raw. Crafting costs nothing but materials. Material prices: NiaDB.</p>
       </div>

@@ -1450,7 +1450,8 @@
   }
 
   // ---------- One dish row, the same everywhere (I have, I want, Best dish) ----------
-  // o: { name, state: "ok"|"short", move: node, count: [nodes], info: text, status: node|text, onX, xLabel, onCooked }
+  // o: { name, state: "ok"|"short", move: node, count: [nodes], info: text, status: node|text, onX, xLabel, onCooked,
+  //      pic: picture node, onOpen: tap on the name (default: the recipe card), doneLabel: "Cooked" }
   const openDish = new Set();
   function dishRow(r, o) {
     const name = o.name || (r && r.name);
@@ -1459,11 +1460,14 @@
     if (o.move) top.appendChild(o.move);
     const head = el("button", "want-head");
     head.type = "button";
-    const ped = el("span", "ped small");
-    const art = r && artUrl(r);
-    if (art) { const im = el("img"); im.src = art; im.alt = ""; im.loading = "lazy"; ped.appendChild(im); }
-    else ped.appendChild(icon(r ? dishIcon(r.dish) : "recipes"));
-    head.appendChild(ped);
+    if (o.pic) head.appendChild(o.pic);
+    else {
+      const ped = el("span", "ped small");
+      const art = r && artUrl(r);
+      if (art) { const im = el("img"); im.src = art; im.alt = ""; im.loading = "lazy"; ped.appendChild(im); }
+      else ped.appendChild(icon(r ? dishIcon(r.dish) : "recipes"));
+      head.appendChild(ped);
+    }
     head.appendChild(el("span", "want-name", name));
     top.appendChild(head);
     if (o.onX) top.appendChild(smallBtn("✕", o.xLabel || "Hide " + name, o.onX, "want-x"));
@@ -1471,7 +1475,7 @@
     const ctl = el("div", "want-ctl");
     (o.count || []).forEach(function (n) { ctl.appendChild(n); });
     if (o.info) ctl.appendChild(el("span", "want-info", o.info));
-    if (o.onCooked) ctl.appendChild(smallBtn("Cooked", "Cooked one " + name + ": takes its ingredients out of the basket", o.onCooked, "want-cooked"));
+    if (o.onCooked) ctl.appendChild(smallBtn(o.doneLabel || "Cooked", (o.doneLabel || "Cooked") + " one " + name + ": takes what it used out of the " + (o.doneLabel ? "toolbox" : "basket"), o.onCooked, "want-cooked"));
     li.appendChild(ctl);
     if (o.status) {
       const st = el("div", "want-st");
@@ -1485,8 +1489,9 @@
       if (on && !card && r) { card = el("ul", "rows want-card"); card.appendChild(renderRow(r, { open: true })); li.appendChild(card); }
       if (!on && card) { card.remove(); card = null; }
     }
-    if (r) head.addEventListener("click", function () { setOpen(!openDish.has(name)); });
-    setOpen(!!r && openDish.has(name));
+    if (o.onOpen) head.addEventListener("click", o.onOpen);
+    else if (r) head.addEventListener("click", function () { setOpen(!openDish.has(name)); });
+    if (!o.onOpen) setOpen(!!r && openDish.has(name));
     return li;
   }
   // "✓ All in your basket" / "Short: …", plus a note when an ingredient isn't counted.
@@ -1803,7 +1808,7 @@
     if (t) document.documentElement.dataset.tint = t; else delete document.documentElement.dataset.tint;
   }
   // Catch now, Cook and Dough maker sit under one Tools button; it reopens the one you used last.
-  const TOOLS = ["now", "cook", "dough", "itin", "breed", "sea"];
+  const TOOLS = ["now", "cook", "dough", "craft", "breed", "sea"];
   let lastTool = "now";
   // The tool buttons stay at the top: two roomy rows at the very top of the page, one slim row once you scroll down.
   (function () {
@@ -1879,7 +1884,8 @@
     });
     $("view-title").textContent = $("view-" + name).dataset.title;
     if (name === "cook") mountBasket("cook");
-    if (name === "dough") renderBasketBest();
+    if (name === "dough") { renderBasketBest(); if (window.PPInspo && window.PPInspo.renderBest) window.PPInspo.renderBest(); }
+    if (name === "craft" && window.PPInspo && window.PPInspo.renderCraft) window.PPInspo.renderCraft();
     if (name === "cook" && cookMode === "strength") renderStrength();
     $("progress").hidden = name !== "collection";
     window.scrollTo(0, 0);
@@ -2266,7 +2272,16 @@
     },
     openItem: function (cat, name) { currentCat = cat; $("col-search").value = name; openRows.add(cat + ":" + name); setupCollectionControls(); renderCollection(); showView("collection"); },
     // Open Cook → What can I cook? on "have" or "want".
-    renderBasketBest: renderBasketBest, cookDish: cookDish,
+    renderBasketBest: renderBasketBest, cookDish: cookDish, itemRow: dishRow, smallBtn: smallBtn, fmt: fmt,
+    // Crops shared with the Craft toolbox: [grey..rainbow] counts, "some" (in the basket, not counted) or null.
+    basketGet: function (k) { return pantryQty[k] ? pantryQty[k].slice() : pantry.has(k) ? "some" : null; },
+    basketSet: function (k, a) {
+      if (a === null) { pantry.delete(k); delete pantryQty[k]; }
+      else if (a === "some") { pantry.add(k); delete pantryQty[k]; }
+      else { pantry.add(k); if (a.some(function (n) { return n > 0; })) pantryQty[k] = a.slice(); else { delete pantryQty[k]; pantry.delete(k); } }
+      save(STORE_COOK_QTY, pantryQty); save(STORE_COOK, Array.from(pantry));
+      renderCookIngredients(); renderCook();
+    },
     openCook: function (sub) { setCookMode("cook"); setCookSub(sub); showView("cook"); },
     openCat: function (cat) { currentCat = cat; $("col-search").value = ""; setupCollectionControls(); renderCollection(); showView("collection"); }
   };
