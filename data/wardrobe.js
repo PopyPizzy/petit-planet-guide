@@ -619,6 +619,7 @@ window.PP_DATA.wardrobe = {"pieces":[["abundant-harvest-bff-outfit","Abundant Ha
 ["yummy-crab-hat","Yummy Crab Hat","acc","Red","",0,"Neighbor Special Activities",0,1],
 ["layered-short-cut","Layered Short Cut","hair","","",3,"From the start",0,1,0],
 ["fluffy-short-cut","Fluffy Short Cut","hair","","",3,"Loomix Mart",0,1,2500],
+["flippy-bob","Flippy Bob","hair","","",3,"Loomix Mart",0,1,2500],
 ["cloud-waltz-pigtails","Cloud Waltz Pigtails","hair","","cloud-waltz",5,"Starsea Call Exchange",0,1,200],
 ["elegant-middle-part","Elegant Middle Part","hair","","",3,"Redeemed at Galactic Bazaar",0,1,500],
 ["short-dreamseeker-hair","Short Dreamseeker Hair","hair","","astral-dreamseeker",6,"Starsea Call",0,1,0],
