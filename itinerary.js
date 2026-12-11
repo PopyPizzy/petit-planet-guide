@@ -218,8 +218,11 @@
       note: u && u.v > top.v ? "★ Better once learned: " + u.r.name + " (sells for " + price(u) + ")" : null });
     else if (u) out.push({ id: "d-dish", t: "Learn " + u.r.name + " (cook it once)", d: "Sells for " + price(u) + " Dough. You haven't learned a dish to sell yet.", go: "recipes" });
     // The best-selling piece your toolbox can craft now.
+    // else your best-selling known piece, like the dish above.
     const IC = window.PPInspo, pc = IC && IC.craftableNow ? IC.craftableNow()[0] : null;
-    if (pc) out.push({ id: "d-craft-" + pc.slug, craft: pc.slug, t: "Craft and sell " + pc.name, d: "Sells for " + (IC.sellOf(pc) || "?") + " Dough — the best from your toolbox", go: "craft" });
+    const pk = pc || (IC && IC.known ? IC.known().filter(function (c) { return c.mats.length && !IC.isHiddenCard(c.slug) && IC.sellOf(c); })
+      .sort(function (a, b) { return IC.sellOf(b) - IC.sellOf(a); })[0] : null);
+    if (pk) out.push({ id: "d-craft", craft: pk.slug, t: "Craft and sell " + pk.name, d: "Sells for " + IC.sellOf(pk) + " Dough — " + (pc ? "the best from your toolbox" : "your best-selling piece"), go: "craft" });
     const g = window.PPGrow && window.PPGrow.summary();
     if (g && g.free) out.push({ id: "d-grow", t: "Plant for Dough", d: Object.keys(g.seeds).map(function (k) { return g.seeds[k] + " " + k; }).join(", ") || "See What to grow", go: "grow" });
     return out;
