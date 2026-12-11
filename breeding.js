@@ -748,9 +748,20 @@
       const cell = cellEls[k], v = st.brush || null;
       if (b.cells[k] === v) return;
       b.cells[k] = v; changed = true;
-      cell.className = "br-bcell" + (v ? " fl" : "");
-      cell.replaceChildren();
-      if (v) { const x = col(K, v); if (x.pic) { const img = A.el("img"); img.alt = v; img.src = "img/plants/" + x.pic + ".webp"; cell.appendChild(img); } }
+      refresh();
+    }
+    // Redraw every tile (flowers and bud tiles) and the totals while painting, without rebuilding the editor.
+    let sumEl = null;
+    function refresh() {
+      const bs = buds(K, b.w, b.h, b.cells), fresh = bedGrid(K, b.w, b.h, b.cells, bs).children;
+      Array.prototype.forEach.call(cellEls, function (c, k) {
+        const n = fresh[k];
+        if (c.className === n.className && c.title === n.title) return;
+        c.className = n.className; c.title = n.title; c.replaceChildren.apply(c, Array.from(n.childNodes));
+      });
+      const ns = summary(K, b.cells, bs, true);
+      if (sumEl) sumEl.replaceWith(ns);
+      sumEl = ns;
     }
     grid.addEventListener("pointerdown", function (e) { painting = true; changed = false; lastK = null; e.preventDefault(); try { grid.setPointerCapture(e.pointerId); } catch (x) {} paint(e.target); });
     grid.addEventListener("pointermove", function (e) { if (painting) paint(document.elementFromPoint(e.clientX, e.clientY)); });
@@ -758,7 +769,8 @@
     grid.addEventListener("pointerup", end);
     grid.addEventListener("pointercancel", end);
     box.appendChild(grid);
-    box.appendChild(summary(K, b.cells, buds(K, b.w, b.h, b.cells), true));
+    sumEl = summary(K, b.cells, buds(K, b.w, b.h, b.cells), true);
+    box.appendChild(sumEl);
     return box;
   }
   function dayOf(b) { const s = new Date(b.start), n = new Date(); s.setHours(0, 0, 0, 0); n.setHours(0, 0, 0, 0); return Math.round((n - s) / 86400000) + 1; }
