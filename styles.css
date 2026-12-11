@@ -2326,3 +2326,35 @@ button.lv-pic { cursor: pointer; }
 .gift-q { font-weight: 800; font-size: 0.88rem; }
 .gift-opt { font: inherit; text-align: left; border: 0; border-radius: 10px; padding: 7px 10px; background: var(--panel); color: var(--text); cursor: pointer; }
 .gift-opt.love { font-weight: 800; }
+
+/* To-do list in 4 categories (Home and Plan) */
+.td-cat { margin: 4px 0 8px; }
+.td-head { font: inherit; width: 100%; display: flex; align-items: center; gap: 10px; border: 0; background: transparent; padding: 4px 2px; cursor: pointer; color: var(--card-text); }
+.td-name { font-weight: 900; font-size: 0.98rem; flex: 1; text-align: left; }
+.td-count { font-weight: 900; font-size: 0.85rem; color: var(--card-muted); }
+.td-cat.full .td-count { color: var(--green-deep); }
+.td-head .hd-chev { margin-left: 0; }
+.td-ico { width: 34px; height: 34px; border-radius: 50%; flex: none; display: grid; place-items: center; background: #fffdf4; box-shadow: 0 2px 5px rgba(0,0,0,.12); }
+.td-ico-glyph { width: 26px; height: 26px; background: var(--green-deep);
+  -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
+.td-list { padding-left: 6px; }
+.td-row { display: flex; align-items: center; gap: 6px; }
+.td-row .hd-task { flex: 1; min-width: 0; }
+.td-t { display: grid; text-align: left; }
+.td-d { font-size: 0.78rem; font-weight: 600; color: var(--card-muted); text-decoration: none; }
+.hd-task.done .td-t { color: var(--muted); text-decoration: line-through; }
+.hd-task.done .td-dots { opacity: .6; }
+.td-dots { margin-left: auto; display: flex; gap: 4px; flex: none; }
+.td-dot { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--green-deep); background: transparent; }
+.td-dot.on { background: var(--green-deep); }
+.td-sub { list-style: none; margin: 2px 0 2px 32px; padding: 0; display: grid; gap: 2px; }
+.td-sub .hd-task { font-size: 0.88rem; }
+.td-go { font: inherit; font-weight: 900; font-size: 1.1rem; border: 0; border-radius: 999px; width: 30px; height: 30px; flex: none; cursor: pointer;
+  background: rgba(255,255,255,.6); color: var(--card-text); }
+@media (prefers-color-scheme: dark) { .td-go { background: rgba(255,255,255,.1); } .td-ico { background: #2a2f22; } }
+.it-must > summary { cursor: pointer; list-style: none; }
+.it-must > summary::-webkit-details-marker { display: none; }
+.it-must > summary::after { content: " ▾"; color: var(--muted); }
+.it-must[open] > summary::after { content: " ▴"; }
+.it-home { margin-bottom: 6px; }
+.it-more .td-list { margin: 6px 0; }

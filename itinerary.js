@@ -12,7 +12,6 @@
     { key: "collect", title: "Collecting" }, { key: "islets", title: "Exploring islets" },
     { key: "social", title: "Social activities" }
   ];
-  const MUST = ["login", "footprints", "water", "neighbors", "fert"];
   // Bazaar Peel Palooza stamp card: done once, then gone for good.
   const STAMPS = [["cafe", "A Cup at Cafe Untamed!", "Chat with Nalo at Cafe Untamed."],
     ["wheel", "Hat-Trick Magic Wheel!", "Spin Civilla's wheel."], ["break", "Take a Break!", null],
@@ -38,14 +37,14 @@
   function hiddenDaily(id) { return daily().hidden.indexOf(id) !== -1; }
   function isDone(step) {
     if (step.sub && step.sub.length && step.sub.every(isDone)) return true;
-    if (step.daily) return daily().done.indexOf(step.daily) !== -1;
+    if (step.daily) return window.PPHome.isDone(step.daily);
     if (step.stamp) return !!st().stamps[step.stamp];
     if (step.item) return A.isDone(step.item);
     return st().done.indexOf(step.id) !== -1;
   }
   function toggle(step) {
     const on = !isDone(step);
-    if (step.daily) { const d = daily(); if (on) d.done.push(step.daily); else d.done = d.done.filter(function (x) { return x !== step.daily; }); }
+    if (step.daily) window.PPHome.setDone(step.daily, on);
     else if (step.stamp) { if (on) st().stamps[step.stamp] = 1; else delete st().stamps[step.stamp]; }
     else if (step.item) { A.setCaught(step.item, on); }
     else { const s = st(); if (on) s.done.push(step.id); else s.done = s.done.filter(function (x) { return x !== step.id; }); }
@@ -190,15 +189,15 @@
       out.push({ id: "f-plant", t: seeds.length ? "Plant " + seeds.join(", ") : g.ready ? "Pick your " + g.ready + " ready crops, then plant again" : "No free plots to plant",
         d: (g.ready ? g.ready + " crops ready to pick · " : "") + g.free + " free plots" + (seeds.length ? " · best for your fields today" : ""), go: "grow" });
     } else out.push({ id: "f-plant", t: "Draw your fields in What to grow", d: "Then the plan says what to plant where.", go: "grow" });
-    out.push(dailyStep("gather"));
-    out.push(dailyStep("meteorite"));
     out.push(cardStep("dig"));
     out.push(dishStep("f-dish", ["Power Spread", "Quick Tilling"], "for farming"));
     out.push(dishStep("f-dish2", ["Mighty Strike"], "for chopping and mining"));
     return out;
   }
+  let marketText = null;
   function doughSteps() {
     const out = [], S = window.PPSale;
+    marketText = null;
     if (S && S.market) {
       const m = S.market();
       if (m.stale) out.push({ id: "d-prices", t: "Type today's Greenmarket prices", d: "Then the plan says what's worth selling there.", go: "sale" });
@@ -207,12 +206,9 @@
         const good = Object.keys(m.prices).filter(function (k) { return !week.length || week.indexOf(k) !== -1; })
           .map(function (k) { return [k, m.prices[k], S.glennPrice(k, 1) || 2]; })
           .filter(function (x) { return x[1] > x[2]; }).sort(function (a, b) { return b[1] - a[1]; });
-        out.push(dailyStep("market", good.length ? good.map(function (x) { return x[0] + " " + x[1] + " (vs " + x[2] + " at Glenn's)"; }).join(" · ")
-          : "Nothing pays more than Glenn on today's board.", "sale"));
+        marketText = good.length ? good.map(function (x) { return x[0] + " " + x[1] + " (vs " + x[2] + " at Glenn's)"; }).join(" · ") : "Nothing pays more than Glenn on today's board.";
       }
     }
-    out.push(dailyStep("deals"));
-    out.push(dailyStep("glenn", glennText()));
     // The best-selling learned dish; you adjust for what you're missing. Your basket's best is added when you have one.
     const b = bestSell(learned(), false), u = bestSell(unlearned(), false), kb = bestSell(learned(), true);
     const price = function (x) { return (x.est ? "≈ " : "") + x.v; };
@@ -221,6 +217,9 @@
       d: "Sells for " + price(top) + " Dough — " + (kb ? "the best from your basket" : "your best-selling dish"),
       note: u && u.v > top.v ? "★ Better once learned: " + u.r.name + " (sells for " + price(u) + ")" : null });
     else if (u) out.push({ id: "d-dish", t: "Learn " + u.r.name + " (cook it once)", d: "Sells for " + price(u) + " Dough. You haven't learned a dish to sell yet.", go: "recipes" });
+    // The best-selling piece your toolbox can craft now.
+    const IC = window.PPInspo, pc = IC && IC.craftableNow ? IC.craftableNow()[0] : null;
+    if (pc) out.push({ id: "d-craft-" + pc.slug, craft: pc.slug, t: "Craft and sell " + pc.name, d: "Sells for " + (IC.sellOf(pc) || "?") + " Dough — the best from your toolbox", go: "craft" });
     const g = window.PPGrow && window.PPGrow.summary();
     if (g && g.free) out.push({ id: "d-grow", t: "Plant for Dough", d: Object.keys(g.seeds).map(function (k) { return g.seeds[k] + " " + k; }).join(", ") || "See What to grow", go: "grow" });
     return out;
@@ -241,7 +240,6 @@
       const at = serverMidnight() + (other === "night" ? 18 : 30) * H;
       out.push({ id: "c-later", when: "later", at: local(at), t: later.length + " more " + (other === "night" ? "at night" : "in the daytime"), d: later.slice(0, 5).map(function (c) { return c.name; }).join(", ") + (later.length > 5 ? "…" : ""), go: "now" });
     }
-    out.push(dailyStep("stars", "All day long."));
     // A recipe you can learn now: from your Cook basket if one fits, else the one that sells best.
     const nr = bestSell(unlearned(), true) || bestSell(unlearned(), false);
     if (nr) out.push({ id: "c-rec", t: "Learn " + nr.r.name + " (cook it once)", d: A.available("recipes").filter(function (r) { return !A.isDone(r); }).length + " recipes you can get are still to learn", go: "recipes" });
@@ -258,7 +256,6 @@
     }
     breedSteps().forEach(function (x) { out.push(x); });
     out.push(dishStep("c-dish", ["Angler's Strength"], "for fishing"));
-    if (glennText()) out.push(dailyStep("glenn", glennText()));
     return out;
   }
   function breedSteps() {
@@ -278,7 +275,7 @@
     return out;
   }
   function isletSteps() {
-    const out = [dailyStep("anchor"), dailyStep("islets")].concat(isletGroups(), [cardStep("islet")]);
+    const out = [dailyStep("islets")].concat(isletGroups(), [cardStep("islet")]);
     const lf = bestFx(["Lightfoot"]), lfu = bestFx(["Lightfoot"], unlearned());
     if (lf || lfu) out.push(dishStep("i-dish", ["Lightfoot"], "before you go"));
     else {
@@ -289,7 +286,7 @@
     return out;
   }
   function socialSteps() {
-    const out = [];
+    const out = [dailyStep("planets")];
     const NB = window.PPNeighbors, data = window.PP_NEIGHBORS;
     const res = NB ? NB.residents() : [];
     const names = {}; learned().forEach(function (r) { names[r.name] = 1; });
@@ -470,6 +467,7 @@
     });
     return best;
   }
+  const HOME_CAT = { farm: "farm", social: "social", dough: "dough" };
   const BUILD = { farm: farmSteps, dough: doughSteps, collect: collectSteps, islets: isletSteps, social: socialSteps };
 
   // ---------- drawing ----------
@@ -588,13 +586,21 @@
     const host = $("it-plan");
     host.replaceChildren();
     const used = {};
-    const must = MUST.map(function (id) {
-      used[id] = 1;
-      const x = dailyStep(id, null, id === "water" ? "grow" : null);
-      if (x && id === "neighbors" && window.PPNeighbors && window.PPNeighbors.residents().length) x.nb = true;
-      return x;
-    });
-    host.appendChild(section("Must-do", must));
+    const desc = { glenn: glennText() || null };
+    const homeAfter = function () { render(); };
+    // Must-do: every ★ task of the Home list, folded on demand (settings.itin.mustFold).
+    const md = el("details", "it-sec it-must");
+    md.open = !s.mustFold;
+    md.addEventListener("toggle", function () { s.mustFold = !md.open; A.saveSettings(); });
+    const mi = window.PPHome.mustItems();
+    const ml = el("ul", "hd-list td-list");
+    window.PPHome.drawTasks(ml, mi, { desc: desc, after: homeAfter });
+    const mDone = mi.filter(function (t) { return window.PPHome.isDone(t.id); }).length;
+    const ms = el("summary", "section-title", "Must-do");
+    ms.appendChild(el("span", "td-count", " " + mDone + "/" + ml.children.length));
+    md.appendChild(ms);
+    md.appendChild(ml);
+    host.appendChild(md);
     if (!s.obj.length) {
       host.appendChild(el("p", "empty", "Pick an objective above to get your plan for today."));
     } else {
@@ -636,21 +642,38 @@
         });
       }
       both.concat(first, second).forEach(function (x) { if (x.daily) used[x.daily] = 1; });
+      if (marketText) desc.market = marketText;
+      // The objective's own tasks from the Home list come first in its section.
+      const withHome = function (k, sec, t) {
+        const items = HOME_CAT[k] ? window.PPHome.otherItems(HOME_CAT[k]) : [];
+        if (!items.length) return sec;
+        const ul = el("ul", "hd-list td-list it-home");
+        window.PPHome.drawTasks(ul, items, { desc: desc, after: homeAfter });
+        if (!ul.children.length) return sec;
+        if (!sec) { sec = el("section", "it-sec"); sec.appendChild(el("h3", "section-title", t)); }
+        sec.insertBefore(ul, sec.children[1] || null);
+        return sec;
+      };
       const sec0 = section("For both", both);
       if (sec0) { sec0.classList.add("it-both"); host.appendChild(sec0); }
-      const sec1 = section(title(s.obj[0]), first);
+      const sec1 = withHome(s.obj[0], section(title(s.obj[0]), first), title(s.obj[0]));
       if (sec1) host.appendChild(sec1);
-      const sec2 = s.obj[1] ? section(title(s.obj[1]), second) : null;
+      const sec2 = s.obj[1] ? withHome(s.obj[1], section(title(s.obj[1]), second), title(s.obj[1])) : null;
       if (sec2) host.appendChild(sec2);
     }
     // If you have time: the rest of the daily tasks, and the Bazaar's other activities when Social is picked
-    const rest = window.PPHome.tasks().filter(function (t) { return !used[t[0]] && !hiddenDaily(t[0]); })
-      .map(function (t) { return { daily: t[0], t: t[1], d: t[0] === "glenn" ? glennText() : null }; });
+    const rest = [];
     if (s.obj.indexOf("social") !== -1) BAZAAR_MORE.forEach(function (b) { rest.push({ id: "b-" + b[0], t: b[1], d: b[2] }); });
-    const left = rest.filter(function (x) { return !isDone(x); }).length;
-    if (rest.length) {
+    const picked = s.obj.map(function (k) { return HOME_CAT[k]; });
+    const homeRest = [];
+    ["farm", "social", "dough"].forEach(function (k) { if (picked.indexOf(k) === -1) window.PPHome.otherItems(k).forEach(function (t) { homeRest.push(t); }); });
+    const hl = el("ul", "hd-list td-list");
+    window.PPHome.drawTasks(hl, homeRest, { desc: desc, after: homeAfter });
+    const left = rest.filter(function (x) { return !isDone(x); }).length + homeRest.filter(function (t) { return !window.PPHome.isDone(t.id); }).length;
+    if (rest.length || hl.children.length) {
       const det = el("details", "it-more");
       det.appendChild(el("summary", null, "If you have time (" + left + ")"));
+      if (hl.children.length) det.appendChild(hl);
       const ul = el("ul", "it-list");
       rest.forEach(function (x) { ul.appendChild(stepLi(x)); });
       det.appendChild(ul);
@@ -666,7 +689,7 @@
     A.onChange(function () { render(); });
     render();
   }
-  window.PPItinerary = { render: render, active: function () { const s = A && A.settings.itin; return !!(s && s.day === dayKey() && s.obj && s.obj.length); },
+  window.PPItinerary = { render: render, go: function (k) { if (GO[k]) GO[k][1](); }, goLabel: function (k) { return GO[k] ? GO[k][0] : ""; }, active: function () { const s = A && A.settings.itin; return !!(s && s.day === dayKey() && s.obj && s.obj.length); },
     objectives: function () { const s = A && A.settings.itin; return s && s.day === dayKey() && s.obj ? s.obj.slice() : []; } };
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);
 })();

@@ -7,14 +7,6 @@
 
   // ---------- data ----------
   // Daily tasks, by their in-game names. They reset at 6:00 server time.
-  const DAILY = [
-    ["login", "Login Rewards"], ["footprints", "Daily Footprints"], ["stardash", "StarDash deliveries"],
-    ["water", "Water and harvest crops"], ["market", "Sell crops at the Greenmarket"], ["neighbors", "Chat with and gift neighbors"],
-    ["deals", "Buy the Daily Deals"], ["glenn", "Check Glenn's Goods"], ["event", "Galactic Bazaar event"],
-    ["fert", "Make fertilizer"], ["gather", "Gather flowers, fruits, wood and ore"],
-    ["meteorite", "Dig up meteorite ore (x3)"], ["seasonal", "Seasonal events"], ["stars", "Catch shooting stars"],
-    ["anchor", "Buy a Stellar Anchor"], ["islets", "Visit islets"]
-  ];
   // Cooking: what it takes to reach each level, and what that level brings.
   const COOK = {
     2: ["Cook 5 dishes in total", "8 new Simple Dishes · chance of higher-quality dishes"],
@@ -122,78 +114,213 @@
     if (!d || typeof d !== "object") d = { day: "", done: [], hidden: [], off: false };
     if (!Array.isArray(d.done)) d.done = [];
     if (!Array.isArray(d.hidden)) d.hidden = [];
-    if (d.day !== dayKey()) { d.day = dayKey(); d.done = []; }
+    if (d.day !== dayKey()) { d.day = dayKey(); d.done = []; d.count = {}; A.settings.todoFold = {}; }
     A.settings.daily = d;
     return d;
   }
-  let editing = false, showTicked = false, nbOpen = false;
-  function saveDaily() { A.saveSettings(); renderDaily(); }
+  // ---------- the to-do list: 4 categories ----------
+  // must: Plan's Must-do (shown first). n: circles to fill, one tap each. sub: a group, ticked when all its tasks are.
+  // Ticks in settings.daily.done (ids), circles in settings.daily.count; hidden ids in .hidden; folded categories in settings.todoFold.
+  function tree() {
+    const s = A.settings;
+    return [
+      { cat: "daily", name: "Daily", ico: "todo-daily", items: [
+        { id: "login", t: "Login Rewards", must: 1 },
+        { id: "footprints", t: "Get Archiboos", must: 1 },
+        { id: "stars", t: "Shooting stars", sub: [{ id: "stars-fly", t: "Flying", n: 3, must: 1 }, { id: "stars-beach", t: "Beach", n: 1, must: 1 }] },
+        { id: "meteorite", t: "Dig it up", n: 3, must: 1 },
+        { id: "shop", t: "Shop", sub: [{ id: "glenn", t: "Visit Glenn's store", must: 1, go: "grow" }, { id: "loomix", t: "Visit Loomix Mart", must: 1 },
+          { id: "anchor", t: "Get Stellar Anchors", must: 1, go: "sea", off: !s.voyage }] }
+      ] },
+      { cat: "farm", name: "Farming & gathering", ico: "todo-farm", items: [
+        { id: "crops", t: "Crops", go: "grow", sub: [{ id: "harvest", t: "Harvest / plant", must: 1 }, { id: "water", t: "Water / fertilise", must: 1 },
+          { id: "fert", t: "Make fertiliser", n: 2, must: 1 }] },
+        { id: "gather", t: "Gather", sub: [{ id: "gather-wood", t: "Wood" }, { id: "gather-fruit", t: "Fruits" }, { id: "gather-ore", t: "Ore" }, { id: "gather-flowers", t: "Flowers" }] },
+        { id: "flowerbeds", t: "Water flower beds" }
+      ] },
+      { cat: "social", name: "Social activities", ico: "todo-social", items: [
+        { id: "neighbors", t: "Chat + gifts neighbours", must: 1, go: "nb" },
+        { id: "seasonal", t: "Seasonal Archiboos", n: 4, must: 1 },
+        { id: "event", t: "Visit Bazaar" },
+        { id: "notes", t: "Read star notes" }
+      ] },
+      { cat: "dough", name: "Making dough", ico: "todo-dough", items: [
+        { id: "market", t: "Greenmarket", go: "sale" },
+        { id: "stardash", t: "StarDash", n: (s.delivery || 1) >= 2 ? 3 : 2 }
+      ] }
+    ];
+  }
+  // Tasks that only Plan my day shows.
+  const PLAN_ONLY = [["islets", "Visit islets"], ["planets", "Visit other planets"]];
+  function isMust(t) { return !!t.must || !!(t.sub && t.sub.some(function (x) { return x.must; })); }
+  function findTask(id) {
+    let f = null;
+    tree().forEach(function (c) { c.items.forEach(function (t) { if (t.id === id) f = t; (t.sub || []).forEach(function (x) { if (x.id === id) f = x; }); }); });
+    return f;
+  }
+  function isHid(id) { return daily().hidden.indexOf(id) !== -1; }
+  function subsOf(t) { return t.sub.filter(function (x) { return !x.off && !isHid(x.id); }); }
+  function count(id) { const c = daily().count; return (c && c[id]) || 0; }
+  function doneT(t) {
+    if (t.sub) { const s = subsOf(t); return s.length > 0 && s.every(doneT); }
+    if (t.n) return count(t.id) >= t.n;
+    return daily().done.indexOf(t.id) !== -1;
+  }
+  function setT(t, on) {
+    const d = daily();
+    if (t.sub) { subsOf(t).forEach(function (x) { setT(x, on); }); return; }
+    if (t.n) { if (!d.count) d.count = {}; d.count[t.id] = on ? t.n : 0; }
+    d.done = d.done.filter(function (x) { return x !== t.id; });
+    if (on) d.done.push(t.id);
+  }
+  function isDoneId(id) { const t = findTask(id); return t ? doneT(t) : daily().done.indexOf(id) !== -1; }
+  function setDoneId(id, on) {
+    const t = findTask(id), d = daily();
+    if (t) setT(t, on);
+    else { d.done = d.done.filter(function (x) { return x !== id; }); if (on) d.done.push(id); }
+  }
+  function shownItems(items) { return items.filter(function (t) { return !t.off && !isHid(t.id) && (!t.sub || subsOf(t).length); }); }
+  function catOf(id) { let k = null; tree().forEach(function (c) { c.items.forEach(function (t) { if (t.id === id || (t.sub || []).some(function (x) { return x.id === id; })) k = c.cat; }); }); return k; }
+  function goTo(k) { if (window.PPItinerary && window.PPItinerary.go) window.PPItinerary.go(k); }
+
+  let editing = false;
+  const nbOpen = {};
+  // One task's row (and its group's rows). ctx: { editing, after, desc, where }
+  function taskLi(t, ctx) {
+    const li = el("li", "td-item" + (t.sub ? " td-group" : ""));
+    const hid = isHid(t.id), done = doneT(t);
+    const row = el("div", "td-row");
+    const b = el("button", "hd-task" + (done && !ctx.editing ? " done" : "") + (hid ? " off" : ""));
+    b.type = "button";
+    if (ctx.editing) {
+      b.setAttribute("aria-pressed", hid ? "false" : "true");
+      b.appendChild(el("span", "hd-box", hid ? "–" : "👁"));
+      b.appendChild(el("span", "td-t", t.t));
+      b.addEventListener("click", function () {
+        const d = daily();
+        if (hid) d.hidden = d.hidden.filter(function (x) { return x !== t.id; }); else d.hidden.push(t.id);
+        ctx.after();
+      });
+      row.appendChild(b);
+      li.appendChild(row);
+      if (t.sub && !hid) {
+        const ul = el("ul", "td-sub");
+        t.sub.filter(function (x) { return !x.off; }).forEach(function (x) { ul.appendChild(taskLi(x, ctx)); });
+        li.appendChild(ul);
+      }
+      return li;
+    }
+    const nb = t.id === "neighbors" && window.PPNeighbors && window.PPNeighbors.residents().length;
+    b.setAttribute("aria-pressed", done ? "true" : "false");
+    b.appendChild(el("span", "hd-box", done ? "✓" : t.sub && subsOf(t).some(doneT) ? "–" : ""));
+    const tx = el("span", "td-t", t.t);
+    if (ctx.desc && ctx.desc[t.id]) tx.appendChild(el("small", "td-d", ctx.desc[t.id]));
+    b.appendChild(tx);
+    if (t.n) {
+      const dots = el("span", "td-dots");
+      dots.setAttribute("aria-label", count(t.id) + " of " + t.n);
+      for (let i = 0; i < t.n; i++) dots.appendChild(el("span", "td-dot" + (i < count(t.id) ? " on" : "")));
+      b.appendChild(dots);
+    }
+    if (nb) {
+      const key = ctx.where || "home";
+      b.setAttribute("aria-expanded", nbOpen[key] ? "true" : "false");
+      b.appendChild(el("span", "hd-chev", nbOpen[key] ? "▴" : "▾"));
+      b.addEventListener("click", function () { nbOpen[key] = !nbOpen[key]; ctx.after(true); });
+    } else {
+      b.addEventListener("click", function () {
+        const d = daily(), before = catDone(catOf(t.id));
+        if (t.n) {
+          if (!d.count) d.count = {};
+          const c = count(t.id);
+          d.count[t.id] = c >= t.n ? 0 : c + 1;
+        } else setT(t, !done);
+        foldIfDone(catOf(t.id), before);
+        ctx.after();
+      });
+    }
+    row.appendChild(b);
+    if (t.go && window.PPItinerary && window.PPItinerary.goLabel) {
+      const g = el("button", "td-go", "›");
+      g.type = "button";
+      g.setAttribute("aria-label", window.PPItinerary.goLabel(t.go));
+      g.title = window.PPItinerary.goLabel(t.go);
+      g.addEventListener("click", function () { goTo(t.go); });
+      row.appendChild(g);
+    }
+    li.appendChild(row);
+    if (nb && nbOpen[ctx.where || "home"]) {
+      const sub = el("div", "hd-nb");
+      window.PPNeighbors.dailyList(sub, function (all) {
+        const d = daily(), has = d.done.indexOf("neighbors") !== -1, before = catDone("social");
+        if (all && !has) { d.done.push("neighbors"); nbOpen[ctx.where || "home"] = false; }
+        if (!all && has) d.done = d.done.filter(function (x) { return x !== "neighbors"; });
+        foldIfDone("social", before);
+        ctx.after();
+      });
+      li.appendChild(sub);
+    }
+    if (t.sub) {
+      const ul = el("ul", "td-sub");
+      subsOf(t).forEach(function (x) { ul.appendChild(taskLi(x, ctx)); });
+      li.appendChild(ul);
+    }
+    return li;
+  }
+  function catItems(c) { return shownItems(c.items).sort(function (a, b) { return (isMust(b) ? 1 : 0) - (isMust(a) ? 1 : 0); }); }
+  function catCount(c) { const it = catItems(c); return [it.filter(doneT).length, it.length]; }
+  function catDone(k) { const c = tree().filter(function (x) { return x.cat === k; })[0]; if (!c) return false; const n = catCount(c); return n[1] > 0 && n[0] === n[1]; }
+  // A category folds itself the moment its last task is ticked.
+  function foldIfDone(k, before) { if (k && !before && catDone(k)) { if (!A.settings.todoFold) A.settings.todoFold = {}; A.settings.todoFold[k] = true; } }
+  function catIcon(c) {
+    const s = el("span", "td-ico");
+    s.setAttribute("aria-hidden", "true");
+    const g = el("span", "td-ico-glyph");
+    g.style.setProperty("--glyph", "url(icons/" + c.ico + ".png)");
+    s.appendChild(g);
+    return s;
+  }
+  function saveDaily() { A.saveSettings(); renderDaily(); if (window.PPItinerary) window.PPItinerary.render(); }
   function renderDaily() {
     const d = daily(), box = $("home-daily");
     box.hidden = !!d.off;
     if ($("hd-plantab")) $("hd-plantab").hidden = !!d.off;
     box.replaceChildren();
     if (d.off) return;
-    const left = DAILY.filter(function (t) { return d.hidden.indexOf(t[0]) === -1; });
-    const isDone = function (t) { return d.done.indexOf(t[0]) !== -1; };
-    const n = left.filter(isDone).length;
-    // Ticked tasks leave the list (unless you ask to see them, to untick one).
-    const shown = editing ? DAILY : left.filter(function (t) { return showTicked || !isDone(t); });
+    const cats = tree();
+    let n = 0, all = 0;
+    cats.forEach(function (c) { const k = catCount(c); n += k[0]; all += k[1]; });
     const head = el("div", "hd-head");
-    head.appendChild(el("h2", null, "Daily tasks"));
-    head.appendChild(el("span", "count", n + "/" + left.length));
+    head.appendChild(el("h2", null, "To do today"));
+    head.appendChild(el("span", "count", n + "/" + all));
     const ed = el("button", "hd-edit", editing ? "Done" : "Edit");
     ed.type = "button";
     ed.addEventListener("click", function () { editing = !editing; renderDaily(); });
     head.appendChild(ed);
     box.appendChild(head);
-    if (!shown.length) box.appendChild(el("p", "hd-alldone", "All done for today ✦"));
-    const ul = el("ul", "hd-list");
-    shown.forEach(function (t) {
-      const li = el("li");
-      const hidden = d.hidden.indexOf(t[0]) !== -1, done = isDone(t);
-      const b = el("button", "hd-task" + (done && !editing ? " done" : "") + (hidden ? " off" : ""));
-      b.type = "button";
-      if (editing) {
-        b.setAttribute("aria-pressed", hidden ? "false" : "true");
-        b.appendChild(el("span", "hd-box", hidden ? "–" : "👁"));
-        b.appendChild(el("span", null, t[1]));
-        b.addEventListener("click", function () {
-          if (hidden) d.hidden = d.hidden.filter(function (x) { return x !== t[0]; }); else d.hidden.push(t[0]);
-          saveDaily();
-        });
-      } else if (t[0] === "neighbors" && window.PPNeighbors && window.PPNeighbors.residents().length) {
-        b.setAttribute("aria-expanded", nbOpen ? "true" : "false");
-        b.appendChild(el("span", "hd-box", done ? "✓" : ""));
-        b.appendChild(el("span", null, t[1]));
-        b.appendChild(el("span", "hd-chev", nbOpen ? "▴" : "▾"));
-        b.addEventListener("click", function () { nbOpen = !nbOpen; renderDaily(); });
-        if (nbOpen) {
-          const sub = el("div", "hd-nb");
-          window.PPNeighbors.dailyList(sub, function (all) {
-            const has = d.done.indexOf("neighbors") !== -1;
-            if (all && !has) { d.done.push("neighbors"); nbOpen = false; }
-            if (!all && has) d.done = d.done.filter(function (x) { return x !== "neighbors"; });
-            saveDaily();
-          });
-          li.appendChild(b);
-          li.appendChild(sub);
-          ul.appendChild(li);
-          return;
-        }
-      } else {
-        b.setAttribute("aria-pressed", done ? "true" : "false");
-        b.appendChild(el("span", "hd-box", done ? "✓" : ""));
-        b.appendChild(el("span", null, t[1]));
-        b.addEventListener("click", function () {
-          if (done) d.done = d.done.filter(function (x) { return x !== t[0]; }); else d.done.push(t[0]);
-          if (!done) { li.classList.add("leaving"); setTimeout(saveDaily, showTicked ? 0 : 260); } else saveDaily();
-        });
+    const fold = A.settings.todoFold || {};
+    const ctx = { editing: editing, after: function (quiet) { if (quiet) renderDaily(); else saveDaily(); }, where: "home" };
+    cats.forEach(function (c) {
+      const items = editing ? c.items.filter(function (t) { return !t.off; }) : catItems(c);
+      if (!items.length) return;
+      const k = catCount(c), shut = !editing && !!fold[c.cat], full = k[1] > 0 && k[0] === k[1];
+      const sec = el("section", "td-cat" + (full ? " full" : ""));
+      const h = el("button", "td-head");
+      h.type = "button";
+      h.setAttribute("aria-expanded", shut ? "false" : "true");
+      h.appendChild(catIcon(c));
+      h.appendChild(el("span", "td-name", c.name));
+      h.appendChild(el("span", "td-count", (full ? "✓ " : "") + k[0] + "/" + k[1]));
+      h.appendChild(el("span", "hd-chev", shut ? "▾" : "▴"));
+      h.addEventListener("click", function () { if (!A.settings.todoFold) A.settings.todoFold = {}; A.settings.todoFold[c.cat] = !shut; A.saveSettings(); renderDaily(); });
+      sec.appendChild(h);
+      if (!shut) {
+        const ul = el("ul", "hd-list td-list");
+        items.forEach(function (t) { ul.appendChild(taskLi(t, ctx)); });
+        sec.appendChild(ul);
       }
-      li.appendChild(b);
-      ul.appendChild(li);
+      box.appendChild(sec);
     });
-    box.appendChild(ul);
     if (editing) {
       const p = el("p", "hint", "Tap a task to hide it or bring it back. ");
       const off = el("button", "linkish", "Hide the whole list");
@@ -202,17 +329,19 @@
       p.appendChild(off);
       p.appendChild(document.createTextNode(" (turn it back on in My planet)."));
       box.appendChild(p);
-    } else {
-      const p = el("p", "hint", "Clears at 6:00 server time.");
-      if (n) {
-        const sh = el("button", "linkish", showTicked ? "Hide ticked" : "Show ticked (" + n + ")");
-        sh.type = "button";
-        sh.addEventListener("click", function () { showTicked = !showTicked; renderDaily(); });
-        p.appendChild(document.createTextNode(" "));
-        p.appendChild(sh);
-      }
-      box.appendChild(p);
-    }
+    } else box.appendChild(el("p", "hint", "Tap a category to fold it. Clears at 6:00 server time."));
+  }
+  // For Plan my day: draw these tasks with the same rows; after() runs after each tick.
+  function drawTasks(ul, items, opts) {
+    const ctx = { editing: false, desc: opts.desc, where: "plan", after: function (quiet) { if (!quiet) A.saveSettings(); renderDaily(); opts.after(); } };
+    shownItems(items).forEach(function (t) { ul.appendChild(taskLi(t, ctx)); });
+  }
+  function mustItems() { const out = []; tree().forEach(function (c) { c.items.forEach(function (t) { if (isMust(t)) out.push(t); }); }); return out; }
+  function otherItems(k) { const c = tree().filter(function (x) { return x.cat === k; })[0]; return c ? c.items.filter(function (t) { return !isMust(t); }) : []; }
+  function flatTasks() {
+    const out = [];
+    tree().forEach(function (c) { c.items.forEach(function (t) { out.push([t.id, t.t]); (t.sub || []).forEach(function (x) { out.push([x.id, t.t + ": " + x.t]); }); }); });
+    return out.concat(PLAN_ONLY);
   }
   function syncDailySetting() { const c = $("set-daily"); if (c) c.checked = !daily().off; }
 
@@ -644,6 +773,7 @@
   }
   // "Plan my day": a card tucked behind Daily tasks, its top edge showing like a folder tab.
   document.addEventListener("click", function (e) { if (e.target.closest("#hd-plantab") && A) A.showView("itin"); });
-  window.PPHome = { render: render, dayKey: dayKey, daily: daily, tasks: function () { return DAILY; }, glenn: function () { return A ? glenn() : { sets: [], wish: [] }; }, renderDaily: function () { renderDaily(); } };
+  window.PPHome = { render: render, dayKey: dayKey, daily: daily, tasks: function () { return A ? flatTasks() : []; }, isDone: function (id) { return isDoneId(id); }, setDone: function (id, on) { setDoneId(id, on); },
+    drawTasks: drawTasks, mustItems: function () { return mustItems(); }, otherItems: function (k) { return otherItems(k); }, isMust: isMust, glenn: function () { return A ? glenn() : { sets: [], wish: [] }; }, renderDaily: function () { renderDaily(); } };
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);
 })();
