@@ -776,6 +776,7 @@ window.PP_DATA.furniture = {
     ["potted-amaryllis","Potted Amaryllis","greenery","","",12,"White Amaryllis x5",null,1],
     ["potted-bellflower","Potted Bellflower","greenery","","1 by 1",12,"Yellow Bellflower x5",null,1],
     ["potted-dahlia","Potted Dahlia","greenery","","1 by 1",12,"Yellow Dwarf Dahlia x5",null,1],
+["potted-winter-adonis","Potted Winter Adonis","greenery","","1 by 1",null,"White Winter Adonis x5",null,1],
     ["potted-daisy","Potted Daisy","greenery","","1 by 1",12,"White Daisy x5",null,1],
     ["potted-king-protea","Potted King Protea","greenery","","",12,"Purple King Protea x5",null,1],
     ["potted-lily","Potted Lily","greenery","","1 by 1",12,"White Lily x5",null,1],

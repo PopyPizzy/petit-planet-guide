@@ -27,7 +27,7 @@
     CARDS = FP.pieces().filter(function (p) { return p.craft; }).map(function (p) {
       return { slug: p.slug, name: p.name, kind: p.kind, sub: p.sub, set: p.set, sell: p.sell, craft: p.craft, pic: p.pic, mats: parseCraft(p.craft) };
     });
-    D.gifts.forEach(function (g) { CARDS.push({ slug: g[0], name: g[1], kind: "gifts", sub: "Gift", set: null, sell: g[4], craft: g[3], pic: 0, gift: true, rarity: g[2], mats: parseCraft(g[3]) }); });
+    D.gifts.forEach(function (g) { CARDS.push({ slug: g[0], name: g[1], kind: "gifts", sub: "Gift", set: null, sell: g[4], craft: g[3], pic: g[5] ? 1 : 0, gift: true, rarity: g[2], mats: parseCraft(g[3]) }); });
     CARDS.forEach(function (c) { BYC[c.slug] = c; });
   }
   function rarityOf(c) { if (c.rarity) return c.rarity; const w = D.pieces && D.pieces[c.slug]; return w && w[0] || null; }
