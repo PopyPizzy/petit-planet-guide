@@ -1917,8 +1917,26 @@
     ts.classList.add("expanded");
     window.PPToolsBar = { reset: function () { lastY = 0; ts.classList.add("expanded"); requestAnimationFrame(setH); } };
   })();
+  // Back: every page you open is remembered, so the ‹ button in the top bar (and the phone's own back
+  // button or gesture, through the browser history) returns to the page before, Omnidex category included.
+  const navStack = [];
+  let goingBack = false, shownCat = null;
+  function goBack() { if (navStack.length) history.back(); }
+  window.addEventListener("popstate", function () {
+    const prev = navStack.pop();
+    if (!prev) return;
+    goingBack = true;
+    if (prev.cat && prev.cat !== currentCat) { currentCat = prev.cat; $("col-search").value = ""; setupCollectionControls(); renderCollection(); }
+    showView(prev.v);
+    goingBack = false;
+  });
   function showView(name) {
     if (name === "tools") name = lastTool;
+    if (!goingBack && (name !== currentView || (name === "collection" && currentCat !== shownCat))) {
+      navStack.push({ v: currentView, cat: currentView === "collection" ? shownCat : null });
+      if (navStack.length > 40) navStack.shift();
+      history.pushState({ pp: navStack.length }, "");
+    }
     const isTool = TOOLS.indexOf(name) >= 0;
     if (isTool) lastTool = name;
     $("tools-switch").hidden = !isTool;
@@ -1939,6 +1957,8 @@
     if (name === "craft" && window.PPInspo && window.PPInspo.renderCraft) window.PPInspo.renderCraft();
     if (name === "cook" && cookMode === "strength") renderStrength();
     $("progress").hidden = name !== "collection";
+    shownCat = name === "collection" ? currentCat : shownCat;
+    $("nav-back").hidden = !navStack.length;
     window.scrollTo(0, 0);
   }
 
@@ -2264,6 +2284,7 @@
     setInterval(function () { updateClock(); if (radioValue("time") === "auto") renderNow(); }, 60000);
     setupCollectionControls();
     renderAll();
+    $("nav-back").addEventListener("click", goBack);
     showView("home");
 
     // Offline cache only on the published site (not while testing locally).

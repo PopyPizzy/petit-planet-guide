@@ -2403,3 +2403,7 @@ button.lv-pic { cursor: pointer; }
 .seed-ask { margin: 10px 0; }
 .seed-ask .hint { margin: 4px 0 8px; }
 .seed-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Back button in the top bar */
+.nav-back { flex: none; width: 36px; height: 36px; margin-right: -2px; border: 0; border-radius: 50%; background: var(--card, #fffdf4); color: var(--ink); font-family: inherit; font-weight: 900; font-size: 1.75rem; line-height: 1; padding: 0 2px 4px 0; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.12); display: grid; place-items: center; }
+.nav-back[hidden] { display: none; }
