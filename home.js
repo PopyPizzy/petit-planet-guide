@@ -253,7 +253,7 @@
       row.appendChild(c);
     }
     if (t.go && window.PPItinerary && window.PPItinerary.goLabel) {
-      const g = el("button", "td-go", "›");
+      const g = ctx.where === "plan" ? el("button", "it-go", window.PPItinerary.goLabel(t.go) + " ›") : el("button", "td-go", "›");
       g.type = "button";
       g.setAttribute("aria-label", window.PPItinerary.goLabel(t.go));
       g.title = window.PPItinerary.goLabel(t.go);
