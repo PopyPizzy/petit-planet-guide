@@ -54,8 +54,9 @@ window.PP_NEIGHBORS = {
     { slug: "rebella", name: "Rebella", galaxy: "norvan", own: null,
       luca: [null, "Gray cliffs set with gemstones."], cost: [0, 32], birthday: "02-09", loved: ["Goldflux Ore","BBQ Meatshrooms"], liked: ["Green","Stone","Teal","Meat Dish","Fridge"], disliked: ["Vegetarian Dish","Classic","Plastic"], talents: {"mining":"E","fishing":"A","beach":"A","harvest":"S"}, bff: "Ripped by Design BFF Outfit" }
   ],
-  // Where the owner stood on 9 Dec 2026 (used once, when the app first opens with Neighbors).
-  start: {
+  // Where the owner stood on 9 Dec 2026. Older versions put this on every new install; it's kept only so
+  // the one-time Home question (app.js seedPrompt) can spot an untouched copy of it and offer to clear it.
+  oldStart: {
     archiboos: 39,
     people: {
       harpeno: { met: true, lives: true, bond: 4, keep: 1, j: { gifts: 2 } },

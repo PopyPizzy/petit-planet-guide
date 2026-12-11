@@ -20,7 +20,7 @@
   function st() {
     const s = A.settings;
     if (!s.nb || typeof s.nb !== "object") {
-      s.nb = JSON.parse(JSON.stringify(N.start || { archiboos: 0, people: {} }));
+      s.nb = { archiboos: 0, people: {} };
     }
     if (!s.nb.people) s.nb.people = {};
     if (typeof s.nb.archiboos !== "number") s.nb.archiboos = 0;

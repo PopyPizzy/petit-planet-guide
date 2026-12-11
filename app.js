@@ -213,6 +213,17 @@
   // Earlier versions ticked the owner's own catches on every install (from their screenshots). That's gone:
   // a new install starts empty. A device that still has some of that starting list is asked once, on Home,
   // whether to clear it (seedPrompt below); nothing is cleared without that tap.
+  // Neighbors: an untouched copy of the old starting point (same people, same values, nobody else met).
+  function nbSeeded() {
+    const old = window.PP_NEIGHBORS && window.PP_NEIGHBORS.oldStart, nb = settings.nb;
+    if (!old || !nb || !nb.people || nb.archiboos !== old.archiboos) return false;
+    const same = Object.keys(old.people).every(function (k) {
+      const a = old.people[k], b = nb.people[k];
+      return b && b.met === a.met && b.lives === a.lives && b.bond === a.bond && b.keep === a.keep && JSON.stringify(b.j || {}) === JSON.stringify(a.j);
+    });
+    const others = Object.keys(nb.people).some(function (k) { return !old.people[k] && (nb.people[k].met || nb.people[k].lives); });
+    return same && !others;
+  }
   function seededLeft() {
     const seed = load("pp.synced.v1", []);
     return seed.filter(function (key) { const i = key.indexOf(":"), k = key.slice(0, i); return caught[k] && caught[k].has(key.slice(i + 1)); });
@@ -633,20 +644,21 @@
   // One-time question on Home for devices that got the old starting list of catches.
   function seedPrompt() {
     let box = $("seed-ask");
-    const left = load("pp.seedask.v1", null) ? [] : seededLeft();
-    if (!left.length) { if (box) box.remove(); return; }
+    const asked = load("pp.seedask.v1", null), left = asked ? [] : seededLeft(), nbOld = !asked && nbSeeded();
+    if (!left.length && !nbOld) { if (box) box.remove(); return; }
     if (!box) {
       box = el("div", "panel seed-ask"); box.id = "seed-ask";
       const ban = $("home-banner"); if (ban) ban.after(box); else $("view-home").prepend(box);
     }
     box.replaceChildren();
     box.appendChild(el("b", null, "Already ticked when you installed?"));
-    box.appendChild(el("p", "hint", "Older versions of this guide came with " + left.length + " creatures already ticked as caught (with their best quality), from the guide author's game. If they aren't yours, clear them. Anything you ticked yourself stays."));
+    box.appendChild(el("p", "hint", "Older versions of this guide came with " + [left.length ? left.length + " creatures ticked as caught (with their best quality)" : "", nbOld ? "4 neighbors met (3 living with you), their Bond and 39 Archiboos" : ""].filter(Boolean).join(" and ") + " already filled in, from the guide author's game. If they aren't yours, clear them. Anything you ticked yourself stays."));
     const row = el("div", "seed-row");
     const clr = el("button", "btn small", "Clear them"); clr.type = "button";
     clr.addEventListener("click", function () {
-      if (!confirm("Untick those " + left.length + " creatures and clear their quality?")) return;
+      if (!confirm("Clear what came already filled in?")) return;
       left.forEach(function (key) { const i = key.indexOf(":"); caught[key.slice(0, i)].delete(key.slice(i + 1)); delete quality[key]; });
+      if (nbOld) { settings.nb = { archiboos: 0, people: {} }; saveSettings(); }
       saveCaught(); save(STORE_QUALITY, quality); save("pp.seedask.v1", "cleared");
       location.reload();
     });
@@ -654,6 +666,8 @@
     keep.addEventListener("click", function () { save("pp.seedask.v1", "kept"); seedPrompt(); });
     row.appendChild(clr); row.appendChild(keep); box.appendChild(row);
   }
+  // Neighbors data loads after this file: ask again once everything is in.
+  window.addEventListener("load", function () { seedPrompt(); });
   function renderHome() {
     seedPrompt();
     const host = $("home-tiles");
