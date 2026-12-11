@@ -2138,3 +2138,5 @@ span.dy-fam { cursor: default; }
 .lv-badge.lv-skill .lv-text { justify-items: center; margin-top: -14px; }
 .lv-badge.lv-skill .lv-num { order: -1; font-size: 0.8rem; color: #fff; background: var(--kedge); border-radius: 8px; padding: 1px 10px; }
 .lv-badge.lv-skill .lv-label { margin-top: 3px; }
+.levels-row .lv-badge.lv-planet { background: var(--k-planet); border: 2px solid var(--k-planet-edge); color: var(--card-text, var(--text)); }
+.levels-row .lv-badge.lv-planet .lv-label { color: var(--k-planet-ink); }
