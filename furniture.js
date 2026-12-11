@@ -44,7 +44,8 @@
   function priceLine(p) {
     const w = wiki(p.slug), sell = w && w[1] != null ? w[1] : p.sell, buy = w && w[2];
     return (sell != null ? "Sells " + sell.toLocaleString("en") + " Dough" : "") +
-      (buy ? (sell != null ? " · " : "") + "Buy " + buy[0].toLocaleString("en") + " " + buy[1] + " at " + buy[2] : "");
+      (buy ? (sell != null ? " · " : "") + "Buy " + buy[0].toLocaleString("en") + " " + buy[1] + " at " + buy[2] : "") +
+      (w && w[3] ? (sell != null || buy ? " · " : "") + w[3] : "");   // where it comes from, when it is not bought
   }
 
   // A set's colour gives its full-set reward (from the game's Furniture Sets screen): Floradise is gold,
