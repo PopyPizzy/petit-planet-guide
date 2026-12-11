@@ -378,6 +378,7 @@ window.PP_DATA.furniture = {
     ["shimmering-porcelain-tea-cup","Shimmering Porcelain Tea Cup","decor","Decorative Objects","",42,null,"firstlight",1],
     ["simple-brazier-stand","Simple Brazier Stand","decor","Playground Decor","",38,null,null,1],
 ["meadow-rest-tent","Meadow Rest Tent","decor","Playground Decor","3 by 3",null,null,null,1],
+["good-eats-lightbox-sign","Good Eats Lightbox Sign","decor","Street Decor","2 by 1",null,null,null,1],
     ["small-eco-aquarium","Small Eco Aquarium","decor","Decorative Objects","",11,"Stone x3",null,1],
     ["small-eco-terrarium","Small Eco Terrarium","decor","Decorative Objects","",12,"Broken Wood x5",null,1],
     ["small-tidepool-aquarium","Small Tidepool Aquarium","decor","Decorative Objects","",18,"Stone x3, Broken Wood x3",null,1],
