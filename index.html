@@ -312,7 +312,8 @@
         <button type="button" data-csub="want" aria-pressed="false">I want</button>
       </div>
       <div id="have-view">
-      <div class="panel">
+      <div id="basket-home">
+      <div class="panel" id="basket-panel">
         <h2><span data-ico="sparkle"></span>My ingredients</h2>
         <p class="hint">Tick what you have. Tap an item in the basket to set how many and their colour. Only ingredients your learned recipes use are listed.</p>
         <div class="basket" id="cook-basket">
@@ -320,17 +321,20 @@
             <button type="button" class="btn small light" id="cook-clear">Clear all</button></div>
           <div class="basket-items" id="cook-basket-items"></div>
           <div class="basket-edit" id="cook-basket-edit" hidden></div>
+          <div class="made" id="cook-made" hidden></div>
         </div>
         <div class="ing-tabs" id="ing-tabs" role="tablist" aria-label="Ingredient group"></div>
         <div id="cook-ingredients"></div>
         <button type="button" class="btn jump" id="cook-jump"></button>
       </div>
+      </div>
       <h2 class="section-title"><span data-ico="sparkle"></span>You can cook</h2>
       <label class="fx-filter">Effect <select id="cook-fx"><option value="">Any</option></select></label>
-      <ul class="rows" id="cook-can"></ul>
+      <ol class="want-list" id="cook-can"></ol>
       <p class="empty" id="cook-can-empty" hidden></p>
       <h2 class="section-title" id="cook-almost-title"><span data-ico="sparkle"></span>Missing just one ingredient</h2>
-      <ul class="rows" id="cook-almost"></ul>
+      <ol class="want-list" id="cook-almost"></ol>
+      <div id="cook-hidden"></div>
       </div>
       <div id="want-view" hidden>
         <div class="panel">
@@ -411,6 +415,18 @@
         <p class="hint">Only cards you've learned are ranked. Gain = what the pieces sell for, minus the other materials at what they'd sell for raw; anything left over is sold raw. Crafting costs nothing but materials. Material prices: NiaDB.</p>
       </div>
       <div id="sale-view">
+        <div class="seg sub" id="sale-src" role="group" aria-label="Sell from">
+          <button type="button" data-src="basket" class="active" aria-pressed="true">My basket</button>
+          <button type="button" data-src="item" aria-pressed="false">One item</button>
+        </div>
+        <div id="sale-basket-view">
+          <div id="basket-mount"></div>
+          <h2 class="section-title"><span data-ico="coin"></span><span id="bb-title">Best dishes from my basket</span></h2>
+          <ol class="want-list" id="bb-list"></ol>
+          <p class="empty" id="bb-empty" hidden></p>
+          <div id="bb-hidden"></div>
+        </div>
+        <div id="sale-item-view" hidden>
         <div class="panel">
           <h2><span data-ico="coin"></span>What are you selling?</h2>
           <label class="searchbox sale-search"><span data-ico="search"></span>
@@ -427,6 +443,10 @@
             </div>
           </div>
           <div id="sale-real"></div>
+        </div>
+        <h2 class="section-title"><span data-ico="sparkle"></span><span id="sale-title">Best ways to sell</span></h2>
+        <ol class="sale-list" id="sale-list"></ol>
+        <p class="empty" id="sale-empty">Pick something to sell to see your options.</p>
         </div>
         <details class="panel market" id="sale-market">
           <summary><span data-ico="Near Crops"></span>Today's Greenmarket prices</summary>
@@ -451,9 +471,6 @@
           <ol class="log-list" id="log-list"></ol>
           <button type="button" class="btn small light" id="log-copy" hidden>Copy the log</button>
         </details>
-        <h2 class="section-title"><span data-ico="sparkle"></span><span id="sale-title">Best ways to sell</span></h2>
-        <ol class="sale-list" id="sale-list"></ol>
-        <p class="empty" id="sale-empty">Pick something to sell to see your options.</p>
       </div>
       <div id="grow-view" hidden>
         <details class="panel market" id="farm-panel">

@@ -179,7 +179,7 @@
     catch (e) { return fallback; }
   }
   // Keys that make up your progress: a change to one of them is what the Google Drive save syncs.
-  const SYNCED_KEYS = new Set(["pp.caught.v1", "pp.settings.v1", "pp.quality.v1", "pp.cook.v1", "pp.cookqty.v1", "pp.cookwant.v1"]);
+  const SYNCED_KEYS = new Set(["pp.caught.v1", "pp.settings.v1", "pp.quality.v1", "pp.cook.v1", "pp.cookqty.v1", "pp.cookwant.v1", "pp.cookmade.v1", "pp.cookhide.v1"]);
   const changeListeners = [];
   function save(key, value) {
     const s = JSON.stringify(value);
@@ -1140,7 +1140,9 @@
   // The basket: one chip per item, with a dot and a count per colour.
   function renderBasketChips() {
     const items = Array.from(pantry).sort();
-    $("cook-basket").hidden = items.length === 0;
+    $("cook-basket").hidden = items.length === 0 && !made.length;
+    $("cook-clear").hidden = items.length === 0;
+    renderMade();
     const bi = $("cook-basket-items");
     bi.replaceChildren();
     items.forEach(function (k) {
@@ -1288,6 +1290,7 @@
       dishes.push(res);
       if (res.unknown) return;
       const order = slots.slice().sort(function (a, b) { return width(a) - width(b); });
+      const idx = new Map(slots.map(function (s, i) { return [s, i]; }));
       for (let u = 0; u < w.c; u++) order.forEach(function (s) {
         const q = SLOT_Q[s.quality] || 0;
         const sh = need[s.label] || (need[s.label] = { s: s, need: 0, got: 0 });
@@ -1298,7 +1301,7 @@
         for (let t = q; t < 5 && !got; t++) for (let i = 0; i < ks.length; i++) {
           if (pool[ks[i]][t] > 0) { pool[ks[i]][t]--; got = { k: ks[i], t: t }; break; }
         }
-        if (got) { sh.got++; if (u === 0) res.taken.push(got); }
+        if (got) { sh.got++; got.i = idx.get(s); if (u === 0) res.taken.push(got); }
         else if (!res.short.some(function (x) { return x.label === s.label; })) res.short.push(s);
       });
     });
@@ -1310,22 +1313,208 @@
     const t = wanted[i]; wanted[i] = wanted[j]; wanted[j] = t;
     saveWant();
   }
-  // Cooked one: take what it used out of the basket (counted items only) and lower its count.
-  function cookedOne(i) {
-    const w = wanted[i];
-    const res = allocate([{ n: w.n, c: 1 }]).dishes[0];
+  // ---------- Cooked → Dishes made ----------
+  // Cooked takes one dish's ingredients out of the basket (counted items only: an uncounted one never runs out)
+  // and puts the dish in Dishes made, remembering what went in, for Sold.
+  const STORE_MADE = "pp.cookmade.v1";
+  const made = load(STORE_MADE, []).filter(function (m) { return m && m.n; });   // [{ n, h: hats, parts: [{k,t}|null per slot], at }]
+  function saveMade() { save(STORE_MADE, made); }
+  function cookDish(n) {
+    const r = recipeNamed(n);
+    const res = allocate([{ n: n, c: 1 }]).dishes[0];
+    const parts = r ? r.ingredients.map(function () { return null; }) : [];
     res.taken.forEach(function (x) {
+      if (x.i != null) parts[x.i] = { k: x.k, t: x.t };
       const a = pantryQty[x.k];
       if (!a) return;
       a[x.t] = Math.max(0, a[x.t] - 1);
-      if (!a.some(function (n) { return n > 0; })) { delete pantryQty[x.k]; pantry.delete(x.k); }
+      if (!a.some(function (v) { return v > 0; })) { delete pantryQty[x.k]; pantry.delete(x.k); }
     });
     save(STORE_COOK_QTY, pantryQty); save(STORE_COOK, Array.from(pantry));
+    made.push({ n: n, h: r ? (qualityOf(r) || 1) : 1, parts: parts, at: Date.now() });
+    saveMade();
+    renderCookIngredients(); renderCook();
+  }
+  function cookedOne(i) {
+    const w = wanted[i];
     w.c--;
     if (w.c <= 0) wanted.splice(i, 1);
     save(STORE_WANT, wanted);
-    renderCookIngredients(); renderCook();
+    cookDish(w.n);
   }
+  // Dishes made, under the basket: Sold (asks what the game paid, for Log a sale) or − (gave it, placed it, ate it).
+  let soldOpen = null, soldMsg = null;
+  function takeMade(n) {
+    for (let i = made.length - 1; i >= 0; i--) if (made[i].n === n) { const m = made.splice(i, 1)[0]; saveMade(); return m; }
+    return null;
+  }
+  function fmt(n) { return Number(n).toLocaleString("en-US"); }
+  function renderMade() {
+    const host = $("cook-made");
+    if (!host) return;
+    host.replaceChildren();
+    host.hidden = !made.length && !soldMsg;
+    if (soldMsg) { host.appendChild(el("p", "sold-msg", soldMsg)); }
+    if (!made.length) return;
+    host.appendChild(el("div", "made-title", "Dishes made"));
+    const groups = [];
+    made.forEach(function (m) { const g = groups.filter(function (x) { return x.n === m.n; })[0]; if (g) g.c++; else groups.push({ n: m.n, c: 1 }); });
+    groups.forEach(function (g) {
+      const row = el("div", "made-row");
+      row.appendChild(el("span", "made-name", g.n));
+      row.appendChild(el("b", "made-c", "×" + g.c));
+      row.appendChild(smallBtn("Sold", "Sold one " + g.n, function () { soldOpen = soldOpen === g.n ? null : g.n; soldMsg = null; renderMade(); }, "made-sold"));
+      row.appendChild(smallBtn("−", "One less " + g.n + " (gave it, placed it or ate it)", function () { takeMade(g.n); if (soldOpen === g.n && !made.some(function (m) { return m.n === g.n; })) soldOpen = null; soldMsg = null; renderCookIngredients(); renderCook(); }));
+      host.appendChild(row);
+      if (soldOpen === g.n) host.appendChild(soldBox(g.n));
+    });
+  }
+  function soldBox(n) {
+    const box = el("div", "sold-box");
+    const m = made.filter(function (x) { return x.n === n; }).slice(-1)[0];
+    const r = recipeNamed(n), S = window.PPSale;
+    const est = r && S && S.estimate ? S.estimate(r, m.parts, m.h) : null;
+    box.appendChild(el("div", "sold-q", "What did the game pay for " + n + " (" + m.h + (m.h > 1 ? " hats" : " hat") + ")?"));
+    const row = el("div", "sold-row");
+    const inp = document.createElement("input");
+    inp.type = "number"; inp.min = "1"; inp.inputMode = "numeric"; inp.className = "sold-input";
+    inp.placeholder = est && est.total != null ? "about " + fmt(est.total) : "Dough";
+    inp.setAttribute("aria-label", "What the game paid");
+    const ok = el("button", "btn small", "Save"); ok.type = "button";
+    row.appendChild(inp); row.appendChild(ok);
+    box.appendChild(row);
+    const canLog = est && est.v.every(function (v) { return v != null; });
+    if (!canLog) box.appendChild(el("p", "hint", "Some ingredient prices aren't known, so this sale can't go in Log a sale."));
+    function finish(sold) {
+      const mm = takeMade(n);
+      soldOpen = null;
+      if (sold && canLog && mm) {
+        S.logSale(n, mm.h, est.v, est.p, sold);
+        soldMsg = est.total != null ? (est.total === sold ? "App said " + fmt(est.total) + ", you got " + fmt(sold) + ": spot on." : "App said " + fmt(est.total) + ", you got " + fmt(sold) + ". Saved in Log a sale (Best dish).") : "Saved in Log a sale (Best dish).";
+      } else soldMsg = null;
+      renderCookIngredients(); renderCook();
+    }
+    ok.addEventListener("click", function () {
+      const v = parseInt(inp.value, 10);
+      if (isNaN(v) || v <= 0) { inp.setCustomValidity("Type what the game paid"); inp.reportValidity(); inp.setCustomValidity(""); return; }
+      finish(v);
+    });
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") ok.click(); });
+    const skip = el("button", "linkish", "Sold, don't log"); skip.type = "button";
+    skip.addEventListener("click", function () { finish(null); });
+    box.appendChild(skip);
+    setTimeout(function () { inp.focus(); }, 0);
+    return box;
+  }
+
+  // ---------- ✕: hide a suggestion ----------
+  // A dish hidden while it was short of something comes back once one of those ingredients is in the basket;
+  // one hidden while it could be cooked (or with an empty basket) stays until you put it back from "Show N hidden".
+  const STORE_HIDE = "pp.cookhide.v1";
+  const hiddenDish = load(STORE_HIDE, {});   // dish → slot labels it was short of (null: nothing)
+  function hideDish(r) {
+    const miss = pantry.size ? missingSlots(r) : null;
+    hiddenDish[r.name] = miss && miss.length ? miss.map(function (x) { return x.label; }) : null;
+    save(STORE_HIDE, hiddenDish);
+    renderCook();
+  }
+  function unhideDish(n) { delete hiddenDish[n]; save(STORE_HIDE, hiddenDish); renderCook(); }
+  function isHidden(r) {
+    if (!Object.prototype.hasOwnProperty.call(hiddenDish, r.name)) return false;
+    const was = hiddenDish[r.name];
+    if (was && was.length) {
+      const still = (missingSlots(r) || []).map(function (x) { return x.label; });
+      if (was.some(function (l) { return still.indexOf(l) === -1; })) { delete hiddenDish[r.name]; save(STORE_HIDE, hiddenDish); return false; }
+    }
+    return true;
+  }
+  const hiddenOpen = {};
+  function renderHidden(host) {
+    if (!host) return;
+    host.replaceChildren();
+    const list = learnedRecipes().filter(isHidden).sort(function (a, b) { return a.name.localeCompare(b.name); });
+    if (!list.length) return;
+    const d = el("details", "hidden-dishes");
+    d.open = !!hiddenOpen[host.id];
+    d.addEventListener("toggle", function () { hiddenOpen[host.id] = d.open; });
+    d.appendChild(el("summary", null, "Show " + list.length + " hidden"));
+    const ul = el("ul", "hidden-list");
+    list.forEach(function (r) {
+      const li = el("li", "hidden-row");
+      li.appendChild(el("span", null, r.name));
+      li.appendChild(smallBtn("+", "Put " + r.name + " back in the suggestions", function () { unhideDish(r.name); }));
+      ul.appendChild(li);
+    });
+    d.appendChild(ul);
+    host.appendChild(d);
+  }
+
+  // ---------- One dish row, the same everywhere (I have, I want, Best dish) ----------
+  // o: { name, state: "ok"|"short", move: node, count: [nodes], info: text, status: node|text, onX, xLabel, onCooked }
+  const openDish = new Set();
+  function dishRow(r, o) {
+    const name = o.name || (r && r.name);
+    const li = el("li", "want-item" + (o.state ? " " + o.state : ""));
+    const top = el("div", "want-top");
+    if (o.move) top.appendChild(o.move);
+    const head = el("button", "want-head");
+    head.type = "button";
+    const ped = el("span", "ped small");
+    const art = r && artUrl(r);
+    if (art) { const im = el("img"); im.src = art; im.alt = ""; im.loading = "lazy"; ped.appendChild(im); }
+    else ped.appendChild(icon(r ? dishIcon(r.dish) : "recipes"));
+    head.appendChild(ped);
+    head.appendChild(el("span", "want-name", name));
+    top.appendChild(head);
+    if (o.onX) top.appendChild(smallBtn("✕", o.xLabel || "Hide " + name, o.onX, "want-x"));
+    li.appendChild(top);
+    const ctl = el("div", "want-ctl");
+    (o.count || []).forEach(function (n) { ctl.appendChild(n); });
+    if (o.info) ctl.appendChild(el("span", "want-info", o.info));
+    if (o.onCooked) ctl.appendChild(smallBtn("Cooked", "Cooked one " + name + ": takes its ingredients out of the basket", o.onCooked, "want-cooked"));
+    li.appendChild(ctl);
+    if (o.status) {
+      const st = el("div", "want-st");
+      if (typeof o.status === "string") st.textContent = o.status; else st.appendChild(o.status);
+      li.appendChild(st);
+    }
+    let card = null;
+    function setOpen(on) {
+      if (on) openDish.add(name); else openDish.delete(name);
+      head.setAttribute("aria-expanded", on ? "true" : "false");
+      if (on && !card && r) { card = el("ul", "rows want-card"); card.appendChild(renderRow(r, { open: true })); li.appendChild(card); }
+      if (!on && card) { card.remove(); card = null; }
+    }
+    if (r) head.addEventListener("click", function () { setOpen(!openDish.has(name)); });
+    setOpen(!!r && openDish.has(name));
+    return li;
+  }
+  // "✓ All in your basket" / "Short: …", plus a note when an ingredient isn't counted.
+  function cookStatus(d) {
+    const st = el("span");
+    if (d.unknown) { st.textContent = "Ingredients not known yet"; return st; }
+    if (!d.short.length) {
+      st.appendChild(document.createTextNode("✓ All in your basket"));
+      const unc = [];
+      d.taken.forEach(function (x) { if (!pantryQty[x.k] && unc.indexOf(x.k) === -1) unc.push(x.k); });
+      if (unc.length) st.appendChild(el("span", "want-unc", " · " + unc.join(", ") + (unc.length > 1 ? " aren't" : " isn't") + " counted: count it to track it"));
+      return st;
+    }
+    st.appendChild(el("span", "need", "Short: "));
+    d.short.forEach(function (s, j) { if (j) st.appendChild(document.createTextNode(", ")); st.appendChild(slotNodes(s)); });
+    const one = d.short.length === 1 && d.short[0].options.length === 1 ? d.short[0].options[0] : null;
+    st.appendChild(tradeButton(one && one !== "Produce" && !GENERAL.has(one) && !PARENTS[one] ? one : null));
+    return st;
+  }
+  // How many times the basket can make it (30+ when an ingredient isn't counted).
+  function timesCan(r) {
+    let n = 0;
+    while (n < 30 && !allocate([{ n: r.name, c: n + 1 }]).dishes[0].short.length) n++;
+    return n;
+  }
+  function timesText(n) { return n >= 30 ? "plenty with your basket" : "×" + n + " with your basket"; }
+  function strengthOf(r) { const fx = dishFx(r); return fx && fx[0] != null ? fx[0] : null; }
+
   function smallBtn(txt, label, fn, cls) {
     const b = el("button", "btn small light" + (cls ? " " + cls : ""), txt);
     b.type = "button";
@@ -1339,37 +1528,17 @@
     const list = $("want-list");
     list.replaceChildren();
     res.dishes.forEach(function (d, i) {
-      const li = el("li", "want-item" + (d.unknown ? "" : d.short.length ? " short" : " ok"));
-      const top = el("div", "want-top");
       const mv = el("span", "want-move");
       const up = smallBtn("↑", "Move up", function () { moveWant(i, -1); }); up.disabled = i === 0;
       const dn = smallBtn("↓", "Move down", function () { moveWant(i, 1); }); dn.disabled = i === wanted.length - 1;
       mv.appendChild(up); mv.appendChild(dn);
-      top.appendChild(mv);
-      const ped = el("span", "ped small");
-      const art = d.r && artUrl(d.r);
-      if (art) { const im = el("img"); im.src = art; im.alt = ""; im.loading = "lazy"; ped.appendChild(im); }
-      else ped.appendChild(icon(d.r ? dishIcon(d.r.dish) : "recipes"));
-      top.appendChild(ped);
-      top.appendChild(el("span", "want-name", d.w.n));
-      top.appendChild(smallBtn("✕", "Remove " + d.w.n, function () { wanted.splice(i, 1); saveWant(); }, "want-x"));
-      li.appendChild(top);
-      const ctl = el("div", "want-ctl");
-      ctl.appendChild(smallBtn("−", "One less", function () { if (d.w.c > 1) { d.w.c--; saveWant(); } }));
-      ctl.appendChild(el("b", "want-c", "×" + d.w.c));
-      ctl.appendChild(smallBtn("+", "One more", function () { d.w.c++; saveWant(); }));
-      const ck = smallBtn("Cooked", "Cooked one: takes its ingredients out of the basket", function () { cookedOne(i); }, "want-cooked");
-      ctl.appendChild(ck);
-      li.appendChild(ctl);
-      const st = el("div", "want-st");
-      if (d.unknown) st.textContent = "Ingredients not known yet";
-      else if (!d.short.length) st.textContent = "✓ All in your basket";
-      else {
-        st.appendChild(el("span", "need", "Short: "));
-        d.short.forEach(function (s, j) { if (j) st.appendChild(document.createTextNode(", ")); st.appendChild(slotNodes(s)); });
-      }
-      li.appendChild(st);
-      list.appendChild(li);
+      list.appendChild(dishRow(d.r, {
+        name: d.w.n, state: d.unknown ? "" : d.short.length ? "short" : "ok", move: mv,
+        onX: function () { wanted.splice(i, 1); saveWant(); }, xLabel: "Remove " + d.w.n,
+        count: [smallBtn("−", "One less", function () { if (d.w.c > 1) { d.w.c--; saveWant(); } }), el("b", "want-c", "×" + d.w.c),
+          smallBtn("+", "One more", function () { d.w.c++; saveWant(); })],
+        onCooked: function () { cookedOne(i); }, status: cookStatus(d)
+      }));
     });
     $("want-empty").hidden = wanted.length > 0;
     // Shopping list: everything the list needs, what's missing first.
@@ -1430,8 +1599,9 @@
     const learned = learnedRecipes();
     learned.forEach(function (r) {
       const miss = missingSlots(r);
-      if (miss === null) return;
-      if (miss.length === 0) { can.push(r); return; }
+      if (miss === null || isHidden(r)) return;
+      // Everything is there, but maybe not enough of it (two Fish, one in the basket).
+      if (miss.length === 0) { if (allocate([{ n: r.name, c: 1 }]).dishes[0].short.length) almost.push({ r: r }); else can.push(r); return; }
       if (!pantry.size) return;
       // Short only on quality: say which colour it needs.
       if (missingSlots(r, true).length === 0) {
@@ -1444,14 +1614,26 @@
       for (let i = can.length - 1; i >= 0; i--) if (!hasFx(can[i])) can.splice(i, 1);
       for (let i = almost.length - 1; i >= 0; i--) if (!hasFx(almost[i].r)) almost.splice(i, 1);
     }
-    const byName = function (a, b) { return a.name.localeCompare(b.name); };
-    can.sort(byName);
-    almost.sort(function (a, b) { return byName(a.r, b.r); });
-    fillList($("cook-can"), $("cook-can-empty"), can.map(function (r) { return renderRow(r, { open: true }); }));
+    const byStr = function (a, b) { const x = strengthOf(a), y = strengthOf(b); return (y == null ? -1 : y) - (x == null ? -1 : x) || a.name.localeCompare(b.name); };
+    can.sort(byStr);
+    almost.sort(function (a, b) { return byStr(a.r, b.r); });
+    const strInfo = function (r) { const v = strengthOf(r); return v == null ? "" : "Strength " + v; };
+    fillList($("cook-can"), $("cook-can-empty"), can.map(function (r) {
+      const d = allocate([{ n: r.name, c: 1 }]).dishes[0];
+      return dishRow(r, { state: "ok", info: [strInfo(r), timesText(timesCan(r))].filter(Boolean).join(" · "), status: cookStatus(d),
+        onX: function () { hideDish(r); }, onCooked: function () { cookDish(r.name); } });
+    }));
     $("cook-can-empty").textContent = !learned.length
       ? "No learned recipes yet. In Omnidex → Recipes, tick a recipe once you've cooked it: its ingredients unlock here."
       : pantry.size ? "Nothing yet with these ingredients." : "Tick some ingredients to see what you can cook.";
-    fillList($("cook-almost"), null, almost.map(function (a) { return renderRow(a.r, { open: true, missing: a.note, trade: a.trade, needQ: a.q }); }));
+    fillList($("cook-almost"), null, almost.map(function (a) {
+      let st;
+      if (a.q) { st = el("span"); st.appendChild(el("span", "need", "Needs " + a.note)); }
+      else st = cookStatus(allocate([{ n: a.r.name, c: 1 }]).dishes[0]);
+      return dishRow(a.r, { state: "short", info: strInfo(a.r), status: st, onX: function () { hideDish(a.r); }, onCooked: function () { cookDish(a.r.name); } });
+    }));
+    renderHidden($("cook-hidden"));
+    renderBasketBest();
     if (cookSub === "want") renderWant();
     $("cook-almost-title").hidden = almost.length === 0;
     $("cook-almost-title").lastChild.textContent = almost.some(function (a) { return a.q; }) ? "Missing one ingredient, or a better colour" : "Missing just one ingredient";
@@ -1461,6 +1643,59 @@
       ? "See the " + can.length + (can.length === 1 ? " dish" : " dishes") + " I can cook ↓"
       : almost.length ? "See " + almost.length + " almost there ↓" : "Nothing to cook yet — add more";
     jump.disabled = !can.length && !almost.length;
+  }
+
+  // ---------- Best dish → My basket: the same basket, dishes ranked by what they sell for ----------
+  const STORE_SSRC = "pp.salesrc.v1";
+  let saleSrc = load(STORE_SSRC, "basket") === "item" ? "item" : "basket";
+  // The basket panel lives in Cook; Best dish borrows it while My basket is open.
+  function mountBasket(where) {
+    const p = $("basket-panel"), host = $(where === "sale" ? "basket-mount" : "basket-home");
+    if (p && host && p.parentNode !== host) host.appendChild(p);
+    $("cook-jump").classList.toggle("off", where === "sale");
+  }
+  function setSaleSrc(m) {
+    saleSrc = m === "item" ? "item" : "basket";
+    save(STORE_SSRC, saleSrc);
+    document.querySelectorAll("#sale-src button").forEach(function (b) {
+      const on = b.dataset.src === saleSrc;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    $("sale-basket-view").hidden = saleSrc !== "basket";
+    $("sale-item-view").hidden = saleSrc !== "item";
+    renderBasketBest();
+  }
+  function renderBasketBest() {
+    const list = $("bb-list");
+    if (!list || $("view-dough").hidden || $("sale-view").hidden || saleSrc !== "basket") return;
+    mountBasket("sale");
+    const S = window.PPSale, empty = $("bb-empty");
+    if (!S || !S.estimate) { fillList(list, empty, []); empty.textContent = "Loading prices…"; return; }
+    const rows = [];
+    learnedRecipes().forEach(function (r) {
+      if (r.feast || r.mystery) return;
+      const miss = missingSlots(r);
+      if (miss === null || (pantry.size && miss.length) || isHidden(r)) return;
+      const d = pantry.size ? allocate([{ n: r.name, c: 1 }]).dishes[0] : null;
+      if (d && d.short.length) return;
+      const parts = r.ingredients.map(function () { return null; });
+      if (d) d.taken.forEach(function (x) { if (x.i != null) parts[x.i] = { k: x.k, t: x.t }; });
+      rows.push({ r: r, d: d, est: S.estimate(r, parts, qualityOf(r) || 1) });
+    });
+    rows.sort(function (a, b) {
+      const x = a.est && a.est.total, y = b.est && b.est.total;
+      return (y == null ? -1 : y) - (x == null ? -1 : x) || a.r.name.localeCompare(b.r.name);
+    });
+    $("bb-title").textContent = pantry.size ? "Best dishes from my basket" : "Your best known dishes";
+    fillList(list, empty, rows.slice(0, pantry.size ? 50 : 10).map(function (x) {
+      const price = x.est && x.est.total != null ? "Sells for " + (x.est.est ? "about " : "") + fmt(x.est.total) : "Price not known yet";
+      return dishRow(x.r, { state: x.d ? "ok" : "", info: x.d ? price + " · " + timesText(timesCan(x.r)) : price,
+        status: x.d ? cookStatus(x.d) : null, onX: function () { hideDish(x.r); }, onCooked: function () { cookDish(x.r.name); } });
+    }));
+    empty.textContent = !learnedRecipes().length ? "No learned recipes yet. In Omnidex → Recipes, tick a recipe once you've cooked it."
+      : pantry.size ? "Nothing to cook with this basket yet: add more above." : "No dish to suggest.";
+    renderHidden($("bb-hidden"));
   }
 
   // ---------- Cook → Strength: most Strength per Dough ----------
@@ -1530,7 +1765,12 @@
   }
   const STORE_STR = "pp.strength.v1";
   const strPick = Object.assign({ item: "", q: 1 }, load(STORE_STR, {}));
+  function startSaleSrc() {
+    document.querySelectorAll("#sale-src button").forEach(function (b) { b.addEventListener("click", function () { setSaleSrc(b.dataset.src); }); });
+    setSaleSrc(saleSrc);
+  }
   function startStrength() {
+    startSaleSrc();
     $("str-item").value = strPick.item;
     $("str-item").addEventListener("input", function () {
       const v = this.value.trim(), S = window.PPSale;
@@ -1638,6 +1878,8 @@
       if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
     $("view-title").textContent = $("view-" + name).dataset.title;
+    if (name === "cook") mountBasket("cook");
+    if (name === "dough") renderBasketBest();
     if (name === "cook" && cookMode === "strength") renderStrength();
     $("progress").hidden = name !== "collection";
     window.scrollTo(0, 0);
@@ -2024,6 +2266,7 @@
     },
     openItem: function (cat, name) { currentCat = cat; $("col-search").value = name; openRows.add(cat + ":" + name); setupCollectionControls(); renderCollection(); showView("collection"); },
     // Open Cook → What can I cook? on "have" or "want".
+    renderBasketBest: renderBasketBest, cookDish: cookDish,
     openCook: function (sub) { setCookMode("cook"); setCookSub(sub); showView("cook"); },
     openCat: function (cat) { currentCat = cat; $("col-search").value = ""; setupCollectionControls(); renderCollection(); showView("collection"); }
   };

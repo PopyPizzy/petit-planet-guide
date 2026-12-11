@@ -234,6 +234,38 @@
     const bo = bonusOf(A.qualityOf(r) || 1);
     return { ing: sum, own: own.v, v: Math.round(sum * (1 + bo.b)), est: own.est || !bo.known || missing.length > 0, missing: missing };
   }
+  // What a dish made from these ingredients should sell for: parts[i] = { k: basket item, t: colour 0-4 } for slot i
+  // (or null: the cheapest thing that fits). Rounded up: the game has no decimals.
+  function partValue(slot, part) {
+    const it = part && part.k ? byName[part.k.toLowerCase()] : null;
+    if (it) {
+      let q = it.type === "forage" ? 1 : Math.min(4, (part.t || 0) + 1);
+      const purple = it.type === "crop" && q >= 3;
+      if (purple && !slot.quality) q = 1;              // a purple crop in a plain slot adds nothing
+      const sv = shopValue(it, q);
+      if (sv.v != null) return { v: sv.v, p: purple, est: sv.est };
+    }
+    const sv = slotValue(slot);
+    return { v: sv.v, p: !!slot.quality, est: true };
+  }
+  function estimate(r, parts, hats) {
+    if (!r || r.feast) return null;
+    const slots = r.ingredients.map(A.parseSlot);
+    if (!slots.length || slots.some(function (s) { return s.unknown; })) return null;
+    const vs = slots.map(function (s, i) { return partValue(s, (parts || [])[i]); });
+    const bo = bonusOf(hats || A.qualityOf(r) || 1);
+    const known = vs.every(function (x) { return x.v != null; });
+    const sum = vs.reduce(function (a, x) { return a + (x.v || 0); }, 0);
+    return { v: vs.map(function (x) { return x.v; }), p: vs.map(function (x) { return x.p; }), sum: sum,
+      total: known ? Math.ceil(sum * (1 + bo.b) - 1e-9) : null, est: !bo.known || vs.some(function (x) { return x.est; }) };
+  }
+  // Save a sale from Sold (Dishes made) in Log a sale.
+  function logSale(name, hats, v, p, sold) {
+    const log = saleLog().slice();
+    log.push({ d: name, h: hats, v: v, p: p, s: sold, t: Date.now() });
+    keepLog(log);
+    if (!$("view-dough").hidden && mode === "sale") { renderLog(); render(); }
+  }
   function qualities(it) { return !it || it.type === "forage" ? [] : it.type === "crop" ? CROP_Q : CREATURE_Q; }
 
   // ---------- rendering ----------
@@ -325,6 +357,7 @@
   }
   function render() {
     if (!A) return;
+    if (A.renderBasketBest) A.renderBasketBest();
     const it = byName[(state.item || "").toLowerCase()] || null;
     if (it && it.type === "crop" && state.q > 4) state.q = 1;
     renderPicker(it);
@@ -624,7 +657,8 @@
     // What to grow (grow.js) works with the same values as Best sale.
     window.PPSale = {
       crops: CROPS, glenn: glenn, options: options, items: function () { return items; }, byName: function (n) { return byName[n.toLowerCase()]; },
-      weekCrops: weekCrops, dishValue: dishValue, shopValue: shopValue, setMode: setMode,
+      weekCrops: weekCrops, dishValue: dishValue, shopValue: shopValue, setMode: setMode, estimate: estimate, logSale: logSale,
+      mode: function () { return mode; },
       // Greenmarket: typed prices, whether they're older than the last board update, when the next one comes (ms)
       market: function () {
         const off = A.serverOffset * 3600000, now = Date.now(), s = new Date(now + off);
