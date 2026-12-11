@@ -401,6 +401,24 @@
     const nb = window.PPWardrobe && window.PPWardrobe.nbGlenn ? window.PPWardrobe.nbGlenn() : [];
     return { sets: sets, wish: wish, nb: nb };
   }
+  // Clothes and furniture sets 1 or 2 pieces short (you own at least one piece), with where each missing piece comes from.
+  function closeSets() {
+    const D = window.PP_DATA || {}, S = A.settings, out = [];
+    function scan(kind, data, own, setSlugs, where) {
+      if (!data || !data.pieces) return;
+      const by = {};
+      data.pieces.forEach(function (p) { by[p[0]] = p; });
+      Object.keys(data.sets || {}).forEach(function (k) {
+        const slugs = setSlugs(data.sets[k]).filter(function (x) { return by[x]; });
+        const miss = slugs.filter(function (x) { return !own[x]; });
+        if (!miss.length || miss.length > 2 || miss.length === slugs.length) return;
+        out.push({ kind: kind, name: data.sets[k][0], missing: miss.map(function (x) { return { name: by[x][1], where: where(by[x]) }; }) });
+      });
+    }
+    scan("clothes", D.wardrobe, S.wardrobe || {}, function (x) { return x[2] || []; }, function (p) { return p[6] || ""; });
+    scan("furniture", D.furniture, S.furniture || {}, function (x) { return x[1] || []; }, function (p) { return p[6] ? "craft it" : GACHA_FURN[p[7]] ? "" : "Glenn's Goods"; });
+    return out.sort(function (a, b) { return a.missing.length - b.missing.length; });
+  }
   function renderFinish() {
     const box = $("home-finish");
     box.replaceChildren();
@@ -431,7 +449,8 @@
     }
     head.appendChild(chips);
     box.appendChild(head);
-    if (!last.length && !twos.length) {
+    const sets = closeSets().slice(0, 6);
+    if (!last.length && !twos.length && !sets.length) {
       box.appendChild(el("p", "hint", "Nothing out then would finish a collection. Tap the badges to try another season, time or weather."));
     } else {
       const ul = el("ul", "hf-list");
@@ -449,23 +468,23 @@
           (x.out.length === 2 ? " (both out)" : " is out")));
         ul.appendChild(li);
       });
-      box.appendChild(ul);
-    }
-    const g = glenn();
-    if (g.sets.length || g.wish.length || g.nb.length) {
-      box.appendChild(el("p", "hf-sub", "At Glenn's Goods (yours, or try other planets: each sells a different selection)"));
-      const ul = el("ul", "hf-list");
-      g.sets.slice(0, 6).forEach(function (x) {
+      // Clothes and furniture sets, the same way
+      const at = function (m) { return m.where ? " (" + m.where + ")" : ""; };
+      sets.forEach(function (x) {
         const li = el("li", x.missing.length === 1 ? "hf-last" : "hf-two");
-        if (x.missing.length === 1) li.appendChild(A.icon("sparkle"));
-        li.appendChild(el("b", null, x.missing.length === 1 ? x.missing[0] : "2 to go — "));
-        li.appendChild(el("span", x.missing.length === 1 ? "hf-set" : null, (x.missing.length === 1 ? "completes " : "") + x.name + " (" + x.kind + ")" + (x.missing.length === 2 ? ": " + x.missing.join(" and ") : "")));
+        if (x.missing.length === 1) {
+          li.appendChild(A.icon("sparkle"));
+          li.appendChild(el("b", null, x.missing[0].name));
+          li.appendChild(el("span", "hf-set", "completes " + x.name + " (" + x.kind + (x.missing[0].where ? " · " + x.missing[0].where : "") + ")"));
+        } else {
+          li.appendChild(el("b", null, "2 to go — "));
+          li.appendChild(el("span", null, x.name + " (" + x.kind + "): " + x.missing.map(function (m) { return m.name + at(m); }).join(" and ")));
+        }
         ul.appendChild(li);
       });
-      if (g.wish.length) ul.appendChild(el("li", "hf-two", "Wishlist: " + g.wish.slice(0, 6).map(function (w) { return w.name; }).join(", ") + (g.wish.length > 6 ? "…" : "")));
-      g.nb.forEach(function (x) { ul.appendChild(el("li", "hf-two", "For " + x.name + " (doesn't have them): " + x.missing.slice(0, 5).join(", ") + (x.missing.length > 5 ? "…" : ""))); });
       box.appendChild(ul);
     }
+    if (!last.length && !twos.length && sets.length) box.insertBefore(el("p", "hint", "No creature out then would finish a collection. Tap the badges to try another season, time or weather."), box.lastChild);
     const go = el("button", "btn small", "Open Catch now");
     go.type = "button";
     go.addEventListener("click", function () { A.showView("now"); });

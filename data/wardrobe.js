@@ -219,7 +219,7 @@ window.PP_DATA.wardrobe = {"pieces":[["abundant-harvest-bff-outfit","Abundant Ha
 ["galactic-dreamseekers-earring","Galactic Dreamseeker's Earring","acc","Blue","galactic-dreamseeker",4,"Starsea Call",0,1],
 ["galactic-dreamseekers-frilled-beret","Galactic Dreamseeker's Frilled Beret","acc","Yellow & Blue","galactic-dreamseeker",4,"Starsea Call",0,1],
 ["galactic-dreamseekers-gloves","Galactic Dreamseeker's Gloves","acc","Blue & White","galactic-dreamseeker",4,"Starsea Call",0,1],
-["galactic-dreamseekers-socks","Galactic Dreamseeker's Socks","socks","White","galactic-dreamseeker",4,"Starsea Call",0,1],
+["galactic-dreamseekers-socks","Galactic Dreamseeker's Socks","socks","White","galactic-dreamseeker",5,"Starsea Call",0,1],
 ["ginkgo-leaf-straw-hat","Ginkgo Leaf Straw Hat","acc","Silver","",1,"Neighbor Special Activities",0,1],
 ["gloomy-crab-hat","Gloomy Crab Hat","acc","Blue","",0,"Neighbor Special Activities",0,1],
 ["golden-star-earrings","Golden Star Earrings","acc","Yellow","",0,"Starsea Call",0,1],
