@@ -210,25 +210,13 @@
   }
   function saveSettings() { save(STORE_SETTINGS, settings); }
 
-  // Tick what the in-game Omnidex already shows as caught (data/caught-in-game.js). Each name is applied
-  // only once, so unticking it afterwards is respected.
-  (function syncInGame() {
-    const STORE_SYNCED = "pp.synced.v1";
-    const done = new Set(load(STORE_SYNCED, []));
-    const list = D.caughtInGame || {};
-    let changed = false;
-    Object.keys(list).forEach(function (cat) {
-      if (!caught[cat]) return;
-      list[cat].forEach(function (name) {
-        const key = cat + ":" + name;
-        if (done.has(key)) return;
-        done.add(key);
-        caught[cat].add(name);
-        changed = true;
-      });
-    });
-    if (changed) { saveCaught(); save(STORE_SYNCED, Array.from(done)); }
-  })();
+  // Earlier versions ticked the owner's own catches on every install (from their screenshots). That's gone:
+  // a new install starts empty. A device that still has some of that starting list is asked once, on Home,
+  // whether to clear it (seedPrompt below); nothing is cleared without that tap.
+  function seededLeft() {
+    const seed = load("pp.synced.v1", []);
+    return seed.filter(function (key) { const i = key.indexOf(":"), k = key.slice(0, i); return caught[k] && caught[k].has(key.slice(i + 1)); });
+  }
 
   // ---------- Quality (best quality caught / dish proficiency) ----------
   const quality = load(STORE_QUALITY, {});
@@ -251,24 +239,6 @@
     save(STORE_QUALITY, quality);
     saveCaught();
   }
-  // Starting values read from the owner's Omnidex screenshots (data/quality-in-game.js), applied once each.
-  (function syncQuality() {
-    const STORE_QSYNCED = "pp.qsynced.v1";
-    const done = new Set(load(STORE_QSYNCED, []));
-    const list = D.qualityInGame || {};
-    const slugOf = function (n) { return n.toLowerCase().replace(/'/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); };
-    let changed = false;
-    Object.keys(list).forEach(function (cat) {
-      (D[cat] || []).forEach(function (r) {
-        const name = r[0], q = list[cat][slugOf(name)], key = cat + ":" + name;
-        if (!q || done.has(key)) return;
-        done.add(key);
-        if (caught[cat] && caught[cat].has(name) && !quality[key]) { quality[key] = q; changed = true; }
-      });
-    });
-    save(STORE_QSYNCED, Array.from(done));
-    if (changed) save(STORE_QUALITY, quality);
-  })();
   const Q_LABELS = {
     creature: ["1 diamond", "2 diamonds", "3 diamonds", "Radiant"],
     dish: ["Beginner", "Proficient", "Mastered", "Perfect"]
@@ -660,7 +630,32 @@
   }
 
   // ---------- Home ----------
+  // One-time question on Home for devices that got the old starting list of catches.
+  function seedPrompt() {
+    let box = $("seed-ask");
+    const left = load("pp.seedask.v1", null) ? [] : seededLeft();
+    if (!left.length) { if (box) box.remove(); return; }
+    if (!box) {
+      box = el("div", "panel seed-ask"); box.id = "seed-ask";
+      const ban = $("home-banner"); if (ban) ban.after(box); else $("view-home").prepend(box);
+    }
+    box.replaceChildren();
+    box.appendChild(el("b", null, "Already ticked when you installed?"));
+    box.appendChild(el("p", "hint", "Older versions of this guide came with " + left.length + " creatures already ticked as caught (with their best quality), from the guide author's game. If they aren't yours, clear them. Anything you ticked yourself stays."));
+    const row = el("div", "seed-row");
+    const clr = el("button", "btn small", "Clear them"); clr.type = "button";
+    clr.addEventListener("click", function () {
+      if (!confirm("Untick those " + left.length + " creatures and clear their quality?")) return;
+      left.forEach(function (key) { const i = key.indexOf(":"); caught[key.slice(0, i)].delete(key.slice(i + 1)); delete quality[key]; });
+      saveCaught(); save(STORE_QUALITY, quality); save("pp.seedask.v1", "cleared");
+      location.reload();
+    });
+    const keep = el("button", "btn small light", "Keep, they're mine"); keep.type = "button";
+    keep.addEventListener("click", function () { save("pp.seedask.v1", "kept"); seedPrompt(); });
+    row.appendChild(clr); row.appendChild(keep); box.appendChild(row);
+  }
   function renderHome() {
+    seedPrompt();
     const host = $("home-tiles");
     host.replaceChildren();
     CATS.forEach(function (cat) {

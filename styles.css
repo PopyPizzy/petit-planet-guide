@@ -2398,3 +2398,8 @@ button.lv-pic { cursor: pointer; }
 
 /* Basket chips remove their item: a small ✕ says so */
 .basket-chip .bq-x { margin-left: 6px; opacity: 0.7; font-size: 0.8em; }
+
+/* One-time question: clear the old starting catches */
+.seed-ask { margin: 10px 0; }
+.seed-ask .hint { margin: 4px 0 8px; }
+.seed-row { display: flex; gap: 8px; flex-wrap: wrap; }
