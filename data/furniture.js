@@ -303,7 +303,7 @@ window.PP_DATA.furniture = {
     ["handmade-pink-capybara-plushie","Handmade Pink Capybara Plushie","decor","Home Goods","1 by 1",58,null,"medowlyns-handmade-plushie-shop",1],
     ["handmade-siamese-cat-plushie","Handmade Siamese Cat Plushie","decor","Home Goods","1 by 1",58,null,"medowlyns-handmade-plushie-shop",1],
     ["handmade-tabby-cat-plushie","Handmade Tabby Cat Plushie","decor","Home Goods","1 by 1",58,null,"medowlyns-handmade-plushie-shop",1],
-    ["harborlight-navigation-chart","Harborlight Navigation Chart","decor","Decorative Objects","",120,null,"harborlight",1],
+    ["harborlight-navigation-chart","Harborlight Navigation Chart","decor","Decorative Objects","2 by 1",120,"Cactus Fiber x10, Baobab Wood x10","harborlight",1],
     ["hexia-blossom-rug","Hexia Blossom Rug","decor","","",152,null,null,1],
     ["hexia-meadow-rug","Hexia Meadow Rug","decor","","",152,null,null,1],
     ["holiday-bucket","Holiday Bucket","decor","Farm Decor","",76,null,"holiday",1],
