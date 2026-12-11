@@ -18,6 +18,7 @@
   // A step: [selector(s), text, options]. open: tapping Next also taps the target (opens a row);
   // optional: skipped when nothing on screen matches.
   const TIPS = {
+    itin: [["#it-objs", "Select up to 2 objectives: the first one leads the plan."]],
     home: [["#hd-plantab", "Tap here each day: your to-do list, built from your objectives."]],
     collection: [
       ["#cat-switch", "Pick a part of your Omnidex: fish, bugs, plants, clothes, furniture, vignettes and more."],
@@ -57,12 +58,16 @@
     grow: [
       ["#field-new, #fields", "Add your fields, then set their size and shape."],
       ["#grow-tools", "Pick Plant, then tap or drag over plots to log what you planted."],
-      ["#grow-list, #grow-lead, #fields, #field-new", "Then follow the faded suggestion in your fields, and tap Plant this."]
+      ["#brush-crops .crop-btn:not(.off)", "Tap a crop to plant it.", { optional: true }],
+      ["#brush-crops .crop-btn:not(.off) ~ .crop-btn:not(.off), #brush-crops .crop-btn:not(.off)", "Hold a crop to take it out of your inventory.", { optional: true }],
+      ["#brush-crops .crop-btn.off", "Tap a greyed crop to add it to your inventory.", { optional: true }],
+      ["#grow-tools [data-tool=\"mark\"]", "Mark specific crops once grown to add them to your inventory."],
+      ["#grow-title", "Suggestions show here and faded on your fields: tap Plant this once planted."]
     ],
     breed: [
       ["#br-root .seg", "Breed plans your beds, Dye finds hair colours, save your beds in My beds to track new hybrids."],
       [".plant-tabs, .br-tree", "Pick a flower to see which colours cross into which.", { optional: true }],
-      [".br-omni", "Tick the flowers you have in the Omnidex first: this button takes you there.", { optional: true }]
+      [".br-stock summary", "Enter how many stems you have.", { optional: true }]
     ],
     sea: [[".sea-map, #sea-root", "Islet info stays hidden until you've docked there once."]],
     neighbors: [["#nb-root .nb-head, #nb-root", "Tap a neighbor to log meeting them, Bond and gifts."]],

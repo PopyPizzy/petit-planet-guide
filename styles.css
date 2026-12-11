@@ -2487,3 +2487,4 @@ button.lv-pic { cursor: pointer; }
 .hab-row .ico { width: 22px; height: 22px; flex: none; }
 .grow-undo, .br-undo { display: block; margin: 8px 0 8px auto; }
 .grow-undo:disabled, .br-undo:disabled { opacity: .45; cursor: default; }
+.br-golink { display: block; margin: 0 0 8px; }

@@ -61,7 +61,7 @@
   function farm() {
     const f = A.settings.farm || {};
     return {
-      fields: f.fields || [], perType: f.perType || null, second: !!f.second, bag: f.bag || {}, seeds: f.seeds || {},
+      fields: f.fields || [], perType: f.perType || null, second: !!f.second, bag: f.bag || {}, seeds: f.seeds || {}, have: f.have || {},
       back: f.back || 1, log: f.log || []
     };
   }
@@ -235,21 +235,16 @@
   // ---------- planning ----------
   // Seeds you can plant: Glenn's crops by default his daily limit (0 until your Farming Lv. unlocks them), or the amount
   // you typed in Seeds (f.seeds); bag crops what's in your bag. A crop at 0 is greyed on the Plant tool's crop buttons.
-  function glennDefault(f, n) { return INFO[n][3] > lv() ? 0 : seedCap(n) * (f.second ? 2 : 1); }
-  function seedAmount(f, n) {
-    if (INFO[n][2] === "glenn") { const o = f.seeds && f.seeds[n]; return o != null ? o : glennDefault(f, n); }
-    return f.bag[n] || 0;
-  }
+  // No amounts: a crop is either in your inventory (plenty of seeds assumed) or not. By default Glenn's crops your
+  // Farming Lv. unlocks are in; a tap adds any other, a long tap takes one out (f.have). Never resets.
+  const PLENTY = 999;
+  function glennDefault(f, n) { return INFO[n][2] === "glenn" && INFO[n][3] <= lv(); }
+  function isAvailable(f, n) { const h = f.have && f.have[n]; return h != null ? !!h : glennDefault(f, n); }
+  function seedAmount(f, n) { return isAvailable(f, n) ? PLENTY : 0; }
   function setAvailable(n, on) {
     const g = farm();
-    if (INFO[n][2] === "glenn") {
-      g.seeds = Object.assign({}, g.seeds);
-      if (on) { if (glennDefault(g, n) > 0) delete g.seeds[n]; else g.seeds[n] = seedCap(n) * (g.second ? 2 : 1); }
-      else g.seeds[n] = 0;
-    } else {
-      g.bag = Object.assign({}, g.bag);
-      if (on) g.bag[n] = 10; else delete g.bag[n];
-    }
+    g.have = Object.assign({}, g.have);
+    if (on === glennDefault(g, n)) delete g.have[n]; else g.have[n] = on ? 1 : 0;
     if (!on && brushCrop === n) brushCrop = NAMES.find(function (x) { return x !== n && seedAmount(g, x) > 0; }) || brushCrop;
     saveFarm(g); render();
   }
@@ -337,7 +332,9 @@
     function book(c, units) { const s = sold[c.name] || (sold[c.name] = {}); hDays(c).forEach(function (d) { s[d] = (s[d] || 0) + units; }); }
     function spanOf(c) { return fastDays(c.days) + c.days * (c.harvests - 1); }
     function ready(c) { return fastDays(c.days) <= f.back ? 1 : 0; }
-    function score(c, bed, units) { return worth(c, bed, units) / units / spanOf(c); }
+    // The plot stays taken until you come back to pick and replant: a 1-day crop is worth 1 day out of every visit gap.
+    function effSpan(c) { const b = Math.max(1, f.back || 1); return Math.ceil(spanOf(c) / b) * b; }
+    function score(c, bed, units) { return worth(c, bed, units) / units / effSpan(c); }
     function order(bed, units) {
       return function (a, b) { return (ready(b) - ready(a)) || (score(b, bed, units) - score(a, bed, units)) || ((used[a.name] || 0) - (used[b.name] || 0)) || (cands.indexOf(a) - cands.indexOf(b)); };
     }
@@ -481,8 +478,8 @@
       const off = seedAmount(fm, n) <= 0;
       const b = el("button", "crop-btn" + (n === brushCrop && !off ? " active" : "") + (off ? " off" : ""));
       b.type = "button";
-      b.title = off ? n + ": tap to say you have seeds" : n + " (hold to say you have none)";
-      b.setAttribute("aria-label", off ? n + ", no seeds: tap to make it available" : n);
+      b.title = off ? n + ": tap to add it to your inventory" : n + " (hold to take it out of your inventory)";
+      b.setAttribute("aria-label", off ? n + ", not in your inventory: tap to add it" : n);
       b.setAttribute("aria-pressed", n === brushCrop && !off ? "true" : "false");
       b.appendChild(window.ppCropIcon(n));
       b.appendChild(el("span", "crop-name", n));
@@ -740,7 +737,7 @@
   }
   function planSig(f) {
     const M = S.marketModel ? S.marketModel() : null;
-    return JSON.stringify([today(), f.back, f.perType, f.second, A.settings.farming, f.seeds, M && [M.week, M.best, M.drop],
+    return JSON.stringify([today(), f.back, f.perType, f.second, A.settings.farming, f.have, M && [M.week, M.best, M.drop],
       f.fields.map(function (fl) { return [fl.id, fl.w, fl.h, fl.plots || null]; })]);
   }
   function keepsPlan(f, occ) {
@@ -748,7 +745,7 @@
     const was = kept.occ, cells = kept.cells;
     if (Object.keys(was).some(function (k) { return occ[k] !== was[k]; })) return false;            // something erased or changed
     if (Object.keys(occ).some(function (k) { return !(k in was) && (!cells[k] || cells[k].c !== occ[k]); })) return false;   // planted off-plan
-    return Object.keys(f.bag).every(function (c) { return (f.bag[c] || 0) <= (kept.bag[c] || 0); });  // no new seeds
+    return NAMES.every(function (c) { return !isAvailable(f, c) || kept.have.indexOf(c) !== -1; });  // no crop added to the inventory
   }
   function renderPlan(f) {
     const list = $("grow-list");
@@ -766,7 +763,7 @@
     } else p = plan(f);
     const allCells = {};
     p.list.forEach(function (x) { x.cells.forEach(function (c) { allCells[c.f + ":" + c.i] = c; }); });
-    kept = { p: p, sig: planSig(f), occ: occ, cells: allCells, bag: Object.assign({}, f.bag) };
+    kept = { p: p, sig: planSig(f), occ: occ, cells: allCells, have: NAMES.filter(function (c) { return isAvailable(f, c); }) };
     preview = { cells: {}, beds: [] };
     p.list.forEach(function (s) {
       s.cells.forEach(function (x) { preview.cells[x.f + ":" + x.i] = x; });
@@ -774,7 +771,7 @@
     });
     $("grow-lead").textContent = p.list.length ? "Shown faded on your fields. Tap “Plant this” once it's in the ground." : "";
     if (!p.list.length) {
-      empty.textContent = counts(f).free ? "No seeds to plant today: add seeds from your bag, or raise your Farming Lv. in Profile." : "Every plot is busy today.";
+      empty.textContent = counts(f).free ? "No crop in your inventory: tap a greyed crop on the Plant tool to add it." : "Every plot is busy today.";
       empty.hidden = false;
     }
     const back = f.back;
@@ -821,7 +818,7 @@
     if (p.list.some(function (s) { return s.bed !== "plain"; }))
       notes.push(pr.n || sr.n ? "Beds use your harvests: Plump beds " + Math.round(pr.r * 100) + "% purple (" + pr.n + " crops), Strange beds " + Math.round(sr.r * 100) + "% (" + sr.n + ")." :
         "Bed crops count as plain until you mark Strange / Plump crops and press Harvested.");
-    if (p.emptyLeft > 0 && p.list.length) notes.push(p.emptyLeft + (p.emptyLeft === 1 ? " plot stays" : " plots stay") + " empty: not enough seeds today.");
+    if (p.emptyLeft > 0 && p.list.length) notes.push(p.emptyLeft + (p.emptyLeft === 1 ? " plot stays" : " plots stay") + " empty: no crop left to suggest.");
     notes.push("Dough figures don't count seed costs, fertilizer or Greenmarket prices on later days.");
     $("grow-notes").textContent = notes.join(" ");
   }

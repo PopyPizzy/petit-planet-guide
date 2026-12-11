@@ -588,6 +588,9 @@
     const n = K.colours.reduce(function (s, x) { return s + haveN(K, x.c); }, 0);
     box.appendChild(A.el("summary", null, "My " + (K.all ? "" : K.kind + " ") + "stems (" + n + ")"));
     box.appendChild(A.el("p", "hint", "Stems you have to plant in beds: they can't be picked or spent. Picked flowers (for dyes and crafts) are counted apart, in Dye and the Craft toolbox."));
+    const go = A.el("button", "linkish br-golink", "Missing a colour? Tick it in Omnidex › Flowers"); go.type = "button";
+    go.addEventListener("click", function () { if (window.PPPlants) window.PPPlants.open("flowers"); });
+    box.appendChild(go);
     let lastK = null;
     // Only colours registered in your Omnidex (or ones you already have stems of).
     const shown = K.colours.filter(function (x) { const nm = col(K, x.c).name; return (A.settings.plants && A.settings.plants[nm]) || haveN(K, x.c) > 0; });
