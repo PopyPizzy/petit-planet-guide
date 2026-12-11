@@ -199,7 +199,7 @@
   }
   readCaught(load(STORE_CAUGHT, {}));
   const settings = Object.assign(
-    { galaxy: "hexia", luca: 0, chef: 1, farming: 1, delivery: 1, voyage: false, friends: false, secrets: [], name: "",
+    { galaxy: "hexia", luca: 0, chef: 1, farming: 1, delivery: 1, deco: 1, voyage: false, friends: false, secrets: [], name: "",
       avatar: "character", planetName: "", plants: {}, wardrobe: {}, wish: {}, furniture: {}, fwish: {}, daily: null, skillNote: {} },
     load(STORE_SETTINGS, {})
   );
@@ -607,6 +607,14 @@
       facts.appendChild(withIcon("span", "fact", window.PP_ICONS[item.location] ? item.location : "sparkle", item.location));
       if (item.set) facts.appendChild(withIcon("span", "fact gold", "sparkle", item.set));
       if (item.unverified) facts.appendChild(el("span", "fact warn", "unverified"));
+      // Comes to your planet once a vignette is set up (vignettes.js)
+      const vg = window.PPVignettes && window.PPVignettes.bringer(item.name);
+      if (vg) {
+        const vb = el("button", "fact vg-fact", (vg.done ? "✓ " : "") + "Comes when you set up " + vg.name);
+        vb.type = "button";
+        vb.addEventListener("click", function (e) { e.stopPropagation(); window.PPVignettes.open(vg.slug); });
+        facts.appendChild(vb);
+      }
       facts.appendChild(tradeButton(item.name, "Find trades"));
     }
     details.appendChild(facts);
@@ -1359,7 +1367,7 @@
     setTint();
     document.querySelectorAll(".view").forEach(function (v) { v.hidden = v.id !== "view-" + name; });
     document.querySelectorAll(".tabbar button").forEach(function (b) {
-      const on = b.dataset.view === (name === "plants" || name === "wardrobe" || name === "furniture" ? "collection" : isTool ? "tools" : name);
+      const on = b.dataset.view === (name === "plants" || name === "wardrobe" || name === "furniture" || name === "vignettes" ? "collection" : isTool ? "tools" : name);
       b.classList.toggle("active", on);
       if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
@@ -1426,7 +1434,7 @@
   }
 
   // ---------- My planet: player profile ----------
-  const LEVEL_RANGE = { luca: [0, 40], chef: [1, 10], farming: [1, 12], delivery: [1, 8] };
+  const LEVEL_RANGE = { luca: [0, 40], chef: [1, 10], farming: [1, 12], delivery: [1, 8], deco: [1, 9] };
   const UNLOCKS = { 1: "Coastal Waters & shore-dwellers", 13: "Highland (Mountain Lake, Waterfall, cliffs)" };
   // Avatar ids: "character", "outfit", "planet", or "art:<cat>:<name>" (any creature/dish picture you've ticked).
   function avatarSrc(id) {
@@ -1535,6 +1543,7 @@
     $("chef-val").textContent = settings.chef;
     $("farming-val").textContent = settings.farming;
     $("delivery-val").textContent = settings.delivery;
+    $("deco-val").textContent = settings.deco || 1;
     $("set-planet").value = settings.planetName || "";
     document.querySelectorAll("[data-step]").forEach(function (b) {
       const k = b.dataset.step, d = Number(b.dataset.d), r = LEVEL_RANGE[k];
@@ -1720,6 +1729,7 @@
     catchableNow: catchableNow, renderHome: renderHome, artUrl: artUrl, nowWeather: nowWeather,
     setCaught: function (item, on) { if (on) caught[item.cat].add(item.name); else caught[item.cat].delete(item.name); saveCaught(); renderAll(); },
     realSeason: realSeason, autoTime: autoTime, setNowWeather: setNowWeather, stepLevel: stepLevel, levelRange: LEVEL_RANGE,
+    openItem: function (cat, name) { currentCat = cat; $("col-search").value = name; openRows.add(cat + ":" + name); setupCollectionControls(); renderCollection(); showView("collection"); },
     openCat: function (cat) { currentCat = cat; $("col-search").value = ""; setupCollectionControls(); renderCollection(); showView("collection"); }
   };
   document.dispatchEvent(new Event("ppapp-ready"));

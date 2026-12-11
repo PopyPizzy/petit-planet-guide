@@ -83,7 +83,9 @@
   function el(tag, cls, text) { return A.el(tag, cls, text); }
 
   // Skill badges: the game-style pastry badges (planet: the Luca Arbor planet).
-  const BADGE = { planet: "icons/nav-planet.png", chef: "icons/skill-cook.png", farming: "icons/skill-farming.png", delivery: "icons/skill-delivery.png" };
+  // Skills: the game's skill portraits, with a ribbon drawn in the skill's colour that shows your level.
+  const BADGE = { planet: "icons/nav-planet.png", chef: "icons/portrait-skill-cooking.webp", farming: "icons/portrait-skill-farming.webp",
+    delivery: "icons/portrait-skill-delivery.webp", deco: "icons/portrait-skill-decorating.webp" };
 
   // ---------- banner ----------
   function renderBanner() {
@@ -333,7 +335,13 @@
     const c = el("div", "sk-card k-" + kind);
     const top = el("div", "sk-top");
     const pic = el("img", "sk-emblem"); pic.src = BADGE[kind]; pic.alt = "";
-    top.appendChild(pic);
+    if (kind === "planet") top.appendChild(pic);
+    else {
+      const pw = el("span", "sk-portrait");
+      pw.appendChild(pic);
+      pw.appendChild(el("span", "sk-ribbon", "Lv. " + lv));
+      top.appendChild(pw);
+    }
     const id = el("div", "sk-id");
     const nm = el("span", "sk-name", name);
     nm.appendChild(el("span", "sk-lv", "Lv. " + lv));
@@ -393,6 +401,18 @@
     grid.appendChild(card("farming", "farming", "Farming", F,
       fp ? fp[0].split(" · ").map(function (t) { return [t]; }) : null,
       fp ? "Then: " + fp[1] : ""));
+
+    // Decorating: levels come with the total of vignettes set up (only some totals are known)
+    const VG = window.PPVignettes, D = s.deco || 1, dl = VG && VG.levels(), dn = dl && dl[D + 1];
+    if (VG) {
+      const need = VG.need()[D + 1], have = VG.count();
+      const dc = card("deco", "deco", "Decorating", D,
+        dn ? [[need ? "Set up " + need + " vignettes in total (" + Math.min(have, need) + "/" + need + ")" : "Set up more vignettes (" + have + " so far)"]] : null,
+        dn ? "Lv. " + (D + 1) + ": " + dn[1] : "");
+      dc.classList.add("sk-link");
+      dc.addEventListener("click", function (e) { if (!e.target.closest("button")) VG.open(); });
+      grid.appendChild(dc);
+    }
 
     // Delivery
     const V = s.delivery || 1, vn = DELIVERY[V + 1];

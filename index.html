@@ -66,6 +66,7 @@
         <button type="button" role="tab" data-cat="plants" aria-label="Plants" class="active" aria-selected="true"><span data-ico="plants"></span></button>
         <button type="button" role="tab" data-cat="wardrobe" aria-label="Wardrobe"><span data-ico="wardrobe"></span></button>
         <button type="button" role="tab" data-cat="furniture" aria-label="Furniture"><span data-ico="furniture"></span></button>
+        <button type="button" role="tab" data-cat="vignettes" aria-label="Vignettes"><img class="cat-img" src="icons/cat-vignettes.png" alt=""></button>
       </div>
       <div class="catlabel">Plants</div>
       <div class="plant-tabs" id="plant-tabs" role="group" aria-label="Kind of plant"></div>
@@ -87,6 +88,7 @@
         <button type="button" role="tab" data-cat="plants" aria-label="Plants"><span data-ico="plants"></span></button>
         <button type="button" role="tab" data-cat="wardrobe" aria-label="Wardrobe" class="active" aria-selected="true"><span data-ico="wardrobe"></span></button>
         <button type="button" role="tab" data-cat="furniture" aria-label="Furniture"><span data-ico="furniture"></span></button>
+        <button type="button" role="tab" data-cat="vignettes" aria-label="Vignettes"><img class="cat-img" src="icons/cat-vignettes.png" alt=""></button>
       </div>
       <div class="catlabel">Wardrobe</div>
       <div class="seg" id="ward-mode" role="group" aria-label="Group by">
@@ -121,6 +123,7 @@
         <button type="button" role="tab" data-cat="plants" aria-label="Plants"><span data-ico="plants"></span></button>
         <button type="button" role="tab" data-cat="wardrobe" aria-label="Wardrobe"><span data-ico="wardrobe"></span></button>
         <button type="button" role="tab" data-cat="furniture" aria-label="Furniture" class="active" aria-selected="true"><span data-ico="furniture"></span></button>
+        <button type="button" role="tab" data-cat="vignettes" aria-label="Vignettes"><img class="cat-img" src="icons/cat-vignettes.png" alt=""></button>
       </div>
       <div class="catlabel">Furniture</div>
       <div class="seg" id="furn-mode" role="group" aria-label="Group by">
@@ -147,6 +150,45 @@
       <p class="hint">Tap a piece once you own it, ♡ to wish for it. In Inspo Cards, tap a card once you've learned it and + to add it to your Craft list. Pod colour = quality. Data and pictures: NiaDB (meowdb.com); quality, prices and extra card sources: petitplanet.wiki (CC BY-NC-SA). © COGNOSPHERE.</p>
     </section>
 
+    <!-- Vignettes (vignettes.js) -->
+    <section id="view-vignettes" class="view" data-title="Omnidex" hidden>
+      <div class="catbar" role="tablist" aria-label="Category" id="cat-switch-v">
+        <button type="button" role="tab" data-cat="fish" aria-label="Fish"><span data-ico="fish"></span></button>
+        <button type="button" role="tab" data-cat="bugs" aria-label="Bugs"><span data-ico="bugs"></span></button>
+        <button type="button" role="tab" data-cat="shore" aria-label="Shore-dwellers"><span data-ico="shore"></span></button>
+        <button type="button" role="tab" data-cat="recipes" aria-label="Recipes"><span data-ico="recipes"></span></button>
+        <button type="button" role="tab" data-cat="plants" aria-label="Plants"><span data-ico="plants"></span></button>
+        <button type="button" role="tab" data-cat="wardrobe" aria-label="Wardrobe"><span data-ico="wardrobe"></span></button>
+        <button type="button" role="tab" data-cat="furniture" aria-label="Furniture"><span data-ico="furniture"></span></button>
+        <button type="button" role="tab" data-cat="vignettes" aria-label="Vignettes" class="active" aria-selected="true"><img class="cat-img" src="icons/cat-vignettes.png" alt=""></button>
+      </div>
+      <div class="catlabel">Vignettes</div>
+      <div class="vg-level" id="vg-level"></div>
+      <input type="search" class="ward-search" id="vg-search" placeholder="Search vignettes, pieces or creatures..." aria-label="Search vignettes">
+      <div class="plant-tabs" id="vg-show" role="group" aria-label="Show">
+        <button type="button" data-show="all">All</button>
+        <button type="button" data-show="not">Not set up</button>
+        <button type="button" data-show="done">Set up</button>
+        <button type="button" data-show="creature">Brings a creature</button>
+      </div>
+      <div class="vg-filters">
+        <div class="plant-tabs" id="vg-stars" role="group" aria-label="Stars">
+          <button type="button" data-stars="0">Any</button>
+          <button type="button" data-stars="1">★</button>
+          <button type="button" data-stars="2">★★</button>
+          <button type="button" data-stars="3">★★★</button>
+        </div>
+        <select id="vg-sort" aria-label="Sort by">
+          <option value="stars">By stars</option>
+          <option value="reward">By reward</option>
+          <option value="size">By size</option>
+        </select>
+      </div>
+      <div class="plant-top"><b id="vg-count"></b></div>
+      <div id="vg-list" class="vg-list"></div>
+      <p class="hint">Tick a vignette once it's set up. Tap one for its checklist: named pieces open in Furniture, and kinds of things (any table, any flower...) list what counts. © COGNOSPHERE.</p>
+    </section>
+
     <!-- Collection -->
     <section id="view-collection" class="view" data-title="Omnidex" hidden>
       <div class="catbar" role="tablist" aria-label="Category" id="cat-switch">
@@ -157,6 +199,7 @@
         <button type="button" role="tab" data-cat="plants" aria-label="Plants"><span data-ico="plants"></span></button>
         <button type="button" role="tab" data-cat="wardrobe" aria-label="Wardrobe"><span data-ico="wardrobe"></span></button>
         <button type="button" role="tab" data-cat="furniture" aria-label="Furniture"><span data-ico="furniture"></span></button>
+        <button type="button" role="tab" data-cat="vignettes" aria-label="Vignettes"><img class="cat-img" src="icons/cat-vignettes.png" alt=""></button>
       </div>
       <div class="catlabel" id="cat-label">Fish</div>
       <div class="seg" id="view-switch" role="group" aria-label="Group by">
@@ -480,7 +523,7 @@
           <div class="picker-grid" id="avatar-grid"></div>
         </div>
         <div class="levels-row">
-          <div class="lv-badge">
+          <div class="lv-badge lv-planet">
             <img src="icons/nav-planet.png" alt="">
             <div class="lv-text"><span class="lv-label">Planet</span><span class="lv-num">Lv. <b id="luca-val"></b></span></div>
             <div class="stepper">
@@ -488,24 +531,32 @@
               <button type="button" data-step="luca" data-d="1" aria-label="Planet level up">+</button>
             </div>
           </div>
-          <div class="lv-badge">
-            <img src="icons/skill-cook.png" alt="">
+          <div class="lv-badge lv-skill k-chef">
+            <img src="icons/portrait-skill-cooking.webp" alt="">
             <div class="lv-text"><span class="lv-label">Cooking</span><span class="lv-num">Lv. <b id="chef-val"></b></span></div>
             <div class="stepper">
               <button type="button" data-step="chef" data-d="-1" aria-label="Cooking level down">−</button>
               <button type="button" data-step="chef" data-d="1" aria-label="Cooking level up">+</button>
             </div>
           </div>
-          <div class="lv-badge">
-            <img src="icons/skill-farming.png" alt="">
+          <div class="lv-badge lv-skill k-farming">
+            <img src="icons/portrait-skill-farming.webp" alt="">
             <div class="lv-text"><span class="lv-label">Farming</span><span class="lv-num">Lv. <b id="farming-val"></b></span></div>
             <div class="stepper">
               <button type="button" data-step="farming" data-d="-1" aria-label="Farming level down">−</button>
               <button type="button" data-step="farming" data-d="1" aria-label="Farming level up">+</button>
             </div>
           </div>
-          <div class="lv-badge">
-            <img src="icons/skill-delivery.png" alt="">
+          <div class="lv-badge lv-skill k-deco">
+            <img src="icons/portrait-skill-decorating.webp" alt="">
+            <div class="lv-text"><span class="lv-label">Decorating</span><span class="lv-num">Lv. <b id="deco-val"></b></span></div>
+            <div class="stepper">
+              <button type="button" data-step="deco" data-d="-1" aria-label="Decorating level down">−</button>
+              <button type="button" data-step="deco" data-d="1" aria-label="Decorating level up">+</button>
+            </div>
+          </div>
+          <div class="lv-badge lv-skill k-delivery">
+            <img src="icons/portrait-skill-delivery.webp" alt="">
             <div class="lv-text"><span class="lv-label">Delivery</span><span class="lv-num">Lv. <b id="delivery-val"></b></span></div>
             <div class="stepper">
               <button type="button" data-step="delivery" data-d="-1" aria-label="Delivery level down">−</button>
@@ -614,6 +665,8 @@
   <script src="furniture.js"></script>
   <script src="data/inspo.js"></script>
   <script src="cards.js"></script>
+  <script src="data/vignettes.js"></script>
+  <script src="vignettes.js"></script>
   <script src="data/breeding.js"></script>
   <script src="breeding.js"></script>
   <script src="itinerary.js"></script>
