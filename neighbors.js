@@ -527,6 +527,82 @@
     const d = today(), r = residents();
     return r.length > 0 && r.every(function (n) { return d.chat.indexOf(n.slug) !== -1 && d.gift.indexOf(n.slug) !== -1; });
   }
+  // ---------- gifts from your inventory ----------
+  // Everything you have that a neighbour loves (named) or likes (a kind: Stew, Wood…): dishes made, crafted pieces,
+  // basket items and toolbox materials. Loved first.
+  function giftables(n) {
+    const out = [], K = window.PP_DATA.dishKind || {}, IC = window.PPInspo;
+    const liked = n.liked || [], loved = n.loved || [];
+    const add = function (kind, key, label, love) { if (!out.some(function (x) { return x.kind === kind && x.key === key; })) out.push({ kind: kind, key: key, label: label, love: love }); };
+    const made = A.madeNames ? A.madeNames() : {};
+    Object.keys(made).forEach(function (d) {
+      if (loved.indexOf(d) !== -1) add("dish", d, d + " (made ×" + made[d] + ")", true);
+      else if (K[d] && liked.indexOf(K[d]) !== -1) add("dish", d, d + " (made ×" + made[d] + ")", false);
+    });
+    if (IC && IC.shelf) {
+      const sh = IC.shelf();
+      Object.keys(sh).forEach(function (sl) { const c = IC.card(sl); if (c && sh[sl] > 0 && loved.indexOf(c.name) !== -1) add("piece", sl, c.name + " (crafted ×" + sh[sl] + ")", true); });
+    }
+    loved.forEach(function (name) {
+      if (A.basketHas && A.basketHas(name)) add("basket", name, name + " (in your basket)", true);
+      else if (IC && IC.haveOf && IC.haveOf(name) != null) add("mat", name, name + " (in your toolbox)", true);
+    });
+    if (IC && IC.known && liked.indexOf("Wood") !== -1) {
+      const seen = {};
+      IC.known().forEach(function (c) { c.mats.forEach(function (m) { if (!seen[m[0]] && IC.matKind(m[0]) === "Wood" && IC.haveOf(m[0]) != null) { seen[m[0]] = 1; add("mat", m[0], m[0] + " (in your toolbox)", false); } }); });
+    }
+    return out.sort(function (a, b) { return (b.love ? 1 : 0) - (a.love ? 1 : 0); });
+  }
+  // Take it out of the inventory; what comes back gives it back when the gift is unticked.
+  function takeGift(it) {
+    const IC = window.PPInspo;
+    if (it.kind === "dish") return { kind: "dish", rec: A.takeMade(it.key) };
+    if (it.kind === "piece") { IC.takeShelf(it.key); return { kind: "piece", key: it.key }; }
+    if (it.kind === "basket") return { kind: "basket", rec: A.basketTake(it.key) };
+    if (it.kind === "mat") { const h = IC.haveOf(it.key); if (h != null && h !== Infinity) { IC.changeHave(it.key, -1); return { kind: "mat", key: it.key }; } }
+    return null;
+  }
+  function giveBack(g) {
+    const IC = window.PPInspo;
+    if (!g) return;
+    if (g.kind === "dish") A.putMade(g.rec);
+    else if (g.kind === "piece") IC.putShelf(g.key);
+    else if (g.kind === "basket") A.basketPut(g.rec);
+    else if (g.kind === "mat") IC.changeHave(g.key, 1);
+  }
+  function gifted(slug) { return today().gift.indexOf(slug) !== -1; }
+  // Tick or untick a neighbour's gift. Ticking asks what you gave when you have more than one thing they'd like.
+  function setGift(slug, on, it) {
+    const d = today(), p = P(slug);
+    if (!d.gave) d.gave = {};
+    if (on && !gifted(slug)) { d.gift.push(slug); p.j.gifts = (p.j.gifts || 0) + 1; if (it) d.gave[slug] = takeGift(it); }
+    if (!on && gifted(slug)) { d.gift = d.gift.filter(function (x) { return x !== slug; }); p.j.gifts = Math.max(0, (p.j.gifts || 0) - 1); giveBack(d.gave[slug]); delete d.gave[slug]; }
+    A.saveSettings();
+    renderPage();
+  }
+  function giftTap(n, anchor, after) {
+    if (gifted(n.slug)) { setGift(n.slug, false); after(); return; }
+    const list = giftables(n);
+    if (!list.length) { setGift(n.slug, true, null); after(); return; }
+    if (list.length === 1) { setGift(n.slug, true, list[0]); after(); return; }
+    // the chooser
+    const old = anchor.querySelector(".gift-pick");
+    if (old) { old.remove(); return; }
+    const box = el("div", "gift-pick");
+    box.appendChild(el("div", "gift-q", "What did you give " + n.name + "?"));
+    list.concat([{ other: true, label: "Something else" }]).forEach(function (it) {
+      const b = btn("gift-opt" + (it.love ? " love" : ""), (it.love ? "♥ " : "") + it.label, null, function () { setGift(n.slug, true, it.other ? null : it); after(); });
+      box.appendChild(b);
+    });
+    anchor.appendChild(box);
+  }
+  // A "Gift" tick for one neighbour, for Plan.
+  function giftButton(slug, anchor, after) {
+    const n = residents().filter(function (x) { return x.slug === slug; })[0];
+    if (!n) return document.createTextNode("");
+    return tick("Gift", gifted(slug), function () { giftTap(n, anchor, after || function () {}); });
+  }
+
   // Fills `box` with one row per resident; onChange(allDone) runs after each tick.
   function dailyList(box, onChange) {
     const d = today();
@@ -537,6 +613,7 @@
       [["chat", "chats", "Chat"], ["gift", "gifts", "Gift"]].forEach(function (k) {
         const on = d[k[0]].indexOf(n.slug) !== -1;
         const b = tick(k[2], on, function () {
+          if (k[0] === "gift") { giftTap(n, row, function () { onChange(dailyDone()); }); return; }
           const p = P(n.slug);
           if (on) { d[k[0]] = d[k[0]].filter(function (x) { return x !== n.slug; }); p.j[k[1]] = Math.max(0, (p.j[k[1]] || 0) - 1); }
           else { d[k[0]].push(n.slug); p.j[k[1]] = (p.j[k[1]] || 0) + 1; }
@@ -557,7 +634,7 @@
     st();
     renderAll();
   }
-  window.PPNeighbors = { render: renderAll, residents: residents, dailyList: dailyList, dailyDone: dailyDone,
+  window.PPNeighbors = { render: renderAll, residents: residents, dailyList: dailyList, dailyDone: dailyDone, giftButton: giftButton, giftables: giftables,
     birthdays: function () { return soonBirthdays().map(bdayText); }, journey: function (slug) { return P(slug).j; },
     state: function (slug) { return P(slug); }, people: function () { return N.list.map(function (n) { return { n: n, p: P(n.slug) }; }); } };
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);

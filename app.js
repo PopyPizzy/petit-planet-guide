@@ -1562,6 +1562,7 @@
   }
   function renderWant() {
     if (!$("want-list")) return;
+    if (window.PPSuggest) window.PPSuggest.render("cook", $("want-suggest"));
     const res = allocate(wanted);
     const list = $("want-list");
     list.replaceChildren();
@@ -1672,6 +1673,7 @@
     }));
     renderHidden($("cook-hidden"));
     renderBasketBest();
+    if (window.PPBubbles) window.PPBubbles.refresh();
     if (cookSub === "want") renderWant();
     $("cook-almost-title").hidden = almost.length === 0;
     $("cook-almost-title").lastChild.textContent = almost.some(function (a) { return a.q; }) ? "Missing one ingredient, or a better colour" : "Missing just one ingredient";
@@ -2305,7 +2307,43 @@
     },
     openItem: function (cat, name) { currentCat = cat; $("col-search").value = name; openRows.add(cat + ":" + name); setupCollectionControls(); renderCollection(); showView("collection"); },
     // Open Cook → What can I cook? on "have" or "want".
-    renderBasketBest: renderBasketBest, cookDish: cookDish, itemRow: dishRow, smallBtn: smallBtn, fmt: fmt, binBtn: binBtn, uncWarn: uncWarn,
+    renderBasketBest: renderBasketBest, cookDish: cookDish,
+    // For Plan, the bubbles, suggestions and gifts
+    basketSize: function () { return pantry.size; },
+    canCook: function (r) { const m = missingSlots(r); return m !== null && m.length === 0 && !allocate([{ n: r.name, c: 1 }]).dishes[0].short.length; },
+    cookableNow: function () {
+      if (!pantry.size) return [];
+      return learnedRecipes().filter(function (r) { return !r.feast && !isHidden(r) && missingSlots(r) !== null && !missingSlots(r).length && !allocate([{ n: r.name, c: 1 }]).dishes[0].short.length; })
+        .sort(function (a, b) { const x = strengthOf(a), y = strengthOf(b); return (y == null ? -1 : y) - (x == null ? -1 : x) || a.name.localeCompare(b.name); });
+    },
+    // Rows for the Basket bubble: what you can cook, Cooked and ✕.
+    cookRows: function () {
+      return this.cookableNow().map(function (r) {
+        const d = allocate([{ n: r.name, c: 1 }]).dishes[0], v = strengthOf(r);
+        return dishRow(r, { state: "ok", info: [v == null ? "" : "Strength " + v, timesText(timesCan(r))].filter(Boolean).join(" · "), status: cookStatus(d),
+          onX: function () { hideDish(r); }, onCooked: function () { cookDish(r.name); } });
+      });
+    },
+    isHiddenDish: function (r) { return isHidden(r); }, hideDish: function (r) { hideDish(r); },
+    wantDish: function (n) { if (!wanted.some(function (w) { return w.n === n; })) { wanted.push({ n: n, c: 1 }); saveWant(); } },
+    wantedDishes: function () { return wanted.map(function (w) { return w.n; }); },
+    recipeNamed: recipeNamed,
+    // Dishes made and basket items, for neighbour gifts
+    madeNames: function () { const o = {}; made.forEach(function (m) { o[m.n] = (o[m.n] || 0) + 1; }); return o; },
+    takeMade: function (n) { const m = takeMade(n); renderCookIngredients(); renderCook(); return m; },
+    putMade: function (m) { if (m) { made.push(m); saveMade(); renderCookIngredients(); renderCook(); } },
+    basketHas: function (k) { return pantry.has(k); },
+    basketTake: function (k) {
+      const a = pantryQty[k];
+      if (!a) return pantry.has(k) ? { k: k, t: null } : null;
+      for (let t = 0; t < 5; t++) if (a[t] > 0) { a[t]--; if (!a.some(function (n) { return n > 0; })) { delete pantryQty[k]; pantry.delete(k); } save(STORE_COOK_QTY, pantryQty); save(STORE_COOK, Array.from(pantry)); renderCookIngredients(); renderCook(); return { k: k, t: t }; }
+      return null;
+    },
+    basketPut: function (x) {
+      if (!x || x.t == null) return;
+      pantry.add(x.k); const a = pantryQty[x.k] || [0, 0, 0, 0, 0]; a[x.t]++; pantryQty[x.k] = a;
+      save(STORE_COOK_QTY, pantryQty); save(STORE_COOK, Array.from(pantry)); renderCookIngredients(); renderCook();
+    }, itemRow: dishRow, smallBtn: smallBtn, fmt: fmt, binBtn: binBtn, uncWarn: uncWarn,
     // Crops shared with the Craft toolbox: [grey..rainbow] counts, "some" (in the basket, not counted) or null.
     basketGet: function (k) { return pantryQty[k] ? pantryQty[k].slice() : pantry.has(k) ? "some" : null; },
     basketSet: function (k, a) {

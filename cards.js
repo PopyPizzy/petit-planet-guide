@@ -12,7 +12,7 @@
   function load(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function keep(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full */ } }
   function bag(k) { if (!A.settings[k] || typeof A.settings[k] !== "object") A.settings[k] = {}; return A.settings[k]; }
-  function save() { A.saveSettings(); if (FP) FP.render(); renderBar(); if (sheetOpen) renderSheet(); if (bcVisible()) renderBest(); if (craftVisible()) renderCraft(); }
+  function save() { A.saveSettings(); if (FP) FP.render(); renderBar(); if (sheetOpen) renderSheet(); if (bcVisible()) renderBest(); if (craftVisible()) renderCraft(); if (window.PPBubbles) window.PPBubbles.refresh(); }
 
   // ---------- cards ----------
   function parseCraft(s) {
@@ -860,6 +860,7 @@
     save();
   }
   function renderXWant() {
+    if (window.PPSuggest) window.PPSuggest.render("craft", $("xw-suggest"));
     const keys = wantSlugs();
     const res = allocC(keys.map(function (s) { return { slug: s, c: list()[s] }; }));
     const ul = $("xw-list");
@@ -935,6 +936,17 @@
     $("bct-empty").textContent = !knownCards().length ? "No learned cards yet. In Omnidex → Furniture → Inspo Cards, tick the cards you have." : "Nothing to craft with this toolbox yet: add more above.";
     renderHiddenC($("bct-hidden"));
   }
+  // What you can craft right now from the toolbox (for the Toolbox bubble and Plan).
+  function craftableNow() {
+    if (!haveAny()) return [];
+    return knownCards().filter(function (c) { return c.mats.length && !hiddenC(c) && !allocC([{ slug: c.slug, c: 1 }]).rows[0].short.length; }).sort(bySell);
+  }
+  function craftRows() {
+    return craftableNow().map(function (c) {
+      return cardRow(c, { state: "ok", info: sellText(c) + " · " + timesText(timesCraft(c)), status: craftStatus(allocC([{ slug: c.slug, c: 1 }]).rows[0]),
+        onX: function () { hideCard(c); }, onCooked: function () { craftedOne(c.slug); } });
+    });
+  }
   function startCraft() {
     document.querySelectorAll("#craft-sub button").forEach(function (b) { b.addEventListener("click", function () { setXSub(b.dataset.xsub); }); });
     document.querySelectorAll("#bc-src button").forEach(function (b) {
@@ -961,7 +973,15 @@
     renderBar();
   }
   window.PPInspo = { matInfo: matInfo, render: render, counts: counts, ready: ready, missing: missing, openList: openList, onOwned: onOwned,
-    renderBest: renderBest, renderBar: renderBar, renderCraft: renderCraft, openCraft: openCraft, learned: learned, crafted: crafted, matInfo: matInfo, marker: marker, openDetail: openDetail,
+    renderBest: renderBest, renderBar: renderBar, renderCraft: renderCraft, openCraft: openCraft,
+    craftableNow: craftableNow, craftRows: craftRows, craftedOne: craftedOne, hideCard: function (slug) { if (BYC[slug]) hideCard(BYC[slug]); },
+    isHiddenCard: function (slug) { return !!BYC[slug] && hiddenC(BYC[slug]); }, canCraft: function (slug) { return haveAny() && !!BYC[slug] && !allocC([{ slug: slug, c: 1 }]).rows[0].short.length; },
+    known: function () { return knownCards(); }, card: function (slug) { return BYC[slug] || null; }, sellOf: function (c) { return sellOf(c); },
+    cardNamed: function (n) { return CARDS.filter(function (c) { return c.name === n; })[0] || null; },
+    wantPiece: function (slug) { const L = bag("craft"); if (!L[slug]) { L[slug] = 1; save(); } }, wantedPieces: function () { return wantSlugs(); },
+    matKind: function (n) { return KINDS[matKind(n)]; }, haveOf: haveOf, changeHave: function (n, d) { changeHave(n, d); save(); },
+    shelf: function () { return Object.assign({}, A.settings.crafted || {}); },
+    takeShelf: function (s) { takeShelf(s); save(); }, putShelf: function (s) { const sh = bag("crafted"); sh[s] = (sh[s] || 0) + 1; save(); }, learned: learned, crafted: crafted, matInfo: matInfo, marker: marker, openDetail: openDetail,
     detailLines: function (slug) { const c = BYC[slug]; return c ? { mats: matsLine(c), source: sourceText(c) } : null; } };
   function ready2() { if (window.PPApp && window.PPFurniture && window.PPFurniture.pieces) start(); }
   if (window.PPApp) setTimeout(ready2, 0); else document.addEventListener("ppapp-ready", function () { setTimeout(ready2, 0); });

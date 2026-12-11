@@ -75,12 +75,14 @@
     cards: ["Inspo Cards", function () { if (window.PPFurniture) window.PPFurniture.open("cards"); }],
     breed: ["Flower breeding", function () { if (window.PPBreed) window.PPBreed.open(); }],
     beds: ["My beds", function () { if (window.PPBreed) window.PPBreed.openBeds(); }],
-    craft: ["Craft list", function () { if (window.PPInspo) window.PPInspo.openList(window.PPInspo.ready()); }]
+    craft: ["Craft", function () { if (window.PPInspo) window.PPInspo.openCraft("have"); }]
   };
 
   // ---------- dishes ----------
   function fam(n) { return n.replace(/ I{1,3}$/, ""); }
-  function learned() { return A.learnedRecipes().filter(function (r) { return !r.feast; }); }
+  function learned() { return A.learnedRecipes().filter(function (r) { return !r.feast && !(A.isHiddenDish && A.isHiddenDish(r)); }); }
+  // What the Cook basket can make now (empty when the basket is empty).
+  function fromBasket() { return A.cookableNow ? A.cookableNow() : []; }
   // Recipes you could get now but haven't learned yet: shown as "better once learned" when they beat your best.
   function unlearned() { return A.available("recipes").filter(function (r) { return !r.feast && !A.isDone(r); }); }
   function tier(e) { const m = / (I{1,3})$/.exec(e); return m ? m[1].length : 1; }
@@ -113,9 +115,9 @@
   function fxText(b) { return b.eff + (b.str ? " · Strength +" + b.str : ""); }
   function betterNote(b, u) { return "★ Better once learned: " + u.r.name + " (" + fxText(u) + ")" + (b ? "" : ""); }
   function dishStep(id, families, why) {
-    const b = bestFx(families), u = bestFx(families, unlearned());
+    const kb = bestFx(families, fromBasket()), b = kb || bestFx(families), u = bestFx(families, unlearned());
     const better = u && (!b || fxScore(u) > fxScore(b));
-    if (b) return { id: id, fx: families, why: why, t: "Cook " + b.r.name, d: fxText(b) + " — " + why, note: better ? betterNote(b, u) : null, go: "cook" };
+    if (b) return { id: id, fx: families, why: why, dish: b.r.name, t: "Cook " + b.r.name, d: fxText(b) + " — " + why + (kb ? " · from your basket" : ""), note: better ? betterNote(b, u) : null, go: "cook" };
     if (better) return { id: id, t: "Learn " + u.r.name + " (cook it once)", d: fxText(u) + " — " + why + ". You haven't learned a dish with this effect yet.", go: "recipes" };
     return null;
   }
@@ -123,6 +125,13 @@
   function basket() { try { return JSON.parse(localStorage.getItem("pp.cook.v1")) || []; } catch (e) { return []; } }
   // The dish that sells best: from every recipe in the pool, or only those your basket covers (useBasket).
   function bestSell(pool, useBasket) {
+    if (useBasket && A.cookableNow) {
+      if (!window.PPSale) return null;
+      const can = {}; fromBasket().forEach(function (r) { can[r.name] = 1; });
+      pool = (pool || learned()).filter(function (r) { return can[r.name]; });
+      useBasket = false;
+      if (!pool.length) return null;
+    }
     const pantry = new Set(basket());
     if (!window.PPSale || (useBasket && !pantry.size)) return null;
     const all = !useBasket;
@@ -207,9 +216,10 @@
     // The best-selling learned dish; you adjust for what you're missing. Your basket's best is added when you have one.
     const b = bestSell(learned(), false), u = bestSell(unlearned(), false), kb = bestSell(learned(), true);
     const price = function (x) { return (x.est ? "≈ " : "") + x.v; };
-    if (b) out.push({ id: "d-dish", t: "Cook and sell " + b.r.name, go: "cook",
-      d: "Sells for " + price(b) + " Dough — your best-selling dish" + (kb && kb.r !== b.r ? " · from your basket: " + kb.r.name + " (" + price(kb) + ")" : ""),
-      note: u && u.v > b.v ? "★ Better once learned: " + u.r.name + " (sells for " + price(u) + ")" : null });
+    const top = kb || b;
+    if (top) out.push({ id: "d-dish", dish: top.r.name, t: "Cook and sell " + top.r.name, go: "sale",
+      d: "Sells for " + price(top) + " Dough — " + (kb ? "the best from your basket" : "your best-selling dish"),
+      note: u && u.v > top.v ? "★ Better once learned: " + u.r.name + " (sells for " + price(u) + ")" : null });
     else if (u) out.push({ id: "d-dish", t: "Learn " + u.r.name + " (cook it once)", d: "Sells for " + price(u) + " Dough. You haven't learned a dish to sell yet.", go: "recipes" });
     const g = window.PPGrow && window.PPGrow.summary();
     if (g && g.free) out.push({ id: "d-grow", t: "Plant for Dough", d: Object.keys(g.seeds).map(function (k) { return g.seeds[k] + " " + k; }).join(", ") || "See What to grow", go: "grow" });
@@ -242,7 +252,9 @@
     out.push(cardStep("requests"));
     if (window.PPInspo) {
       const ic = window.PPInspo.counts();
-      if (ic.ready) out.push({ id: "c-craft", t: "Craft the " + ic.ready + " piece" + (ic.ready > 1 ? "s" : "") + " whose card you own", d: "Opens your Craft list with them in it.", go: "craft" });
+      const now = window.PPInspo.craftableNow ? window.PPInspo.craftableNow().filter(function (c) { return !window.PPInspo.crafted(c.slug); }).slice(0, 3) : [];
+      now.forEach(function (c) { out.push({ id: "c-craft-" + c.slug, craft: c.slug, t: "Craft " + c.name, d: "From your toolbox · not crafted yet", go: "craft" }); });
+      if (!now.length && ic.ready) out.push({ id: "c-craft", t: "Craft the " + ic.ready + " piece" + (ic.ready > 1 ? "s" : "") + " whose card you own", d: "Opens your Craft list with them in it.", go: "craft" });
     }
     breedSteps().forEach(function (x) { out.push(x); });
     out.push(dishStep("c-dish", ["Angler's Strength"], "for fishing"));
@@ -286,7 +298,7 @@
       const can = (n.loved || []).filter(function (g) { return names[g]; });
       const learn = (n.loved || []).filter(function (g) { return could[g]; });
       const note = learn.length ? "★ Also loved, once learned: " + learn.join(", ") : null;
-      if (can.length) out.push({ id: "s-gift-" + n.slug, t: "Cook " + can.join(" or ") + " for " + n.name, d: n.name + " loves " + (can.length > 1 ? "them" : "it"), note: note, go: "cook" });
+      if (can.length) out.push({ id: "s-gift-" + n.slug, dish: can[0], gift: n.slug, t: "Cook " + can.join(" or ") + " for " + n.name, d: n.name + " loves " + (can.length > 1 ? "them" : "it"), note: note, go: "cook" });
       else if (learn.length) out.push({ id: "s-gift-" + n.slug, t: "Learn " + learn.join(" or ") + " for " + n.name + " (cook it once)", d: n.name + " loves " + (learn.length > 1 ? "them" : "it") + ". You haven't learned a dish they love yet.", go: "recipes" });
     });
     if (NB && NB.birthdays) NB.birthdays().forEach(function (txt, i) { out.push({ id: "s-bday-" + i, t: "🎂 " + txt, d: "Have a gift ready.", go: "nb" }); });
@@ -461,6 +473,7 @@
   const BUILD = { farm: farmSteps, dough: doughSteps, collect: collectSteps, islets: isletSteps, social: socialSteps };
 
   // ---------- drawing ----------
+  function markDone(step) { if (!isDone(step)) toggle(step); else render(); }
   function stepLi(step) {
     const done = isDone(step);
     const li = el("li", "it-step" + (done ? " done" : ""));
@@ -477,6 +490,23 @@
     if (step.note) body.appendChild(el("span", "it-better", step.note));
     if (step.sub && step.sub.length) { const ul = el("ul", "it-list it-sub"); step.sub.forEach(function (x) { ul.appendChild(stepLi(x)); }); body.appendChild(ul); }
     li.appendChild(body);
+    const act = el("span", "it-act");
+    if (step.dish && A.cookDish) {
+      const r = A.recipeNamed && A.recipeNamed(step.dish);
+      act.appendChild(A.smallBtn("Cooked", "Cooked one " + step.dish + ": takes its ingredients out of the basket", function () { A.cookDish(step.dish); markDone(step); }, "want-cooked"));
+      if (r) act.appendChild(A.smallBtn("✕", "Not this one: suggest the next best", function () { A.hideDish(r); render(); }, "want-x"));
+    }
+    if (step.craft && window.PPInspo) {
+      act.appendChild(A.smallBtn("Crafted", "Crafted one: takes its materials out of the toolbox", function () { window.PPInspo.craftedOne(step.craft); markDone(step); }, "want-cooked"));
+      act.appendChild(A.smallBtn("✕", "Not this one: suggest the next", function () { window.PPInspo.hideCard(step.craft); render(); }, "want-x"));
+    }
+    if (step.gift && window.PPNeighbors && window.PPNeighbors.giftButton) act.appendChild(window.PPNeighbors.giftButton(step.gift, li, render));
+    if (act.childNodes.length) body.appendChild(act);
+    if (step.nb && window.PPNeighbors && window.PPNeighbors.residents().length) {
+      const box = el("div", "it-nb");
+      window.PPNeighbors.dailyList(box, function () { render(); });
+      body.appendChild(box);
+    }
     if (step.go && GO[step.go]) {
       const g = el("button", "it-go", GO[step.go][0] + " ›");
       g.type = "button";
@@ -529,7 +559,7 @@
         const k = s.obj.indexOf(o.key);
         if (k !== -1) s.obj.splice(k, 1);
         else { if (s.obj.length >= 2) s.obj.shift(); s.obj.push(o.key); }
-        A.saveSettings(); render();
+        A.saveSettings(); render(); if (window.PPBubbles) window.PPBubbles.refresh();
       });
       box.appendChild(b);
     });
@@ -544,7 +574,8 @@
   }
 
   function render() {
-    if (!A || !window.PPHome || $("view-itin").hidden) return;
+    if (!A || !window.PPHome) return;
+    if ($("view-itin").hidden && !(window.PPBubbles && window.PPBubbles.isOpen("plan"))) { if (window.PPBubbles) window.PPBubbles.refresh(); return; }
     const s = st();
     renderObjs();
     // Greenmarket warning: prices change within the hour
@@ -557,7 +588,12 @@
     const host = $("it-plan");
     host.replaceChildren();
     const used = {};
-    const must = MUST.map(function (id) { used[id] = 1; return dailyStep(id, id === "neighbors" && window.PPNeighbors && window.PPNeighbors.residents().length ? "Each resident: a chat and a gift (on Home)." : null); });
+    const must = MUST.map(function (id) {
+      used[id] = 1;
+      const x = dailyStep(id, null, id === "water" ? "grow" : null);
+      if (x && id === "neighbors" && window.PPNeighbors && window.PPNeighbors.residents().length) x.nb = true;
+      return x;
+    });
     host.appendChild(section("Must-do", must));
     if (!s.obj.length) {
       host.appendChild(el("p", "empty", "Pick an objective above to get your plan for today."));
@@ -630,6 +666,7 @@
     A.onChange(function () { render(); });
     render();
   }
-  window.PPItinerary = { render: render };
+  window.PPItinerary = { render: render, active: function () { const s = A && A.settings.itin; return !!(s && s.day === dayKey() && s.obj && s.obj.length); },
+    objectives: function () { const s = A && A.settings.itin; return s && s.day === dayKey() && s.obj ? s.obj.slice() : []; } };
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);
 })();

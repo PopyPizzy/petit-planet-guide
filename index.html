@@ -33,7 +33,7 @@
       <button type="button" data-tool="cook"><img src="icons/nav-cook.png" alt="">Cook</button>
       <button type="button" data-tool="dough"><img src="icons/nav-dough.png" alt="">Dough</button>
       <button type="button" data-tool="breed"><span class="tool-ico tool-mask" style="--m: url(icons/pl-flowers.png)"></span>Flowers</button>
-      <button type="button" data-tool="craft"><span class="tool-ico" data-ico="furniture"></span>Craft</button>
+      <button type="button" data-tool="craft"><img src="icons/nav-craft.png" alt="">Craft</button>
       <button type="button" data-tool="sea"><img src="icons/cur-anchor.webp" alt="">Starsea</button>
     </div>
   </header>
@@ -337,6 +337,7 @@
       <div id="cook-hidden"></div>
       </div>
       <div id="want-view" hidden>
+        <div id="want-suggest"></div>
         <div class="panel">
           <h2><span data-ico="sparkle"></span>Dishes I want</h2>
           <p class="hint">Top of the list comes first: your basket is shared out from the top down, using the lowest colour that will do.</p>
@@ -391,6 +392,7 @@
         <div id="xhidden"></div>
       </div>
       <div id="xwant-view" hidden>
+        <div id="xw-suggest"></div>
         <div class="panel">
           <h2><span data-ico="sparkle"></span>Pieces I want</h2>
           <p class="hint">Top of the list comes first: your toolbox is shared out from the top down.</p>
@@ -417,6 +419,7 @@
 
     <!-- Personalised itinerary (itinerary.js) -->
     <section id="view-itin" class="view" data-title="Plan my day" hidden>
+      <div id="itin-body">
       <div class="panel">
         <h2><span data-ico="sparkle"></span>Today's objective</h2>
         <p class="hint">Pick one or two. The first one leads the plan.</p>
@@ -426,6 +429,7 @@
       <div id="it-warn"></div>
       <div id="it-plan"></div>
       <p class="hint">Ticks are shared with Daily tasks on Home. Clears at 6:00 server time.</p>
+      </div>
     </section>
 
     <!-- Starsea travel (starsea.js) -->
@@ -697,6 +701,9 @@
         <label class="switch"><span>I can sail to islets <small>Starsea Voyage</small></span><input type="checkbox" id="set-voyage" role="switch"></label>
         <label class="switch"><span>I visit friends in the other galaxy</span><input type="checkbox" id="set-friends" role="switch"></label>
         <label class="switch"><span>Daily tasks on Home</span><input type="checkbox" id="set-daily" role="switch"></label>
+        <label class="switch"><span>Plan bubble<small>Floats on every screen while you have an objective today.</small></span><input type="checkbox" id="set-bub-plan" role="switch"></label>
+        <label class="switch"><span>Basket bubble<small>Shows while you can cook something from your basket.</small></span><input type="checkbox" id="set-bub-basket" role="switch"></label>
+        <label class="switch"><span>Toolbox bubble<small>Shows while you can craft something from your toolbox.</small></span><input type="checkbox" id="set-bub-toolbox" role="switch"></label>
         <p class="hint">Anything you can't reach yet stays hidden — no spoilers.</p>
       </div>
 
@@ -787,5 +794,7 @@
   <script src="neighbors.js"></script>
   <script src="starsea.js"></script>
   <script src="home.js"></script>
+  <script src="suggest.js"></script>
+  <script src="bubbles.js"></script>
 </body>
 </html>

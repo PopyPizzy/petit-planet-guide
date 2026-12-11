@@ -2292,3 +2292,37 @@ button.lv-pic { cursor: pointer; }
   background: color-mix(in srgb, #e05252 14%, transparent); color: #d64545; flex: none; }
 .bin-btn svg { width: 16px; height: 16px; fill: currentColor; }
 .bin-btn:hover { background: color-mix(in srgb, #e05252 24%, transparent); }
+
+/* Bubbles (Plan, Basket, Toolbox) */
+.bubbles { position: fixed; right: 14px; bottom: calc(104px + env(safe-area-inset-bottom)); z-index: 35; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.bubble { position: relative; width: 54px; height: 54px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; display: grid; place-items: center;
+  background: var(--panel); box-shadow: 0 4px 14px rgba(0,0,0,.22), inset 0 0 0 2px color-mix(in srgb, var(--muted) 30%, transparent); }
+.bubble img { width: 36px; height: 36px; object-fit: contain; }
+.bubble .ico { width: 28px; height: 28px; }
+.bubble.on { box-shadow: 0 4px 14px rgba(0,0,0,.22), inset 0 0 0 3px var(--text); }
+.bub-n { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; border-radius: 10px; padding: 0 5px; background: #e0894a; color: #fff;
+  font-size: 0.75rem; font-weight: 900; line-height: 20px; text-align: center; }
+.bub-sheet { background: var(--panel); color: var(--text); }
+.bub-tools { display: flex; gap: 8px; justify-content: space-between; margin: 6px 0 10px; }
+.bub-tools .btn.light { background: var(--panel-2); }
+.bub-body .panel { margin: 0 0 10px; }
+.bub-show { display: block; margin: 0 auto 10px; }
+/* Suggested for today */
+.sug-list { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 6px; }
+.sug-row { display: flex; align-items: center; gap: 8px; background: var(--panel-2); border-radius: 12px; padding: 8px 10px; }
+.sug-t { flex: 1; display: grid; min-width: 0; }
+.sug-why { font-size: 0.82rem; color: var(--muted); }
+.sug-row .btn.light { background: var(--panel); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--muted) 45%, transparent); }
+.sug-add.btn.light { background: var(--pill); color: var(--pill-text); box-shadow: none; }
+/* Plan step actions and the neighbour list inside the plan */
+.it-act { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; align-items: center; }
+.it-act .btn.light { background: var(--panel); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--muted) 45%, transparent); }
+.it-act .want-cooked.btn.light { background: var(--pill); color: var(--pill-text); box-shadow: none; }
+.it-nb { margin-top: 6px; display: grid; gap: 4px; }
+/* Gift chooser */
+.nb-drow { flex-wrap: wrap; }
+.gift-pick { flex-basis: 100%; display: grid; gap: 4px; padding: 8px; margin-top: 4px; border-radius: 12px; background: var(--panel-2); }
+.it-step .gift-pick { margin-left: 34px; }
+.gift-q { font-weight: 800; font-size: 0.88rem; }
+.gift-opt { font: inherit; text-align: left; border: 0; border-radius: 10px; padding: 7px 10px; background: var(--panel); color: var(--text); cursor: pointer; }
+.gift-opt.love { font-weight: 800; }
