@@ -352,6 +352,7 @@ window.PP_DATA.furniture = {
     ["photo-drifting-plushie","Photo: Drifting Plushie","decor","Hanging Decor","",174,null,null,1],
     ["photo-fish-and-talisman","Photo: Fish and Talisman","decor","Hanging Decor","",174,null,null,1],
     ["photo-fruitful-clouds","Photo: Fruitful Clouds","decor","Hanging Decor","",174,null,null,1],
+["photo-homeward-by-starlight","Photo: Homeward by Starlight","decor","Hanging Decor","1 by 1",null,null,null,1],
     ["photo-moment-of-inspiration","Photo: Moment of Inspiration","decor","Hanging Decor","",174,null,null,1],
     ["photo-night-patrol-squad","Photo: Night Patrol Squad","decor","Hanging Decor","",174,null,null,1],
     ["photo-plushie-tea-party","Photo: Plushie Tea Party","decor","Hanging Decor","",174,null,null,1],
