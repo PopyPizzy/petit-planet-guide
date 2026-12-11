@@ -677,12 +677,95 @@
     d.appendChild(A.el("p", "hint", (K.all ? "At most " + CAP + " new flowers of each kind a day" : "At most " + CAP + " new " + K.kind + " a day") + ", however many bud tiles."));
     return d;
   }
+  // ---------- Editing a bed by hand, like a Grow field: tap or drag to plant a colour or empty a tile ----------
+  function resizeBed(b, w, h) {
+    const cells = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) cells.push(x < b.w && y < b.h ? b.cells[y * b.w + x] || null : null);
+    b.w = w; b.h = h; b.cells = cells;
+  }
+  function bedEditor(K, b) {
+    const box = A.el("div", "br-edit");
+    // Size
+    const size = A.el("div", "br-esize");
+    [["Width", "w"], ["Height", "h"]].forEach(function (d) {
+      const l = A.el("span", "br-elab", d[0]);
+      size.appendChild(l);
+      size.appendChild(stepper(b[d[1]], function (v) {
+        v = Math.max(1, Math.min(14, v));
+        resizeBed(b, d[1] === "w" ? v : b.w, d[1] === "h" ? v : b.h); A.saveSettings(); render();
+      }, d[0].toLowerCase()));
+    });
+    box.appendChild(size);
+    // Brush: registered colours, colours already in the bed, and Empty
+    const used = {}; b.cells.forEach(function (c) { if (c) used[c] = 1; });
+    const cols = K.colours.filter(function (x) { return has(col(K, x.c).name) || used[x.c] || haveN(K, x.c) > 0; });
+    if (st.brush !== "" && (st.brush == null || !cols.some(function (x) { return x.c === st.brush; }))) st.brush = cols.length ? cols[0].c : "";
+    const pal = A.el("div", "br-pal");
+    function brushBtn(c) {
+      const btn = A.el("button", "br-brush" + (st.brush === c ? " on" : ""));
+      btn.type = "button"; btn.setAttribute("aria-pressed", st.brush === c ? "true" : "false");
+      if (c) { btn.appendChild(pod(K, c, true)); btn.appendChild(A.el("span", null, c)); btn.title = fl(K, c); }
+      else { btn.appendChild(A.el("span", "br-erase", "✕")); btn.appendChild(A.el("span", null, "Empty")); }
+      btn.addEventListener("click", function () { st.brush = c; keep(); render(); });
+      pal.appendChild(btn);
+    }
+    cols.forEach(function (x) { brushBtn(x.c); });
+    brushBtn("");
+    box.appendChild(pal);
+    if (!cols.length) box.appendChild(A.el("p", "hint", "Tick the colours you have in Plants (Omnidex) to plant them here."));
+    box.appendChild(A.el("p", "hint", "Tap or drag over tiles to plant " + (st.brush ? fl(K, st.brush) : "nothing (empties them)") + ". Buds show where new flowers can grow."));
+    // Grid
+    const grid = bedGrid(K, b.w, b.h, b.cells, buds(K, b.w, b.h, b.cells));
+    grid.classList.add("editing");
+    grid.querySelectorAll(".br-bcell").forEach(function (c, k) { c.dataset.k = k; });
+    let painting = false, changed = false, lastK = null;
+    const cellEls = grid.querySelectorAll(".br-bcell");
+    function paint(t) {
+      const cell = t && t.closest && t.closest(".br-bcell");
+      if (!cell || !grid.contains(cell)) return;
+      const k = Number(cell.dataset.k);
+      // A fast drag skips tiles: fill the straight line from the last one.
+      if (lastK != null && lastK !== k) {
+        const x0 = lastK % b.w, y0 = Math.floor(lastK / b.w), x1 = k % b.w, y1 = Math.floor(k / b.w), n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+        for (let i = 1; i < n; i++) setCell(Math.round(y0 + (y1 - y0) * i / n) * b.w + Math.round(x0 + (x1 - x0) * i / n));
+      }
+      lastK = k;
+      setCell(k);
+    }
+    function setCell(k) {
+      const cell = cellEls[k], v = st.brush || null;
+      if (b.cells[k] === v) return;
+      b.cells[k] = v; changed = true;
+      cell.className = "br-bcell" + (v ? " fl" : "");
+      cell.replaceChildren();
+      if (v) { const x = col(K, v); if (x.pic) { const img = A.el("img"); img.alt = v; img.src = "img/plants/" + x.pic + ".webp"; cell.appendChild(img); } }
+    }
+    grid.addEventListener("pointerdown", function (e) { painting = true; changed = false; lastK = null; e.preventDefault(); try { grid.setPointerCapture(e.pointerId); } catch (x) {} paint(e.target); });
+    grid.addEventListener("pointermove", function (e) { if (painting) paint(document.elementFromPoint(e.clientX, e.clientY)); });
+    function end() { if (!painting) return; painting = false; if (changed) { A.saveSettings(); render(); } }
+    grid.addEventListener("pointerup", end);
+    grid.addEventListener("pointercancel", end);
+    box.appendChild(grid);
+    box.appendChild(summary(K, b.cells, buds(K, b.w, b.h, b.cells), true));
+    return box;
+  }
   function dayOf(b) { const s = new Date(b.start), n = new Date(); s.setHours(0, 0, 0, 0); n.setHours(0, 0, 0, 0); return Math.round((n - s) / 86400000) + 1; }
   function myBeds() {
     const list = beds();
     const box = A.el("section", "plant-group br-mybeds");
     box.appendChild(A.el("h3", "plant-group-head", "My beds" + (list.length ? " (" + list.length + ")" : "")));
-    if (!list.length) { box.appendChild(A.el("p", "hint", "No bed running. Plan one above and tap \"Start this bed\".")); return box; }
+    const K0 = curK();
+    if (K0) {
+      const add = A.el("button", "linkish br-addbed", "+ Add a bed I planted");
+      add.type = "button";
+      add.addEventListener("click", function () {
+        const nb = { id: Date.now().toString(36), kind: K0.kind, w: 5, h: 5, cells: [], start: Date.now(), log: {} };
+        resizeBed(nb, 5, 5);
+        A.settings.beds = beds().concat([nb]); st.bedEdit = nb.id; st.bedOpen = null; A.saveSettings(); keep(); render();
+      });
+      box.appendChild(add);
+    }
+    if (!list.length) { box.appendChild(A.el("p", "hint", "No bed running. Plan one below and tap \"Start this bed\", or add one you planted and draw it.")); return box; }
     list.forEach(function (b, i) {
       const K = kindOf(b.kind);
       if (!K) return;
@@ -696,8 +779,16 @@
       const t = A.el("button", "linkish", open ? "Hide layout" : "Show layout");
       t.type = "button";
       t.addEventListener("click", function () { st.bedOpen = open ? null : b.id; keep(); render(); });
-      card.appendChild(t);
-      if (open) { card.appendChild(bedGrid(K, b.w, b.h, b.cells, bs)); card.appendChild(summary(K, b.cells, bs, false)); }
+      const editing = st.bedEdit === b.id;
+      const e = A.el("button", "linkish", editing ? "Done editing" : "Edit layout");
+      e.type = "button";
+      e.addEventListener("click", function () { st.bedEdit = editing ? null : b.id; if (!editing) st.bedOpen = null; keep(); render(); });
+      const links = A.el("div", "br-blinks");
+      if (!editing) links.appendChild(t);
+      links.appendChild(e);
+      card.appendChild(links);
+      if (editing) card.appendChild(bedEditor(K, b));
+      else if (open) { card.appendChild(bedGrid(K, b.w, b.h, b.cells, bs)); card.appendChild(summary(K, b.cells, bs, false)); }
       card.appendChild(A.el("p", "hint", "Log what grew today:"));
       Object.keys(tally(bs.filter(function (x) { return x && x !== "?"; }))).forEach(function (c) {
         const row = A.el("div", "br-srow");
