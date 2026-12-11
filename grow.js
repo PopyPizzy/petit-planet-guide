@@ -36,7 +36,9 @@
   function seedCap(n) { return n === "Wheat" || n === "Rice" ? 40 : 20; }
   const MAX_SIDE = 20;
   const MARK = { plump: "Plump", strange: "Strange", dream: "Dreamcrown", radiant: "Radiant Dreamcrown" };
-  const MARK_LV = { plump: 2, strange: 2, dream: 7, radiant: 12, yield: 2 };
+  const MARK_LV = { plump: 2, strange: 2, dream: 7, radiant: 12, yield: 2, stunted: 0 };
+  // Quality colour each harvested crop goes into the Cook basket with: 0 grey, 1 blue, 2 purple, 3 gold, 4 rainbow.
+  const MARK_TIER = { stunted: 0, plump: 2, strange: 2, dream: 3, radiant: 4 };
   // Fertiliser logged on a tile (tile.f), shown as a see-through tint.
   const FERT = { quality: "QualityPro", yield: "YieldBoost", fast: "FastGro" };
   // Luca Arbor: farming starts with 35 plots at Lv. 2, then +5 at these levels (in-game level rewards).
@@ -82,11 +84,11 @@
     S.options(it, 1, 6).forEach(function (o) { if (o.total != null && o.title !== "Sell at the Greenmarket" && (!best || o.total > best.total)) best = o; });
     return best && best.kind === "cook" ? best.title.replace(/^Cook /, "cook into ") : "sell to Glenn";
   }
-  function isPurple(m) { return !!m && m in MARK; }
+  function isPurple(m) { return !!m && m in MARK; }   // "stunted" isn't in MARK: never purple
   // How often crops from a bed of that kind came out purple in your harvests.
   function purpleRate(f, bed) {
     let n = 0, p = 0;
-    f.log.forEach(function (e) { if (e.b === bed) { n++; if (isPurple(e.m)) p++; } });
+    f.log.forEach(function (e) { if (e.b === bed && e.m !== "stunted") { n++; if (isPurple(e.m)) p++; } });
     return { r: n ? p / n : 0, n: n };
   }
 
@@ -178,7 +180,7 @@
     const beds = detectBeds(field);
     let picked = 0, purple = 0, cleared = 0;
     const got = [];   // Omnidex Plants entries to tick
-    const toBasket = {};   // crops for the Cook basket: 1 each, or 2 with increased yield (3 for Rice and Potato)
+    const toBasket = {};   // crops for the Cook basket, by quality colour: 1 each, or 2 with increased yield (3 for Rice and Potato)
     Object.keys(field.tiles).forEach(function (i) {
       const t = field.tiles[i];
       const st = stage(t, day);
@@ -187,8 +189,10 @@
       const bed = beds.byCell[i] || { b: "plain", p: null };
       f.log.push({ t: Date.now(), c: t.c, b: bed.b, p: bed.p, m: t.m || null, f: t.f || null, y: t.y ? 1 : 0 });
       picked++; if (isPurple(t.m)) purple++;
-      got.push(t.m === "plump" ? "Plump " + t.c : t.m === "strange" ? "Strange " + t.c : t.m ? "Dreamcrown " + t.c : t.c);
-      toBasket[t.c] = (toBasket[t.c] || 0) + (t.y ? (t.c === "Rice" || t.c === "Potato" ? 3 : 2) : 1);
+      got.push(t.m === "plump" ? "Plump " + t.c : t.m === "strange" ? "Strange " + t.c : t.m && t.m !== "stunted" ? "Dreamcrown " + t.c : t.c);
+      const tier = t.m in MARK_TIER ? MARK_TIER[t.m] : 1;
+      if (!toBasket[t.c]) toBasket[t.c] = [0, 0, 0, 0, 0];
+      toBasket[t.c][tier] += t.y ? (t.c === "Rice" || t.c === "Potato" ? 3 : 2) : 1;
       const info = INFO[t.c];
       t.k++; t.m = null; delete t.f; delete t.y; delete t.fd;
       if (t.k >= info[1]) { if (info[1] > 1) t.w = true; else delete field.tiles[i]; }
@@ -198,7 +202,7 @@
     saveFarm(f);
     if (window.PPPlants) window.PPPlants.collect(got);
     let added = 0;
-    Object.keys(toBasket).forEach(function (k) { added += toBasket[k]; });
+    Object.keys(toBasket).forEach(function (k) { toBasket[k].forEach(function (n) { added += n; }); });
     if (added && A && A.addToBasket) A.addToBasket(toBasket);
     return { picked: picked, purple: purple, cleared: cleared, added: added };
   }
@@ -383,7 +387,7 @@
     const fertBtn = document.querySelector('#grow-tools [data-tool="fert"]');
     fertBtn.hidden = !Object.keys(FERT).some(fertOk);
     if (fertBtn.hidden && tool === "fert") { tool = "plant"; return renderTools(); }
-    if ((MARK_LV[markKind] || 0) > lv()) markKind = "plump";
+    if ((MARK_LV[markKind] || 0) > lv()) markKind = lv() >= 2 ? "plump" : "stunted";
     document.querySelectorAll("#mark-opts button").forEach(function (b) {
       b.hidden = MARK_LV[b.dataset.mark] > lv();
       b.classList.toggle("active", b.dataset.mark === markKind);
@@ -413,7 +417,7 @@
       if (t.m) cell.appendChild(el("span", "badge " + t.m));
       if (t.y) cell.appendChild(el("span", "ydot"));
       const when = st === "ready" ? "ready to pick" : st === "withered" ? "withered" : "ready " + (t.n - day === 1 ? "tomorrow" : "in " + (t.n - day) + " days");
-      cell.title = t.c + " · " + when + (t.f ? " · " + FERT[t.f] : "") + (t.m ? " · " + MARK[t.m] : "") + (t.y ? " · increased yield" : "");
+      cell.title = t.c + " · " + when + (t.f ? " · " + FERT[t.f] : "") + (t.m ? " · " + (MARK[t.m] || "Stunted") : "") + (t.y ? " · increased yield" : "");
       return;
     }
     const pv = preview && preview.cells[fl.id + ":" + i];

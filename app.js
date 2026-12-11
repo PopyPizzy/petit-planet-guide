@@ -179,7 +179,7 @@
     catch (e) { return fallback; }
   }
   // Keys that make up your progress: a change to one of them is what the Google Drive save syncs.
-  const SYNCED_KEYS = new Set(["pp.caught.v1", "pp.settings.v1", "pp.quality.v1", "pp.cook.v1", "pp.cookqty.v1"]);
+  const SYNCED_KEYS = new Set(["pp.caught.v1", "pp.settings.v1", "pp.quality.v1", "pp.cook.v1", "pp.cookqty.v1", "pp.cookwant.v1"]);
   const changeListeners = [];
   function save(key, value) {
     const s = JSON.stringify(value);
@@ -533,7 +533,7 @@
       sub.appendChild(fxLine(item));
       if (!done) sub.appendChild(withIcon("span", null, "lock", "ingredients hidden"));
       if (opts.missing) {
-        sub.appendChild(el("span", "need", "Missing: " + opts.missing));
+        sub.appendChild(el("span", "need", (opts.needQ ? "Needs " : "Missing: ") + opts.missing));
         // Only one thing missing: a trade could finish it (the first option of that slot)
         // A general kind (Grain, Fruit, Fish…) isn't an item name: open the board without copying
         if (opts.trade) sub.appendChild(tradeButton(GENERAL.has(opts.trade) || PARENTS[opts.trade] || ["Produce", "Flower", "Mushroom"].indexOf(opts.trade) !== -1 ? null : opts.trade));
@@ -590,8 +590,9 @@
         const ings = el("div", "facts");
         item.ingredients.map(parseSlot).forEach(function (s) {
           if (s.unknown) { ings.appendChild(el("span", "fact warn", "? unknown")); return; }
-          const f = el("span", "fact ing", s.options.join(" / ") + (s.quality ? (s.quality === "Stellar" ? " 🌟" : " ⭐") : ""));
-          if (s.quality) f.title = s.quality + " quality or better";
+          const f = el("span", "fact ing");
+          f.appendChild(slotNodes({ options: s.options.map(function (o) { return o === "Produce" || GENERAL.has(o) ? o : o; }), quality: s.quality }, " / "));
+          if (s.quality) f.title = s.quality + " quality or better: " + QCOL[SLOT_Q[s.quality]] + " or better";
           ings.appendChild(f);
         });
         details.appendChild(ings);
@@ -1062,20 +1063,43 @@
   const pantry = new Set(load(STORE_COOK, []));
   // How many of each ingredient you have, when the app knows (crops logged as harvested in What to grow).
   const STORE_COOK_QTY = "pp.cookqty.v1";
-  const pantryQty = load(STORE_COOK_QTY, {});
+  // Each entry is how many of each quality colour: [grey, blue, purple, gold, rainbow]. An item in the basket
+  // with no entry means "some, how many not set" and counts as grey. (Older saves kept one number: grey.)
+  const pantryQty = normQty(load(STORE_COOK_QTY, {}));
+  const QCOL = ["grey", "blue", "purple", "gold", "rainbow"];
+  // A recipe's "(Rare or better)" takes a purple crop, "(Stellar or better)" a gold (Dreamcrown) one, as in Best sale.
+  const SLOT_Q = { Rare: 2, Stellar: 3 };
+  function normQty(o) {
+    Object.keys(o).forEach(function (k) {
+      if (typeof o[k] === "number") o[k] = [o[k], 0, 0, 0, 0];
+      if (!Array.isArray(o[k]) || !o[k].some(function (n) { return n > 0; })) delete o[k];
+    });
+    return o;
+  }
+  function bestTier(k) { const a = pantryQty[k]; if (!a) return 0; for (let i = 4; i >= 0; i--) if (a[i] > 0) return i; return 0; }
+  function qDot(t, txt) { return el("span", "qd q-" + QCOL[t], txt || "◆"); }
+  // "Rice ◆ purple or better" as nodes.
+  function slotNodes(s, sep) {
+    const span = el("span", "slot-t", s.options.map(function (o) { return o === "Produce" || GENERAL.has(o) ? "Any " + o : o; }).join(sep || " or "));
+    if (s.quality) { span.appendChild(document.createTextNode(" ")); span.appendChild(qDot(SLOT_Q[s.quality])); span.appendChild(document.createTextNode(" " + QCOL[SLOT_Q[s.quality]] + " or better")); }
+    return span;
+  }
 
   function learnedRecipes() {
     return available("recipes").filter(function (r) { return caught.recipes.has(r.name); });
   }
-  function have(kind) {
-    if (pantry.has(kind)) return true;
-    if (kind === "Produce") return PRODUCE.some(have);
-    return Array.from(pantry).some(function (p) { return (PARENTS[p] || []).indexOf(kind) !== -1; });
+  // q: the lowest quality colour that will do (0 = any).
+  function have(kind, q) {
+    q = q || 0;
+    if (pantry.has(kind) && bestTier(kind) >= q) return true;
+    if (kind === "Produce") return PRODUCE.some(function (k) { return have(k, q); });
+    return Array.from(pantry).some(function (p) { return (PARENTS[p] || []).indexOf(kind) !== -1 && bestTier(p) >= q; });
   }
-  function missingSlots(r) {
+  // anyQ: ignore the quality a slot asks for.
+  function missingSlots(r, anyQ) {
     const slots = r.ingredients.map(parseSlot);
     if (!slots.length || slots.some(function (s) { return s.unknown; })) return null;
-    return slots.filter(function (s) { return !s.options.some(have); });
+    return slots.filter(function (s) { return !s.options.some(function (o) { return have(o, anyQ ? 0 : SLOT_Q[s.quality] || 0); }); });
   }
 
   // One ingredient group at a time (tabs), general kinds apart from specific ones,
@@ -1085,7 +1109,7 @@
   const GENERAL = new Set();
   Object.keys(PARENTS).forEach(function (k) { PARENTS[k].forEach(function (p) { GENERAL.add(p); }); });
   function setPantry(k, on) {
-    if (on) pantry.add(k); else { pantry.delete(k); delete pantryQty[k]; save(STORE_COOK_QTY, pantryQty); }
+    if (on) pantry.add(k); else { pantry.delete(k); delete pantryQty[k]; save(STORE_COOK_QTY, pantryQty); if (editK === k) editK = null; }
     save(STORE_COOK, Array.from(pantry));
     renderCookIngredients();
     renderCook();
@@ -1121,14 +1145,19 @@
     const bi = $("cook-basket-items");
     bi.replaceChildren();
     items.forEach(function (k) {
-      const b = el("button", "basket-chip");
+      const b = el("button", "basket-chip" + (k === editK ? " on" : ""));
       b.type = "button";
-      b.setAttribute("aria-label", "Remove " + k);
-      b.appendChild(document.createTextNode(pantryQty[k] ? k + " ×" + pantryQty[k] : k));
-      b.appendChild(icon("close"));
-      b.addEventListener("click", function () { setPantry(k, false); });
+      b.setAttribute("aria-label", "Set how many " + k + " and their colour");
+      b.appendChild(document.createTextNode(k));
+      const a = pantryQty[k];
+      if (a) a.forEach(function (n, t) { if (n) { b.appendChild(qDot(t, "●")); b.appendChild(el("span", "bq-n", String(n))); } });
+      b.addEventListener("click", function () {
+        if (editK === k) editK = null; else { editK = k; editT = bestTier(k); }
+        renderCookIngredients();
+      });
       bi.appendChild(b);
     });
+    renderBasketEdit();
     // tabs
     if (!groups.some(function (g) { return g.label === ingTab; })) ingTab = groups.length ? groups[0].label : null;
     const tabs = $("ing-tabs");
@@ -1168,14 +1197,235 @@
     });
   }
 
+  // The colour picker under the basket: tap a basket item, pick a colour, set how many.
+  let editK = null, editT = 0;
+  function renderBasketEdit() {
+    const host = $("cook-basket-edit");
+    host.replaceChildren();
+    if (!editK || !pantry.has(editK)) { editK = null; host.hidden = true; return; }
+    host.hidden = false;
+    const k = editK, a = pantryQty[k];
+    host.appendChild(el("div", "be-name", k));
+    const sw = el("div", "be-swatches");
+    sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "Quality colour");
+    QCOL.forEach(function (c, t) {
+      const b = el("button", "be-sw q-" + c + (t === editT ? " on" : ""));
+      b.type = "button"; b.title = c;
+      b.setAttribute("aria-label", c); b.setAttribute("aria-pressed", t === editT ? "true" : "false");
+      if (a && a[t]) b.appendChild(el("span", "be-n", String(a[t])));
+      b.addEventListener("click", function () { editT = t; renderBasketEdit(); });
+      sw.appendChild(b);
+    });
+    host.appendChild(sw);
+    const n = a ? a[editT] : 0;
+    const row = el("div", "be-count");
+    row.appendChild(el("span", "be-lab", QCOL[editT].charAt(0).toUpperCase() + QCOL[editT].slice(1)));
+    const minus = el("button", "btn small light", "−"), plus = el("button", "btn small light", "+");
+    minus.type = "button"; plus.type = "button";
+    minus.setAttribute("aria-label", "One less"); plus.setAttribute("aria-label", "One more");
+    minus.disabled = !n;
+    minus.addEventListener("click", function () { stepQ(k, editT, -1); });
+    plus.addEventListener("click", function () { stepQ(k, editT, 1); });
+    row.appendChild(minus); row.appendChild(el("b", "be-val", String(n))); row.appendChild(plus);
+    host.appendChild(row);
+    if (!a) host.appendChild(el("p", "hint", "How many isn't set: it counts as some, grey."));
+    const foot = el("div", "be-foot");
+    const rm = el("button", "btn small light", "Remove from basket"); rm.type = "button";
+    rm.addEventListener("click", function () { setPantry(k, false); });
+    const ok = el("button", "btn small", "Done"); ok.type = "button";
+    ok.addEventListener("click", function () { editK = null; renderCookIngredients(); });
+    foot.appendChild(rm); foot.appendChild(ok);
+    host.appendChild(foot);
+  }
+  function stepQ(k, t, d) {
+    const a = pantryQty[k] || [0, 0, 0, 0, 0];
+    a[t] = Math.max(0, a[t] + d);
+    if (a.some(function (n) { return n > 0; })) pantryQty[k] = a; else delete pantryQty[k];
+    save(STORE_COOK_QTY, pantryQty);
+    renderCookIngredients(); renderCook();
+  }
+
+  // ---------- What can I cook? → I want: the dishes you're after, top first ----------
+  const STORE_WANT = "pp.cookwant.v1";
+  const wanted = load(STORE_WANT, []).filter(function (w) { return w && w.n && w.c > 0; });   // [{ n: dish, c: how many }]
+  function saveWant() { save(STORE_WANT, wanted); renderWant(); }
+  function recipeNamed(n) { return available("recipes").filter(function (r) { return r.name === n; })[0] || null; }
+  // Basket kinds that can fill one option of a slot: specific ones first, the "any kind" chip last.
+  function fillers(opt) {
+    if (opt === "Produce") {
+      const out = [];
+      PRODUCE.forEach(function (p) { fillers(p).forEach(function (k) { if (out.indexOf(k) === -1) out.push(k); }); });
+      return out;
+    }
+    const out = Array.from(pantry).filter(function (p) { return (PARENTS[p] || []).indexOf(opt) !== -1; });
+    if (pantry.has(opt)) out.push(opt);
+    return out;
+  }
+  // Share the basket out over the list, top dish first. Each slot takes the lowest colour that's good enough;
+  // slots that ask for a colour, then the narrowest slots, go first. An item with no count set is "plenty, grey".
+  function allocate(list) {
+    const pool = {};
+    pantry.forEach(function (k) { pool[k] = pantryQty[k] ? pantryQty[k].slice() : [Infinity, 0, 0, 0, 0]; });
+    const need = {}, dishes = [];
+    const width = function (s) {
+      return (s.quality ? 0 : 1000) + s.options.reduce(function (n, o) { return n + (o === "Produce" ? 50 : GENERAL.has(o) ? 10 : 1); }, 0);
+    };
+    list.forEach(function (w) {
+      const r = recipeNamed(w.n);
+      const slots = r ? r.ingredients.map(parseSlot) : [];
+      const res = { w: w, r: r, short: [], taken: [], unknown: !r || !slots.length || slots.some(function (s) { return s.unknown; }) };
+      dishes.push(res);
+      if (res.unknown) return;
+      const order = slots.slice().sort(function (a, b) { return width(a) - width(b); });
+      for (let u = 0; u < w.c; u++) order.forEach(function (s) {
+        const q = SLOT_Q[s.quality] || 0;
+        const sh = need[s.label] || (need[s.label] = { s: s, need: 0, got: 0 });
+        sh.need++;
+        const ks = [];
+        s.options.forEach(function (o) { fillers(o).forEach(function (k) { if (ks.indexOf(k) === -1) ks.push(k); }); });
+        let got = null;
+        for (let t = q; t < 5 && !got; t++) for (let i = 0; i < ks.length; i++) {
+          if (pool[ks[i]][t] > 0) { pool[ks[i]][t]--; got = { k: ks[i], t: t }; break; }
+        }
+        if (got) { sh.got++; if (u === 0) res.taken.push(got); }
+        else if (!res.short.some(function (x) { return x.label === s.label; })) res.short.push(s);
+      });
+    });
+    return { dishes: dishes, need: need };
+  }
+  function moveWant(i, d) {
+    const j = i + d;
+    if (j < 0 || j >= wanted.length) return;
+    const t = wanted[i]; wanted[i] = wanted[j]; wanted[j] = t;
+    saveWant();
+  }
+  // Cooked one: take what it used out of the basket (counted items only) and lower its count.
+  function cookedOne(i) {
+    const w = wanted[i];
+    const res = allocate([{ n: w.n, c: 1 }]).dishes[0];
+    res.taken.forEach(function (x) {
+      const a = pantryQty[x.k];
+      if (!a) return;
+      a[x.t] = Math.max(0, a[x.t] - 1);
+      if (!a.some(function (n) { return n > 0; })) { delete pantryQty[x.k]; pantry.delete(x.k); }
+    });
+    save(STORE_COOK_QTY, pantryQty); save(STORE_COOK, Array.from(pantry));
+    w.c--;
+    if (w.c <= 0) wanted.splice(i, 1);
+    save(STORE_WANT, wanted);
+    renderCookIngredients(); renderCook();
+  }
+  function smallBtn(txt, label, fn, cls) {
+    const b = el("button", "btn small light" + (cls ? " " + cls : ""), txt);
+    b.type = "button";
+    if (label) { b.setAttribute("aria-label", label); b.title = label; }
+    b.addEventListener("click", fn);
+    return b;
+  }
+  function renderWant() {
+    if (!$("want-list")) return;
+    const res = allocate(wanted);
+    const list = $("want-list");
+    list.replaceChildren();
+    res.dishes.forEach(function (d, i) {
+      const li = el("li", "want-item" + (d.unknown ? "" : d.short.length ? " short" : " ok"));
+      const top = el("div", "want-top");
+      const mv = el("span", "want-move");
+      const up = smallBtn("↑", "Move up", function () { moveWant(i, -1); }); up.disabled = i === 0;
+      const dn = smallBtn("↓", "Move down", function () { moveWant(i, 1); }); dn.disabled = i === wanted.length - 1;
+      mv.appendChild(up); mv.appendChild(dn);
+      top.appendChild(mv);
+      const ped = el("span", "ped small");
+      const art = d.r && artUrl(d.r);
+      if (art) { const im = el("img"); im.src = art; im.alt = ""; im.loading = "lazy"; ped.appendChild(im); }
+      else ped.appendChild(icon(d.r ? dishIcon(d.r.dish) : "recipes"));
+      top.appendChild(ped);
+      top.appendChild(el("span", "want-name", d.w.n));
+      top.appendChild(smallBtn("✕", "Remove " + d.w.n, function () { wanted.splice(i, 1); saveWant(); }, "want-x"));
+      li.appendChild(top);
+      const ctl = el("div", "want-ctl");
+      ctl.appendChild(smallBtn("−", "One less", function () { if (d.w.c > 1) { d.w.c--; saveWant(); } }));
+      ctl.appendChild(el("b", "want-c", "×" + d.w.c));
+      ctl.appendChild(smallBtn("+", "One more", function () { d.w.c++; saveWant(); }));
+      const ck = smallBtn("Cooked", "Cooked one: takes its ingredients out of the basket", function () { cookedOne(i); }, "want-cooked");
+      ctl.appendChild(ck);
+      li.appendChild(ctl);
+      const st = el("div", "want-st");
+      if (d.unknown) st.textContent = "Ingredients not known yet";
+      else if (!d.short.length) st.textContent = "✓ All in your basket";
+      else {
+        st.appendChild(el("span", "need", "Short: "));
+        d.short.forEach(function (s, j) { if (j) st.appendChild(document.createTextNode(", ")); st.appendChild(slotNodes(s)); });
+      }
+      li.appendChild(st);
+      list.appendChild(li);
+    });
+    $("want-empty").hidden = wanted.length > 0;
+    // Shopping list: everything the list needs, what's missing first.
+    const shop = $("shop-list");
+    shop.replaceChildren();
+    const rows = Object.keys(res.need).map(function (k) { return res.need[k]; });
+    rows.sort(function (a, b) { return (b.need - b.got > 0) - (a.need - a.got > 0) || a.s.label.localeCompare(b.s.label); });
+    rows.forEach(function (x) {
+      const miss = x.got < x.need;
+      const li = el("li", "shop-row" + (miss ? " miss" : ""));
+      li.appendChild(slotNodes(x.s));
+      li.appendChild(el("b", "shop-n", x.got + "/" + x.need));
+      if (miss) {
+        const o = x.s.options[0];
+        li.appendChild(tradeButton(x.s.options.length === 1 && o !== "Produce" && !GENERAL.has(o) && !PARENTS[o] ? o : null));
+      }
+      shop.appendChild(li);
+    });
+    $("shop-empty").hidden = rows.length > 0;
+    $("shop-empty").textContent = wanted.length ? "No ingredients known for these dishes yet." : "Add the dishes you want: what they need shows here.";
+    // Add dishes: learned recipes not on the list yet.
+    const q = ($("want-search").value || "").trim().toLowerCase();
+    const add = $("want-add");
+    add.replaceChildren();
+    const names = new Set(wanted.map(function (w) { return w.n; }));
+    const pool = learnedRecipes().filter(function (r) { return !names.has(r.name) && !r.mystery && !r.feast && (!q || r.name.toLowerCase().indexOf(q) !== -1); })
+      .sort(function (a, b) { return a.name.localeCompare(b.name); });
+    pool.forEach(function (r) {
+      const li = el("li", "want-add-row");
+      const b = el("button", "want-add-btn");
+      b.type = "button";
+      b.appendChild(el("span", "want-tick"));
+      b.appendChild(el("span", null, r.name));
+      b.addEventListener("click", function () { wanted.push({ n: r.name, c: 1 }); saveWant(); });
+      li.appendChild(b);
+      add.appendChild(li);
+    });
+    $("want-add-empty").hidden = pool.length > 0;
+    $("want-add-empty").textContent = learnedRecipes().length ? "No other learned dish by that name." : "No learned recipes yet. In Omnidex → Recipes, tick a recipe once you've cooked it.";
+  }
+  const STORE_CSUB = "pp.cooksub.v1";
+  let cookSub = load(STORE_CSUB, "have") === "want" ? "want" : "have";
+  function setCookSub(m) {
+    cookSub = m === "want" ? "want" : "have";
+    save(STORE_CSUB, cookSub);
+    document.querySelectorAll("#cook-sub button").forEach(function (b) {
+      const on = b.dataset.csub === cookSub;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    $("have-view").hidden = cookSub !== "have";
+    $("want-view").hidden = cookSub !== "want";
+    if (cookSub === "want") renderWant();
+  }
+
   function renderCook() {
     const can = [], almost = [];
     const learned = learnedRecipes();
     learned.forEach(function (r) {
       const miss = missingSlots(r);
       if (miss === null) return;
-      if (miss.length === 0) can.push(r);
-      else if (miss.length === 1 && pantry.size) almost.push({ r: r, note: miss[0].label, trade: miss[0].options[0] });
+      if (miss.length === 0) { can.push(r); return; }
+      if (!pantry.size) return;
+      // Short only on quality: say which colour it needs.
+      if (missingSlots(r, true).length === 0) {
+        almost.push({ r: r, note: miss.map(function (s) { return QCOL[SLOT_Q[s.quality]] + " " + s.options.join(" or "); }).join(", "), q: true });
+      } else if (miss.length === 1) almost.push({ r: r, note: miss[0].label, trade: miss[0].options[0] });
     });
     const fxPick = $("cook-fx") ? $("cook-fx").value : "";
     if (fxPick) {
@@ -1190,8 +1440,10 @@
     $("cook-can-empty").textContent = !learned.length
       ? "No learned recipes yet. In Omnidex → Recipes, tick a recipe once you've cooked it: its ingredients unlock here."
       : pantry.size ? "Nothing yet with these ingredients." : "Tick some ingredients to see what you can cook.";
-    fillList($("cook-almost"), null, almost.map(function (a) { return renderRow(a.r, { open: true, missing: a.note, trade: a.trade }); }));
+    fillList($("cook-almost"), null, almost.map(function (a) { return renderRow(a.r, { open: true, missing: a.note, trade: a.trade, needQ: a.q }); }));
+    if (cookSub === "want") renderWant();
     $("cook-almost-title").hidden = almost.length === 0;
+    $("cook-almost-title").lastChild.textContent = almost.some(function (a) { return a.q; }) ? "Missing one ingredient, or a better colour" : "Missing just one ingredient";
     const jump = $("cook-jump");
     jump.hidden = !pantry.size;
     jump.textContent = can.length
@@ -1395,7 +1647,7 @@
     const c = {};
     CATS.forEach(function (k) { c[k] = Array.from(caught[k]); });
     return { app: "petit-planet-guide", version: 2, exported: new Date().toISOString(),
-      settings: settings, caught: c, quality: quality, pantry: Array.from(pantry), pantryQty: pantryQty };
+      settings: settings, caught: c, quality: quality, pantry: Array.from(pantry), pantryQty: pantryQty, wanted: wanted };
   }
   function applySnapshot(data) {
     if (!data || data.app !== "petit-planet-guide" || !data.caught) throw new Error("bad file");
@@ -1409,7 +1661,9 @@
     if (data.pantry) { pantry.clear(); data.pantry.forEach(function (p) { pantry.add(p); }); save(STORE_COOK, data.pantry); }
     Object.keys(pantryQty).forEach(function (k) { delete pantryQty[k]; });
     if (data.pantryQty) Object.assign(pantryQty, data.pantryQty);
+    normQty(pantryQty);
     save(STORE_COOK_QTY, pantryQty);
+    if (data.wanted) { wanted.length = 0; data.wanted.forEach(function (w) { if (w && w.n && w.c > 0) wanted.push(w); }); save(STORE_WANT, wanted); }
     loadSettingsForm();
     setupCollectionControls();
     renderAll();
@@ -1631,8 +1885,14 @@
     $("cook-clear").addEventListener("click", function () {
       pantry.clear(); save(STORE_COOK, []);
       Object.keys(pantryQty).forEach(function (k) { delete pantryQty[k]; }); save(STORE_COOK_QTY, pantryQty);
+      editK = null;
       renderCookIngredients(); renderCook();
     });
+    document.querySelectorAll("#cook-sub button").forEach(function (b) {
+      b.addEventListener("click", function () { setCookSub(b.dataset.csub); });
+    });
+    $("want-search").addEventListener("input", renderWant);
+    setCookSub(cookSub);
     $("cook-jump").addEventListener("click", function () {
       const target = $("cook-can").children.length ? $("cook-can").previousElementSibling : $("cook-almost-title");
       target.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1737,14 +1997,23 @@
     catchableNow: catchableNow, renderHome: renderHome, artUrl: artUrl, nowWeather: nowWeather,
     setCaught: function (item, on) { if (on) caught[item.cat].add(item.name); else caught[item.cat].delete(item.name); saveCaught(); renderAll(); },
     realSeason: realSeason, autoTime: autoTime, setNowWeather: setNowWeather, stepLevel: stepLevel, levelRange: LEVEL_RANGE,
-    // Put harvested crops in the Cook basket: { "Potato": 6, ... }.
+    // Put harvested crops in the Cook basket: { "Potato": [grey, blue, purple, gold, rainbow], ... } (a number = grey).
     addToBasket: function (counts) {
-      Object.keys(counts).forEach(function (k) { if (!counts[k]) return; pantry.add(k); pantryQty[k] = (pantryQty[k] || 0) + counts[k]; });
+      Object.keys(counts).forEach(function (k) {
+        const c = typeof counts[k] === "number" ? [counts[k], 0, 0, 0, 0] : counts[k];
+        if (!c || !c.some(function (n) { return n > 0; })) return;
+        pantry.add(k);
+        const a = pantryQty[k] || [0, 0, 0, 0, 0];
+        c.forEach(function (n, i) { a[i] += n || 0; });
+        pantryQty[k] = a;
+      });
       save(STORE_COOK_QTY, pantryQty);
       save(STORE_COOK, Array.from(pantry));
       renderCookIngredients(); renderCook();
     },
     openItem: function (cat, name) { currentCat = cat; $("col-search").value = name; openRows.add(cat + ":" + name); setupCollectionControls(); renderCollection(); showView("collection"); },
+    // Open Cook → What can I cook? on "have" or "want".
+    openCook: function (sub) { setCookMode("cook"); setCookSub(sub); showView("cook"); },
     openCat: function (cat) { currentCat = cat; $("col-search").value = ""; setupCollectionControls(); renderCollection(); showView("collection"); }
   };
   document.dispatchEvent(new Event("ppapp-ready"));

@@ -307,13 +307,19 @@
         <p class="empty" id="str-empty" hidden></p>
       </div>
       <div id="cook-view">
+      <div class="seg sub" id="cook-sub" role="group" aria-label="What can I cook?">
+        <button type="button" data-csub="have" class="active" aria-pressed="true">I have</button>
+        <button type="button" data-csub="want" aria-pressed="false">I want</button>
+      </div>
+      <div id="have-view">
       <div class="panel">
         <h2><span data-ico="sparkle"></span>My ingredients</h2>
-        <p class="hint">Tick what you have. Only ingredients your learned recipes use are listed.</p>
+        <p class="hint">Tick what you have. Tap an item in the basket to set how many and their colour. Only ingredients your learned recipes use are listed.</p>
         <div class="basket" id="cook-basket">
           <div class="basket-head"><span class="basket-title">In my basket</span>
             <button type="button" class="btn small light" id="cook-clear">Clear all</button></div>
           <div class="basket-items" id="cook-basket-items"></div>
+          <div class="basket-edit" id="cook-basket-edit" hidden></div>
         </div>
         <div class="ing-tabs" id="ing-tabs" role="tablist" aria-label="Ingredient group"></div>
         <div id="cook-ingredients"></div>
@@ -325,6 +331,29 @@
       <p class="empty" id="cook-can-empty" hidden></p>
       <h2 class="section-title" id="cook-almost-title"><span data-ico="sparkle"></span>Missing just one ingredient</h2>
       <ul class="rows" id="cook-almost"></ul>
+      </div>
+      <div id="want-view" hidden>
+        <div class="panel">
+          <h2><span data-ico="sparkle"></span>Dishes I want</h2>
+          <p class="hint">Top of the list comes first: your basket is shared out from the top down, using the lowest colour that will do.</p>
+          <ol class="want-list" id="want-list"></ol>
+          <p class="empty" id="want-empty">Nothing yet: add dishes below.</p>
+        </div>
+        <div class="panel">
+          <h2><span data-ico="sparkle"></span>Shopping list</h2>
+          <p class="hint">What the whole list needs: in your basket / needed.</p>
+          <ul class="shop-list" id="shop-list"></ul>
+          <p class="empty" id="shop-empty" hidden></p>
+        </div>
+        <div class="panel">
+          <h2><span data-ico="sparkle"></span>Add dishes</h2>
+          <label class="searchbox"><span data-ico="search"></span>
+            <input type="search" id="want-search" autocomplete="off" placeholder="Search your learned recipes" aria-label="Search your learned recipes">
+          </label>
+          <ul class="want-add" id="want-add"></ul>
+          <p class="empty" id="want-add-empty" hidden></p>
+        </div>
+      </div>
       </div>
     </section>
 
@@ -460,6 +489,7 @@
               <button type="button" data-mark="strange"><span class="badge strange"></span>Strange</button>
               <button type="button" data-mark="dream"><span class="badge dream"></span>Dreamcrown</button>
               <button type="button" data-mark="radiant"><span class="badge radiant"></span>Radiant</button>
+              <button type="button" data-mark="stunted"><span class="badge stunted"></span>Stunted</button>
               <button type="button" data-mark="yield"><span class="ydot"></span>More yield</button>
             </div>
             <div class="markchips" id="fert-opts" role="group" aria-label="Fertiliser" hidden>

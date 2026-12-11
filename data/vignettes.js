@@ -63,5 +63,11 @@ window.PP_DATA.vignettes = {
     8: ["Master Scenecrafter", "Increase Blueprint customization and saving limits · Discover new Vignettes"],
     9: ["Grandmaster of Art", "Increase Blueprint customization and saving limits"]
   },
-  need: { 6: 10 }
+  need: { 6: 10 },
+  // Decorating level rewards (owner's game screens, Dec 2026): [kind, furniture slug or null, name]. "?" = not known yet.
+  rewards: {
+    2: ["card", "spring-meadow-patch", "Spring Meadow Patch"], 3: ["card", "rounded-wooden-stand", "Rounded Wooden Stand"],
+    4: ["card", "breezy-bloom-dining-table", "Breezy Bloom Dining Table"], 5: ["card", "good-eats-lightbox-sign", "Good Eats Lightbox Sign"],
+    6: ["card", "pepper-streetlamp", "Pepper Streetlamp"], 7: ["?"], 8: ["?"], 9: ["title", null, "Grandmaster"]
+  }
 };

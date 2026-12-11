@@ -409,8 +409,6 @@
       const dc = card("deco", "deco", "Decorating", D,
         dn ? [[need ? "Set up " + need + " vignettes in total (" + Math.min(have, need) + "/" + need + ")" : "Set up more vignettes (" + have + " so far)"]] : null,
         dn ? "Lv. " + (D + 1) + ": " + dn[1] : "");
-      dc.classList.add("sk-link");
-      dc.addEventListener("click", function (e) { if (!e.target.closest("button")) VG.open(); });
       grid.appendChild(dc);
     }
 
@@ -421,7 +419,167 @@
       vn ? "Lv. " + (V + 1) + ": " + vn : ""));
 
     box.appendChild(grid);
-    box.appendChild(el("p", "hint", "Use + and − when you level up in the game."));
+    // Tap a card for every level and its rewards; + and − only step the level.
+    ["luca", "chef", "farming", "deco", "delivery"].forEach(function (k, i) {
+      const c = grid.querySelector(".k-" + SKILL[k].kind);
+      if (!c) return;
+      c.classList.add("sk-link");
+      c.addEventListener("click", function (e) { if (!e.target.closest("button")) openLevels(k); });
+    });
+    box.appendChild(el("p", "hint", "Tap a skill to see every level and its rewards. Use + and − when you level up in the game."));
+  }
+
+  // ---------- Level detail: every level of a skill, laid out like the game's skill book ----------
+  const SKILL = {
+    luca: { kind: "planet", name: "Planet" },
+    chef: { kind: "chef", name: "Cooking", go: ["Cook › I have", function () { A.openCook("have"); }] },
+    farming: { kind: "farming", name: "Farming", go: ["What to grow", function () {
+      A.showView("dough"); const b = document.querySelector('#dough-switch [data-dmode="grow"]'); if (b) b.click(); }] },
+    deco: { kind: "deco", name: "Decorating", go: ["Vignettes", function () { if (window.PPVignettes) window.PPVignettes.open(); }] },
+    delivery: { kind: "delivery", name: "Delivery", go: ["Cook › I want", function () { A.openCook("want"); }] }
+  };
+  let lvOpen = null, lvPick = null;
+  function titlePic(name) { return { src: "img/rewards/title-badge.webp", cls: "title", name: "Title: " + name }; }
+  // One entry per level: { n, rewards: [..], need: "what it takes" or null, pic, reached, current }.
+  function levelRows(k) {
+    const s = A.settings, rows = [];
+    const split = function (t) { return t ? t.split(" · ") : []; };
+    const titled = function (r, list) {
+      list.forEach(function (t) { const m = /^Title: (.+)$/.exec(t); if (m) r.pic = titlePic(m[1]); });
+      return r;
+    };
+    if (k === "luca") {
+      const L = s.luca;
+      for (let n = 1; n <= 40; n++) {
+        let need = null;
+        if (n > 1) {
+          need = jarsFor(n) + " Jars of Luca";
+          if (n > L) { let go = 0; for (let x = L + 1; x <= n; x++) go += jarsFor(x) || 0; need += " · " + go + " to go"; }
+          if (MEMO[n] !== undefined) need += " · " + (MEMO[n] ? "Memo task: " + MEMO[n] : "a Memo task");
+        }
+        const rw = split(lucaUnlock(n));
+        rows.push(titled({ n: n, rewards: rw, need: need, reached: n <= L, current: n === L }, rw));
+      }
+    } else if (k === "chef") {
+      const C = s.chef, learned = A.learnedRecipes().length;
+      for (let n = 2; n <= 10; n++) {
+        const c = COOK[n], rw = split(c[1]);
+        rows.push(titled({ n: n, rewards: rw, need: c[0] + (c[2] && n > C ? " (" + Math.min(learned, c[2]) + "/" + c[2] + ")" : ""),
+          reached: n <= C, current: n === C }, rw));
+      }
+    } else if (k === "farming") {
+      // A Farming page lists tasks; doing them gives its rewards and the next level. Your page = your level.
+      const F = s.farming, f = s.farm || {}, logged = (f.log || []).length;
+      for (let n = 1; n <= 12; n++) {
+        const p = FARM[n], rw = split(p[1]);
+        rows.push(titled({ n: n, rewards: rw, needLabel: "Tasks", need: p[0] + (n === F && /Harvest/.test(p[0]) ? " · " + logged + " crop" + (logged === 1 ? "" : "s") + " logged in the app" : ""),
+          reached: n < F, current: n === F }, rw));
+      }
+    } else if (k === "deco") {
+      const VG = window.PPVignettes, VD = window.PP_DATA.vignettes || {};
+      const D = s.deco || 1, lv = (VG && VG.levels()) || {}, need = (VG && VG.need()) || {}, have = VG ? VG.count() : 0;
+      const FP = window.PPFurniture;
+      for (let n = 1; n <= 9; n++) {
+        if (!lv[n]) continue;
+        const r = { n: n, rewards: split(lv[n][1]), reached: n <= D, current: n === D,
+          need: n === 1 ? null : need[n] ? "Set up " + need[n] + " vignettes in total" + (n > D ? " (" + Math.min(have, need[n]) + "/" + need[n] + ")" : "") : "Not known yet" };
+        const g = (VD.rewards || {})[n];
+        if (g && g[0] === "card") {
+          const piece = FP && FP.piece && FP.piece(g[1]);
+          r.pic = { src: piece && piece.pic ? "img/furniture/" + g[1] + ".webp" : "img/rewards/" + g[1] + ".webp", cls: "card", name: "Inspo Card: " + g[2],
+            slug: piece ? g[1] : null };
+        } else if (g && g[0] === "title") r.pic = titlePic(g[2]);
+        else if (g && g[0] === "?") r.unknownPic = true;
+        rows.push(r);
+      }
+    } else if (k === "delivery") {
+      const V = s.delivery || 1;
+      for (let n = 1; n <= 8; n++) {
+        const rw = split(DELIVERY[n]);
+        rows.push(titled({ n: n, rewards: rw, need: n === 1 ? null : "Complete " + DELIVERY_ORDERS[n] + " orders in total", reached: n <= V, current: n === V }, rw));
+      }
+    }
+    return rows;
+  }
+  function closeLevels() { lvOpen = null; lvPick = null; const sh = $("lv-sheet"); if (sh) sh.hidden = true; }
+  function openLevels(k) { lvOpen = k; lvPick = null; renderLevels(true); }
+  function renderLevels(scroll) {
+    const k = lvOpen;
+    let sh = $("lv-sheet");
+    if (!k) { if (sh) sh.hidden = true; return; }
+    if (!sh) { sh = el("div", "craft-sheet lv-sheet"); sh.id = "lv-sheet"; sh.setAttribute("role", "dialog"); document.body.appendChild(sh); }
+    const sk = SKILL[k], cur = A.settings[k] || A.levelRange[k][0];
+    sh.className = "craft-sheet lv-sheet k-" + sk.kind;
+    sh.setAttribute("aria-label", sk.name + " levels");
+    sh.hidden = false;
+    const keepTop = sh.scrollTop;
+    sh.replaceChildren();
+    const head = el("div", "lv-head");
+    const pic = el("img", "lv-portrait"); pic.src = BADGE[sk.kind]; pic.alt = "";
+    head.appendChild(pic);
+    const id = el("div", "lv-id");
+    id.appendChild(el("b", "lv-sname", sk.name));
+    id.appendChild(el("span", "lv-cur", "Lv. " + cur));
+    head.appendChild(id);
+    if (sk.go) {
+      const go = el("button", "btn small lv-go", sk.go[0]); go.type = "button";
+      go.addEventListener("click", function () { closeLevels(); sk.go[1](); });
+      head.appendChild(go);
+    }
+    const x = el("button", "cs-close", "✕"); x.type = "button"; x.setAttribute("aria-label", "Close");
+    x.addEventListener("click", closeLevels);
+    head.appendChild(x);
+    sh.appendChild(head);
+    const ol = el("ol", "lv-track");
+    let target = null;
+    const rows = levelRows(k);
+    rows.forEach(function (r, i) {
+      const li = el("li", "lv-row" + (r.reached ? " reached" : "") + (r.current ? " current" : "") + (rows[i + 1] && rows[i + 1].reached ? " line-on" : ""));
+      li.appendChild(el("span", "lv-node", r.reached ? "★" : "◆"));
+      const card = el("div", "lv-card");
+      const tile = el("span", "lv-tile");
+      tile.appendChild(el("small", null, "Level"));
+      tile.appendChild(el("b", null, String(r.n)));
+      card.appendChild(tile);
+      const body = el("div", "lv-body");
+      const ul = el("ul", "lv-rewards");
+      r.rewards.forEach(function (t) { ul.appendChild(el("li", null, t)); });
+      body.appendChild(ul);
+      if (r.pic && r.rewards.indexOf(r.pic.name) === -1) body.appendChild(el("span", "lv-picname", r.pic.name));
+      if (r.unknownPic) body.appendChild(el("span", "lv-picname", "Reward not known yet"));
+      if (r.need) body.appendChild(el("span", "lv-need" + (r.need === "Not known yet" ? " unknown" : ""), (r.needLabel || "To reach") + ": " + r.need));
+      if (lvPick === r.n) {
+        const mine = el("button", "btn small lv-mine", r.current ? "This is your level" : "This is my level");
+        mine.type = "button"; mine.disabled = r.current;
+        mine.addEventListener("click", function (e) { e.stopPropagation(); lvPick = null; A.stepLevel(k, r.n - cur); renderLevels(false); });
+        body.appendChild(mine);
+      }
+      card.appendChild(body);
+      if (r.pic || r.unknownPic) {
+        const pc = el(r.pic && r.pic.slug ? "button" : "span", "lv-pic " + (r.pic ? r.pic.cls : "unknown"));
+        if (r.pic) {
+          const im = el("img"); im.src = r.pic.src; im.alt = r.pic.name; im.loading = "lazy"; pc.appendChild(im);
+          pc.title = r.pic.name;
+          if (r.pic.slug) {
+            pc.type = "button";
+            pc.addEventListener("click", function (e) { e.stopPropagation(); if (window.PPInspo) { closeLevels(); window.PPInspo.openDetail(r.pic.slug); } });
+          }
+        } else pc.textContent = "?";
+        card.appendChild(pc);
+      }
+      const st = el("span", "lv-state" + (r.reached ? " done" : ""), r.reached ? "✓" : "🎁");
+      st.title = r.reached ? "Reached" : "Still to come";
+      card.appendChild(st);
+      li.appendChild(card);
+      li.addEventListener("click", function () { lvPick = lvPick === r.n ? null : r.n; renderLevels(false); });
+      ol.appendChild(li);
+      if (!target && !r.reached) target = li;
+    });
+    sh.appendChild(ol);
+    if (scroll) {
+      const t = target || ol.lastChild;
+      sh.scrollTop = Math.max(0, t.offsetTop - head.offsetHeight - 40);
+    } else sh.scrollTop = keepTop;
   }
 
   // ---------- Plants tile (next to Fish, Bugs, Shore and Recipes) ----------
@@ -452,6 +610,7 @@
 
   function render() {
     if (!A) return;
+    if (lvOpen) renderLevels(false);
     renderBanner();
     renderDaily();
     renderFinish();
@@ -471,6 +630,14 @@
       c.checked = !daily().off;
       c.addEventListener("change", function () { const d = daily(); d.off = !c.checked; A.saveSettings(); renderDaily(); });
     }
+    // My planet: tap a level badge for its levels (the + and − buttons only step it).
+    document.querySelectorAll(".levels-row .lv-badge").forEach(function (b) {
+      const st = b.querySelector("[data-step]");
+      if (!st) return;
+      b.classList.add("sk-link");
+      b.addEventListener("click", function (e) { if (!e.target.closest("button")) openLevels(st.dataset.step); });
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && lvOpen) closeLevels(); });
     // The day can turn over while the app stays open.
     setInterval(function () { if (A.settings.daily && A.settings.daily.day !== dayKey()) renderDaily(); }, 60000);
     render();
