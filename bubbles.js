@@ -28,7 +28,7 @@
     let host = $("bubbles");
     if (!host) { host = el("div", "bubbles"); host.id = "bubbles"; document.body.appendChild(host); }
     host.replaceChildren();
-    ["plan", "basket", "toolbox"].forEach(function (k) {
+    ["basket", "toolbox", "plan"].forEach(function (k) {
       const n = count(k);
       if (!on(k) || hidden[k] || !n) return;
       const b = el("button", "bubble b-" + k + (open === k ? " on" : ""));
