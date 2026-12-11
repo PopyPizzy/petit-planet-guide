@@ -755,7 +755,7 @@ window.PP_DATA.furniture = {
     ["music-tile-so","Music Tile: So","other","","",16,null,null,1],
     ["music-tile-ti","Music Tile: Ti","other","","",16,null,null,1],
     ["nelumbra-bench","Nelumbra Bench","other","","",null,"Broken Wood x4","nelumbra",1],
-    ["nelumbra-round-table","Nelumbra Round Table","other","","",null,"Broken Wood x4, Stone x2","nelumbra",1],
+    ["nelumbra-round-table","Nelumbra Round Table","living","Tables","2 by 2",17,"Broken Wood x4, Stone x2","nelumbra",1],
     ["ol-trusty-scarecrow","Ol' Trusty Scarecrow","other","","1 by 1",96,"Wheat x5, Broken Wood x10",null,1],
     ["oldtown-utility-pole","Oldtown Utility Pole","other","","1 by 1",70,null,null,1],
     ["paper-boat-lantern","Paper Boat Lantern","other","","",104,null,null,1],
