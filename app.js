@@ -1138,10 +1138,18 @@
     return lab;
   }
   // The basket: one chip per item, with a dot and a count per colour.
+  // "Rice, Fish aren't counted: count them to track them", under a basket or toolbox.
+  function uncWarn(after, names) {
+    let w = after.nextElementSibling;
+    if (!w || !w.classList.contains("unc-warn")) { w = el("p", "unc-warn"); after.after(w); }
+    w.hidden = !names.length;
+    w.textContent = names.length ? "⚠ " + names.join(", ") + (names.length > 1 ? " aren't counted: count them to track them." : " isn't counted: count it to track it.") : "";
+  }
   function renderBasketChips() {
     const items = Array.from(pantry).sort();
     $("cook-basket").hidden = items.length === 0 && !made.length;
     $("cook-clear").hidden = items.length === 0;
+    uncWarn($("cook-basket-items"), items.filter(function (k) { return !pantryQty[k]; }));
     renderMade();
     const bi = $("cook-basket-items");
     bi.replaceChildren();
@@ -1323,15 +1331,17 @@
     const r = recipeNamed(n);
     const res = allocate([{ n: n, c: 1 }]).dishes[0];
     const parts = r ? r.ingredients.map(function () { return null; }) : [];
+    const took = [];
     res.taken.forEach(function (x) {
       if (x.i != null) parts[x.i] = { k: x.k, t: x.t };
       const a = pantryQty[x.k];
       if (!a) return;
+      if (a[x.t] > 0) took.push({ k: x.k, t: x.t });
       a[x.t] = Math.max(0, a[x.t] - 1);
       if (!a.some(function (v) { return v > 0; })) { delete pantryQty[x.k]; pantry.delete(x.k); }
     });
     save(STORE_COOK_QTY, pantryQty); save(STORE_COOK, Array.from(pantry));
-    made.push({ n: n, h: r ? (qualityOf(r) || 1) : 1, parts: parts, at: Date.now() });
+    made.push({ n: n, h: r ? (qualityOf(r) || 1) : 1, parts: parts, took: took, at: Date.now() });
     saveMade();
     renderCookIngredients(); renderCook();
   }
@@ -1347,6 +1357,28 @@
   function takeMade(n) {
     for (let i = made.length - 1; i >= 0; i--) if (made[i].n === n) { const m = made.splice(i, 1)[0]; saveMade(); return m; }
     return null;
+  }
+  // The bin: Cooked by mistake. Takes the dish back out and puts its ingredients back in the basket.
+  function undoMade(n) {
+    const m = takeMade(n);
+    if (!m) return;
+    (m.took || []).forEach(function (x) {
+      pantry.add(x.k);
+      const a = pantryQty[x.k] || [0, 0, 0, 0, 0];
+      a[x.t]++;
+      pantryQty[x.k] = a;
+    });
+    save(STORE_COOK_QTY, pantryQty); save(STORE_COOK, Array.from(pantry));
+    if (soldOpen === n && !made.some(function (x) { return x.n === n; })) soldOpen = null;
+    soldMsg = null;
+    renderCookIngredients(); renderCook();
+  }
+  function binBtn(label, fn) {
+    const b = el("button", "bin-btn");
+    b.type = "button"; b.title = label; b.setAttribute("aria-label", label);
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/></svg>';
+    b.addEventListener("click", fn);
+    return b;
   }
   function fmt(n) { return Number(n).toLocaleString("en-US"); }
   function renderMade() {
@@ -1364,6 +1396,7 @@
       row.appendChild(el("span", "made-name", g.n));
       row.appendChild(el("b", "made-c", "×" + g.c));
       row.appendChild(smallBtn("Sold", "Sold one " + g.n, function () { soldOpen = soldOpen === g.n ? null : g.n; soldMsg = null; renderMade(); }, "made-sold"));
+      row.appendChild(binBtn("Cooked by mistake: remove one " + g.n + " and put its ingredients back", function () { undoMade(g.n); }));
       row.appendChild(smallBtn("−", "One less " + g.n + " (gave it, placed it or ate it)", function () { takeMade(g.n); if (soldOpen === g.n && !made.some(function (m) { return m.n === g.n; })) soldOpen = null; soldMsg = null; renderCookIngredients(); renderCook(); }));
       host.appendChild(row);
       if (soldOpen === g.n) host.appendChild(soldBox(g.n));
@@ -2272,7 +2305,7 @@
     },
     openItem: function (cat, name) { currentCat = cat; $("col-search").value = name; openRows.add(cat + ":" + name); setupCollectionControls(); renderCollection(); showView("collection"); },
     // Open Cook → What can I cook? on "have" or "want".
-    renderBasketBest: renderBasketBest, cookDish: cookDish, itemRow: dishRow, smallBtn: smallBtn, fmt: fmt,
+    renderBasketBest: renderBasketBest, cookDish: cookDish, itemRow: dishRow, smallBtn: smallBtn, fmt: fmt, binBtn: binBtn, uncWarn: uncWarn,
     // Crops shared with the Craft toolbox: [grey..rainbow] counts, "some" (in the basket, not counted) or null.
     basketGet: function (k) { return pantryQty[k] ? pantryQty[k].slice() : pantry.has(k) ? "some" : null; },
     basketSet: function (k, a) {

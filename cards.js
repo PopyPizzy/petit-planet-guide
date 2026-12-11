@@ -602,7 +602,12 @@
   function craftedOne(slug) {
     const c = BYC[slug];
     if (!c) return;
-    c.mats.forEach(function (m) { changeHave(m[0], -m[1]); });
+    // what it really took (counted materials only) and what the Omnidex said before, for the bin
+    const took = [];
+    c.mats.forEach(function (m) { const h = haveOf(m[0]); if (h != null && h !== Infinity) took.push([m[0], Math.min(h, m[1])]); changeHave(m[0], -m[1]); });
+    const undo = bag("craftUndo");
+    (undo[slug] = undo[slug] || []).push({ took: took, wc: crafted(slug) ? 1 : 0, wo: !c.gift && FP.owned(slug) ? 1 : 0 });
+    if (undo[slug].length > 20) undo[slug].shift();
     bag("fcraft")[slug] = 1;
     setLearned(slug, true);
     if (!c.gift) FP.markOwned(slug);
@@ -675,6 +680,7 @@
       b.addEventListener("click", function () { tbEdit = tbEdit === m ? null : m; renderCraft(); });
       bi.appendChild(b);
     });
+    A.uncWarn(bi, items.filter(function (m) { return haveOf(m) === Infinity; }));
     // editor
     const ed = $("tb-edit");
     ed.replaceChildren();
@@ -715,6 +721,7 @@
       row.appendChild(A.el("span", "made-name", c.name));
       row.appendChild(A.el("b", "made-c", "×" + shelf[s]));
       row.appendChild(A.smallBtn("Sold", "Sold one " + c.name, function () { soldOpen = soldOpen === s ? null : s; soldMsg = null; renderCraft(); }, "made-sold"));
+      row.appendChild(A.binBtn("Crafted by mistake: remove one " + c.name + " and put its materials back", function () { undoCraft(s); }));
       row.appendChild(A.smallBtn("−", "One less " + c.name + " (placed it or gave it away)", function () { takeShelf(s); soldMsg = null; save(); }));
       sh.appendChild(row);
       if (soldOpen === s) sh.appendChild(soldBox(c));
@@ -750,6 +757,19 @@
       fs.appendChild(lab);
     });
     host.appendChild(fs);
+  }
+  // The bin: Crafted by mistake. Puts the materials back and, if that was the first one, un-ticks crafted / owned.
+  function undoCraft(s) {
+    const c = BYC[s], undo = bag("craftUndo"), u = (undo[s] || []).pop();
+    if (undo[s] && !undo[s].length) delete undo[s];
+    takeShelf(s);
+    if (u) {
+      u.took.forEach(function (x) { changeHave(x[0], x[1]); });
+      if (!u.wc) delete bag("fcraft")[s];
+      if (!u.wo && c && !c.gift) delete bag("furniture")[s];
+    }
+    soldMsg = null;
+    save();
   }
   function takeShelf(s) { const sh = bag("crafted"); if (sh[s] > 1) sh[s]--; else delete sh[s]; if (soldOpen === s && !sh[s]) soldOpen = null; }
   function soldBox(c) {
