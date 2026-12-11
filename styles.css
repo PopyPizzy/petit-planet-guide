@@ -2060,8 +2060,6 @@ span.dy-fam { cursor: default; }
 .catbar button { flex-shrink: 0; scroll-snap-align: center; }
 @media (max-width: 430px) { .catbar { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
   mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%); } }
-.catbar .cat-img { width: 30px; height: 30px; border-radius: 9px; display: block; }
-.catbar button.active .cat-img { box-shadow: 0 0 0 2px #fff8; }
 
 .vg-level { background: var(--panel-2); border-radius: 16px; padding: 9px 12px; margin: 0 0 10px; display: grid; gap: 3px; }
 .vg-lvtext, .vg-lvnext { margin: 0; font-weight: 700; font-size: 0.88rem; }
