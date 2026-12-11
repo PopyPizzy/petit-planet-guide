@@ -1,7 +1,7 @@
 // Hair dye: the shades you've unlocked on each hairstyle (Base colour and Highlights, 10 colour families × 6 shades),
 // your Tags and bubbles, and which flowers to dye with for the family you want next.
-// Kept in settings.hdye = { hairSlug: { b: { family: bitmask }, h: { ... } } }, settings.dyeTags and settings.bstock
-// (the flowers you have, shared with Breed › My beds).
+// Kept in settings.hdye = { hairSlug: { b: { family: bitmask }, h: { ... } } }, settings.dyeTags and settings.fpicked
+// (picked flowers you have, shared with the Craft toolbox; stems for breeding are separate, in Breed › My beds).
 (function () {
   "use strict";
   const STORE = "pp.dye.v1";
@@ -27,7 +27,7 @@
   // What a flower dyes on its own: its colour, or (two-colour flowers, a guess) its two colours mixed.
   function alone(f) { return f.cols.length === 1 ? f.cols[0] : mixOf(f.cols[0], f.cols[1]); }
   function need(f) { return D.need[f.grade] || 30; }
-  function stock() { if (!A.settings.bstock || typeof A.settings.bstock !== "object") A.settings.bstock = {}; return A.settings.bstock; }
+  function stock() { if (!A.settings.fpicked || typeof A.settings.fpicked !== "object") A.settings.fpicked = {}; return A.settings.fpicked; }   // picked flowers (not the stems in My beds)
   function have(name) { return stock()[name] || 0; }
   function owned(h) { return h.start || !!(A.settings.wardrobe && A.settings.wardrobe[h.slug]); }
   function hairList() { return HAIRS.filter(function (h) { return st.all || owned(h); }); }
@@ -204,9 +204,9 @@
     const rel = {};
     if (fam) ways(fam).forEach(function (w) { w.fs.forEach(function (f) { rel[f.name] = 1; }); });
     const bred = breedable();
-    box.appendChild(el("summary", null, "My flowers" + (fam ? " for " + FAM_NAME[fam] : "") + (n ? " (" + n + " kinds)" : "")));
+    box.appendChild(el("summary", null, "My picked flowers" + (fam ? " for " + FAM_NAME[fam] : "") + (n ? " (" + n + " kinds)" : "")));
     box.appendChild(el("p", "hint", (fam ? "Only the flowers that can make " + FAM_NAME[fam] + ". " : "") +
-      "Flowers in your Omnidex; faded ones you could breed next. Shared with Breed › My beds. A dye takes 30 grey, 3 blue, 2 purple or 1 gold flower (of each, with two kinds)."));
+      "Flowers in your Omnidex; faded ones you could breed next. Picked flowers, shared with the Craft toolbox (stems you plant are separate, in Breed › My beds). A dye takes 30 grey, 3 blue, 2 purple or 1 gold flower (of each, with two kinds)."));
     const groups = D.fams.map(function (f) { return { k: f, t: FAM_NAME[f], fs: [] }; }).concat([{ k: "two", t: "Two colours", fs: [] }]);
     Object.keys(FL).forEach(function (k) {
       const x = FL[k];

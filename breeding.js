@@ -418,7 +418,7 @@
     return box;
   }
   // ---------- My beds: flowers you have, bed layouts, and beds you're running ----------
-  // settings.bstock = { "White Lily": 6, ... } (how many you own); settings.beds = [{ id, kind, w, h, cells, start, log }].
+  // settings.bstock = { "White Lily": 6, ... } (stems you own to plant; picked flowers are settings.fpicked, for Dye and Craft); settings.beds = [{ id, kind, w, h, cells, start, log }].
   // A bud grows on an empty tile touching both parents of a pair (diagonals count); every touching pair counts.
   const CAP = 10; // new flowers per kind per day
   function stock() { if (!A.settings.bstock || typeof A.settings.bstock !== "object") A.settings.bstock = {}; return A.settings.bstock; }
@@ -499,7 +499,7 @@
       if (!p) return { g: null, note: "Tick the colours you want." };
       if (src === "have") {
         const best = mostFrom(K, p, { a: haveN(K, p.a), b: haveN(K, p.b) });
-        return best || { g: null, note: "Not enough parents: add the " + fl(K, p.a) + (p.a === p.b ? "" : " and " + fl(K, p.b)) + " you have in My flowers (below)." };
+        return best || { g: null, note: "Not enough parents: add the " + fl(K, p.a) + (p.a === p.b ? "" : " and " + fl(K, p.b)) + " you have in My stems (below)." };
       }
       // Whichever needs fewer parents: a checkerboard, or blocks of 4 (8 bud tiles each).
       const want = st.order[K.kind][picked[0]], b = checkerFor(K, p, want), list = [];
@@ -524,7 +524,7 @@
           list.push(p); added = true;
         });
       }
-      if (!list.length) return { g: null, note: "Not enough parents for these colours: add the flowers you have in My flowers (below). A block needs 2 of each parent." };
+      if (!list.length) return { g: null, note: "Not enough parents for these colours: add the stems you have in My stems (below). A block needs 2 of each parent." };
       return blocks(list);
     }
     if (m === "order") {
@@ -577,8 +577,8 @@
     if (st.stockOpen) box.open = true;
     box.addEventListener("toggle", function () { st.stockOpen = box.open; keep(); });
     const n = K.colours.reduce(function (s, x) { return s + haveN(K, x.c); }, 0);
-    box.appendChild(A.el("summary", null, "My " + (K.all ? "" : K.kind + " ") + "flowers (" + n + ")"));
-    box.appendChild(A.el("p", "hint", "How many of each colour you have to plant. Separate from the Omnidex ticks."));
+    box.appendChild(A.el("summary", null, "My " + (K.all ? "" : K.kind + " ") + "stems (" + n + ")"));
+    box.appendChild(A.el("p", "hint", "Stems you have to plant in beds: they can't be picked or spent. Picked flowers (for dyes and crafts) are counted apart, in Dye and the Craft toolbox."));
     let lastK = null;
     K.colours.forEach(function (x) {
       if (K.all && x.kind !== lastK) { lastK = x.kind; box.appendChild(A.el("div", "br-khead", x.kind)); }
@@ -608,7 +608,7 @@
     if (mode !== "variety") {
       const s2 = A.el("div", "seg br-src");
       s2.appendChild(A.el("span", "br-srclab", "Based on"));
-      [["have", "My flowers"], ["want", "How many I want"]].forEach(function (m) {
+      [["have", "My stems"], ["want", "How many I want"]].forEach(function (m) {
         const b = A.el("button", src === m[0] ? "active" : null, m[1]);
         b.type = "button"; b.setAttribute("aria-pressed", src === m[0] ? "true" : "false");
         b.addEventListener("click", function () { st.bsrc = m[0]; keep(); render(); });
@@ -829,7 +829,7 @@
   }
   // From Dye: the Tree of one flower, to breed a colour you're short of.
   function openTree(kind) { st.top = "breed"; st.mode = "flower"; st.kinds = [kind]; st.open = null; keep(); open(); window.scrollTo(0, 0); }
-  // From Dye's "Breed it": My beds › My order › My flowers, with that one colour picked.
+  // From Dye's "Breed it": My beds › My order › My stems, with that one colour picked.
   function openOrder(kind, colour) {
     st.top = "breed"; st.mode = "beds"; st.kinds = [kind]; st.bmode = "order"; st.bsrc = "have";
     st.pick = st.pick || {}; st.pick[kind] = {}; st.pick[kind][colour] = 1; st.open = null; keep();

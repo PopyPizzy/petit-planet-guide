@@ -499,7 +499,7 @@
   }
 
   // ---------- The toolbox: what you have of each material ----------
-  // Flowers are settings.bstock (shared with Flowers › My beds); crops are the Cook basket (a Plump or Strange crop
+  // Flowers are settings.fpicked, picked flowers (shared with Dye; stems for breeding are settings.bstock, apart); crops are the Cook basket (a Plump or Strange crop
   // is its purple colour, a plain one its grey + blue); the rest is settings.mhave ({ name: n }, null = there, not counted).
   function isFlower(name) { return inPlants("flowers", name); }
   function cropOf(name) {
@@ -510,7 +510,7 @@
   }
   // A number, Infinity (there, not counted) or null (not in the toolbox).
   function haveOf(name) {
-    if (isFlower(name)) { const n = (A.settings.bstock || {})[name]; return n > 0 ? n : null; }
+    if (isFlower(name)) { const n = (A.settings.fpicked || {})[name]; return n > 0 ? n : null; }
     const cp = cropOf(name);
     if (cp) {
       const a = A.basketGet(cp.k);
@@ -526,7 +526,7 @@
   // Add (d > 0) or take (d < 0) some; an uncounted one never runs out.
   function changeHave(name, d) {
     if (!d || (d < 0 && haveOf(name) === Infinity)) return;
-    if (isFlower(name)) { const st = bag("bstock"); const v = Math.max(0, (st[name] || 0) + d); if (v) st[name] = v; else delete st[name]; return; }
+    if (isFlower(name)) { const st = bag("fpicked"); const v = Math.max(0, (st[name] || 0) + d); if (v) st[name] = v; else delete st[name]; return; }
     const cp = cropOf(name);
     if (cp) {
       let a = A.basketGet(cp.k);
@@ -539,7 +539,7 @@
     const m = bag("mhave"); const v = Math.max(0, (m[name] || 0) + d); if (v) m[name] = v; else delete m[name];
   }
   function removeHave(name) {
-    if (isFlower(name)) { delete bag("bstock")[name]; return; }
+    if (isFlower(name)) { delete bag("fpicked")[name]; return; }
     const cp = cropOf(name);
     if (cp) {
       const a = A.basketGet(cp.k);
@@ -689,7 +689,7 @@
       ed.hidden = false;
       const m = tbEdit, h = haveOf(m);
       ed.appendChild(A.el("div", "be-name", m));
-      ed.appendChild(A.el("p", "hint", h === Infinity ? "How many isn't set: it counts as plenty." : isFlower(m) ? "Shared with Flowers › My beds." : cropOf(m) ? "Shared with the Cook basket." : ""));
+      ed.appendChild(A.el("p", "hint", h === Infinity ? "How many isn't set: it counts as plenty." : isFlower(m) ? "Picked flowers, shared with Dye (not the stems in My beds)." : cropOf(m) ? "Shared with the Cook basket." : ""));
       const row = A.el("div", "be-row tb-row");
       const minus = A.smallBtn("−", "One less " + m, function () { if (haveOf(m) !== Infinity) { changeHave(m, -1); save(); } });
       const inp = document.createElement("input");
