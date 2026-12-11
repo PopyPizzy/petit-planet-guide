@@ -1980,6 +1980,7 @@
     shownCat = name === "collection" ? currentCat : shownCat;
     $("nav-back").hidden = !navStack.length;
     window.scrollTo(0, 0);
+    document.dispatchEvent(new CustomEvent("ppview", { detail: name }));   // onboard.js: first-visit tips
   }
 
   function renderAll() {

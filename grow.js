@@ -384,7 +384,7 @@
 
   function renderSeeds(f) {
     const unlocked = NAMES.filter(function (n) { return INFO[n][2] === "glenn" && INFO[n][3] <= lv(); });
-    $("farm-lv-note").textContent = "Farming Lv. " + lv() + " (change it in My planet): Glenn sells you " + unlocked.join(", ") + ".";
+    $("farm-lv-note").textContent = "Farming Lv. " + lv() + " (change it in Profile): Glenn sells you " + unlocked.join(", ") + ".";
     $("farm-pertype").value = f.perType || "";
     $("farm-second").checked = f.second;
     // Glenn's seeds: today's amount per crop (blank = his daily limit), above the bag.
@@ -748,7 +748,7 @@
     });
     $("grow-lead").textContent = p.list.length ? "Shown faded on your fields. Tap “Plant this” once it's in the ground." : "";
     if (!p.list.length) {
-      empty.textContent = counts(f).free ? "No seeds to plant today: add seeds from your bag, or raise your Farming Lv. in My planet." : "Every plot is busy today.";
+      empty.textContent = counts(f).free ? "No seeds to plant today: add seeds from your bag, or raise your Farming Lv. in Profile." : "Every plot is busy today.";
       empty.hidden = false;
     }
     const back = f.back;

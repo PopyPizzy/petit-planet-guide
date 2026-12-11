@@ -344,7 +344,7 @@
       off.type = "button";
       off.addEventListener("click", function () { d.off = true; editing = false; saveDaily(); syncDailySetting(); });
       p.appendChild(off);
-      p.appendChild(document.createTextNode(" (turn it back on in My planet)."));
+      p.appendChild(document.createTextNode(" (turn it back on in Profile)."));
       box.appendChild(p);
     } else box.appendChild(el("p", "hint", "Tap a category to fold it. Clears at 6:00 server time."));
   }

@@ -42,7 +42,7 @@
   <main>
     <!-- Home -->
     <section id="view-home" class="view" data-title="Home">
-      <button type="button" class="home-banner" id="home-banner" aria-label="My planet"></button>
+      <button type="button" class="home-banner" id="home-banner" aria-label="Profile"></button>
       <button type="button" class="hd-plantab" id="hd-plantab"><span data-ico="sparkle"></span>Plan my day<span class="hd-plantab-go">›</span></button>
       <div class="panel home-daily" id="home-daily"></div>
       <a class="trade-link" id="trade-home" href="https://gameta.gg/petit-planet/trading/?tab=requests" target="_blank" rel="noopener"><img src="icons/trade-rack.png" alt="">Find trades here<span class="trade-out">↗</span></a>
@@ -617,7 +617,7 @@
       <div id="nb-root"></div>
     </section>
 
-    <section id="view-settings" class="view" data-title="My planet" hidden>
+    <section id="view-settings" class="view" data-title="Profile" hidden>
       <!-- Profile card: who I am, where I live, how far I've come -->
       <div class="profile panel">
         <button type="button" class="avatar" id="avatar-btn" aria-label="Change picture" aria-expanded="false" aria-controls="avatar-picker">
@@ -755,7 +755,7 @@
     <button type="button" data-view="collection"><span class="ring"><img class="nav-img" src="icons/nav-omnidex.png" alt=""></span>Omnidex</button>
     <button type="button" data-view="tools" aria-label="Tools: Catch now, Cook, Dough maker"><span class="ring"><img class="nav-img" src="icons/nav-tools.png" alt=""></span>Tools</button>
     <button type="button" data-view="neighbors"><span class="ring"><img class="nav-img" src="icons/nav-neighbors.png" alt=""></span>Neighbors</button>
-    <button type="button" data-view="settings"><span class="ring"><img class="nav-img nav-planet" src="icons/nav-planet.png" alt=""></span>Planet</button>
+    <button type="button" data-view="settings"><span class="ring"><img class="nav-img nav-planet" src="icons/nav-planet.png" alt=""></span>Profile</button>
   </nav>
 
   <script src="icons.js"></script>
@@ -770,6 +770,7 @@
   <script src="data/plants.js"></script>
   <script src="data/starsea.js"></script>
   <script src="data/snowfall-new.js"></script>
+  <script>window.PP_FRESH = !localStorage.getItem("pp.settings.v1") && !localStorage.getItem("pp.caught.v1");</script>
   <script src="app.js"></script>
   <script src="cloud.js"></script>
   <script src="sale.js"></script>
@@ -791,6 +792,7 @@
   <script src="itinerary.js"></script>
   <script src="data/neighbors.js"></script>
   <script src="neighbors.js"></script>
+  <script src="onboard.js"></script>
   <script src="starsea.js"></script>
   <script src="home.js"></script>
   <script src="suggest.js"></script>

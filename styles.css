@@ -2437,3 +2437,42 @@ button.lv-pic { cursor: pointer; }
 .gm-log select { width: auto; flex: 1 1 110px; min-width: 0; }
 .gm-log input { flex: 0 0 90px; }
 .gm-log .btn { flex: none; }
+
+/* ---------- First use: welcome and tip bubbles (onboard.js) ---------- */
+.ob-welcome { position: fixed; inset: 0; z-index: 100; background: rgba(30, 24, 18, .55); display: grid; place-items: center; padding: 16px; }
+.ob-card { width: min(420px, 100%); max-height: 92vh; overflow-y: auto; background: var(--panel); color: var(--text); border-radius: 22px; padding: 18px 20px 20px; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+.ob-card h2 { margin: 6px 0 8px; font-size: 1.3rem; font-weight: 900; }
+.ob-card p { margin: 0 0 12px; line-height: 1.45; }
+.ob-top { display: flex; align-items: center; justify-content: space-between; }
+.ob-dots { display: flex; gap: 6px; }
+.ob-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--panel-2, #e8dcc0); }
+.ob-dots span.on { background: var(--green-deep, #5f9e4a); width: 20px; border-radius: 4px; }
+.ob-logo { display: block; width: 112px; height: 112px; border-radius: 26px; margin: 14px auto 6px; }
+.ob-card .ob-nav { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.ob-card .ob-nav.col { flex-direction: column; align-items: stretch; }
+.ob-old { margin-top: 4px; align-self: center; }
+.ob-field { display: grid; gap: 6px; font-weight: 800; font-size: .9rem; margin: 6px 0 12px; }
+.ob-field input { font: inherit; padding: 9px 12px; border-radius: 12px; border: 2px solid var(--panel-2, #e8dcc0); background: var(--bg, #fff); color: inherit; }
+.ob-q { font-weight: 800; font-size: .9rem; margin-bottom: 6px !important; }
+.ob-gal button { flex: 1; }
+.ob-small { font-size: .85rem; opacity: .8; }
+.ob-lv { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--panel-2, #e8dcc0); }
+.ob-lvname { flex: 1; font-weight: 800; }
+.ob-lv b { min-width: 28px; text-align: center; font-size: 1.1rem; }
+.ob-sbtn { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--panel-2, #efe6cf); color: inherit; font: inherit; font-size: 1.2rem; font-weight: 900; cursor: pointer; }
+.ob-where { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+.ob-where img { width: 40px; height: 40px; object-fit: contain; flex: none; }
+.ob-where div { display: grid; }
+.ob-where span { font-size: .88rem; opacity: .85; }
+.ob-skip { border: 0; background: none; color: inherit; opacity: .7; font: inherit; font-weight: 800; font-size: .85rem; cursor: pointer; padding: 6px 4px; }
+.ob-layer { position: fixed; inset: 0; z-index: 90; }
+.ob-ring { position: fixed; border-radius: 14px; box-shadow: 0 0 0 3px var(--gold, #e0a83a), 0 0 0 9999px rgba(30, 24, 18, .35); pointer-events: none; transition: all .2s ease; }
+.ob-bubble { position: fixed; width: min(300px, calc(100vw - 24px)); background: var(--panel); color: var(--text); border-radius: 16px; padding: 12px 14px 10px; box-shadow: 0 6px 24px rgba(0,0,0,.22); border: 2px solid var(--gold, #e0a83a); }
+.ob-bubble[data-arrow]::after { content: ""; position: absolute; left: calc(var(--ax, 50%) - 8px); width: 14px; height: 14px; background: inherit; border: inherit; border-width: 2px 0 0 2px; }
+.ob-bubble[data-arrow="up"]::after { top: -9px; transform: rotate(45deg); }
+.ob-bubble[data-arrow="down"]::after { bottom: -9px; transform: rotate(225deg); }
+.ob-bubble[data-arrow=""]::after { display: none; }
+.ob-text { margin: 0 0 8px; font-weight: 700; line-height: 1.4; }
+.ob-foot { display: flex; align-items: center; gap: 8px; }
+.ob-count { flex: 1; font-size: .8rem; opacity: .6; font-weight: 800; }
+.ob-next { border: 0; border-radius: 999px; padding: 6px 14px; background: var(--pill, #3f3833); color: var(--pill-text, #f6f1e1); font: inherit; font-weight: 900; cursor: pointer; }
