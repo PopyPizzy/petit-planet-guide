@@ -597,6 +597,25 @@
       });
     });
   }
+  // Planting what the plan suggests (by hand or with "Plant this") keeps the same plan instead of
+  // working out a new one; anything else (another crop, erasing, new seeds, a new field shape, a new day) re-plans.
+  let kept = null;
+  function occupied(f) {
+    const o = {};
+    f.fields.forEach(function (fl) { Object.keys(fl.tiles || {}).forEach(function (i) { const t = fl.tiles[i]; if (t) o[fl.id + ":" + i] = t.c; }); });
+    return o;
+  }
+  function planSig(f) {
+    return JSON.stringify([today(), f.back, f.perType, f.second, A.settings.farming,
+      f.fields.map(function (fl) { return [fl.id, fl.w, fl.h, fl.plots || null]; })]);
+  }
+  function keepsPlan(f, occ) {
+    if (!kept || kept.sig !== planSig(f)) return false;
+    const was = kept.occ, cells = kept.cells;
+    if (Object.keys(was).some(function (k) { return occ[k] !== was[k]; })) return false;            // something erased or changed
+    if (Object.keys(occ).some(function (k) { return !(k in was) && (!cells[k] || cells[k].c !== occ[k]); })) return false;   // planted off-plan
+    return Object.keys(f.bag).every(function (c) { return (f.bag[c] || 0) <= (kept.bag[c] || 0); });  // no new seeds
+  }
   function renderPlan(f) {
     const list = $("grow-list");
     list.replaceChildren();
@@ -605,7 +624,15 @@
     $("plant-all").hidden = true;
     preview = null;
     if (!f.fields.length) { empty.textContent = "Add a field above to get suggestions."; empty.hidden = false; $("grow-notes").textContent = ""; $("grow-lead").textContent = ""; return; }
-    const p = plan(f);
+    const occ = occupied(f);
+    let p;
+    if (keepsPlan(f, occ)) {
+      // Same plan; drop the suggestions that are now fully planted.
+      p = { list: kept.p.list.filter(function (x) { return x.cells.some(function (c) { return !occ[c.f + ":" + c.i]; }); }), emptyLeft: kept.p.emptyLeft };
+    } else p = plan(f);
+    const allCells = {};
+    p.list.forEach(function (x) { x.cells.forEach(function (c) { allCells[c.f + ":" + c.i] = c; }); });
+    kept = { p: p, sig: planSig(f), occ: occ, cells: allCells, bag: Object.assign({}, f.bag) };
     preview = { cells: {}, beds: [] };
     p.list.forEach(function (s) {
       s.cells.forEach(function (x) { preview.cells[x.f + ":" + x.i] = x; });
