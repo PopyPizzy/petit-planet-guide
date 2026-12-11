@@ -1109,7 +1109,7 @@
   const GENERAL = new Set();
   Object.keys(PARENTS).forEach(function (k) { PARENTS[k].forEach(function (p) { GENERAL.add(p); }); });
   function setPantry(k, on) {
-    if (on) pantry.add(k); else { pantry.delete(k); delete pantryQty[k]; save(STORE_COOK_QTY, pantryQty); if (editK === k) editK = null; }
+    if (on) { pantry.add(k); editK = k; } else { pantry.delete(k); delete pantryQty[k]; save(STORE_COOK_QTY, pantryQty); if (editK === k) editK = null; }
     save(STORE_COOK, Array.from(pantry));
     renderCookIngredients();
     renderCook();
@@ -1137,9 +1137,8 @@
     lab.appendChild(document.createTextNode(k));
     return lab;
   }
-  function renderCookIngredients() {
-    const groups = cookGroups();
-    // basket
+  // The basket: one chip per item, with a dot and a count per colour.
+  function renderBasketChips() {
     const items = Array.from(pantry).sort();
     $("cook-basket").hidden = items.length === 0;
     const bi = $("cook-basket-items");
@@ -1152,11 +1151,15 @@
       const a = pantryQty[k];
       if (a) a.forEach(function (n, t) { if (n) { b.appendChild(qDot(t, "●")); b.appendChild(el("span", "bq-n", String(n))); } });
       b.addEventListener("click", function () {
-        if (editK === k) editK = null; else { editK = k; editT = bestTier(k); }
+        editK = editK === k ? null : k;
         renderCookIngredients();
       });
       bi.appendChild(b);
     });
+  }
+  function renderCookIngredients() {
+    const groups = cookGroups();
+    renderBasketChips();
     renderBasketEdit();
     // tabs
     if (!groups.some(function (g) { return g.label === ingTab; })) ingTab = groups.length ? groups[0].label : null;
@@ -1197,38 +1200,44 @@
     });
   }
 
-  // The colour picker under the basket: tap a basket item, pick a colour, set how many.
-  let editK = null, editT = 0;
+  // Under the basket: how many of each colour, typed or stepped, for the item tapped (or just ticked).
+  let editK = null;
   function renderBasketEdit() {
     const host = $("cook-basket-edit");
     host.replaceChildren();
     if (!editK || !pantry.has(editK)) { editK = null; host.hidden = true; return; }
     host.hidden = false;
-    const k = editK, a = pantryQty[k];
+    const k = editK;
     host.appendChild(el("div", "be-name", k));
-    const sw = el("div", "be-swatches");
-    sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "Quality colour");
+    host.appendChild(el("p", "hint", "How many of each colour? Leave them all at 0 if you don't want to count: it then counts as some, grey."));
+    const grid = el("div", "be-rows");
     QCOL.forEach(function (c, t) {
-      const b = el("button", "be-sw q-" + c + (t === editT ? " on" : ""));
-      b.type = "button"; b.title = c;
-      b.setAttribute("aria-label", c); b.setAttribute("aria-pressed", t === editT ? "true" : "false");
-      if (a && a[t]) b.appendChild(el("span", "be-n", String(a[t])));
-      b.addEventListener("click", function () { editT = t; renderBasketEdit(); });
-      sw.appendChild(b);
+      const row = el("div", "be-row");
+      row.appendChild(el("span", "be-dot q-" + c));
+      row.appendChild(el("span", "be-lab", c.charAt(0).toUpperCase() + c.slice(1)));
+      const minus = el("button", "btn small light", "−"), plus = el("button", "btn small light", "+");
+      minus.type = "button"; plus.type = "button";
+      minus.setAttribute("aria-label", "One less " + c); plus.setAttribute("aria-label", "One more " + c);
+      const inp = document.createElement("input");
+      inp.type = "number"; inp.min = "0"; inp.max = "999"; inp.inputMode = "numeric"; inp.className = "be-input";
+      inp.setAttribute("aria-label", c + " " + k);
+      const cur = function () { const a = pantryQty[k]; return a ? a[t] : 0; };
+      inp.value = cur() ? String(cur()) : "";
+      inp.placeholder = "0";
+      minus.disabled = !cur();
+      inp.addEventListener("focus", function () { inp.select(); });
+      inp.addEventListener("input", function () {
+        const v = parseInt(inp.value, 10);
+        setQ(k, t, isNaN(v) ? 0 : Math.min(999, Math.max(0, v)));
+        minus.disabled = !cur();
+      });
+      inp.addEventListener("keydown", function (e) { if (e.key === "Enter") inp.blur(); });
+      minus.addEventListener("click", function () { setQ(k, t, cur() - 1); inp.value = cur() ? String(cur()) : ""; minus.disabled = !cur(); });
+      plus.addEventListener("click", function () { setQ(k, t, cur() + 1); inp.value = String(cur()); minus.disabled = false; });
+      row.appendChild(minus); row.appendChild(inp); row.appendChild(plus);
+      grid.appendChild(row);
     });
-    host.appendChild(sw);
-    const n = a ? a[editT] : 0;
-    const row = el("div", "be-count");
-    row.appendChild(el("span", "be-lab", QCOL[editT].charAt(0).toUpperCase() + QCOL[editT].slice(1)));
-    const minus = el("button", "btn small light", "−"), plus = el("button", "btn small light", "+");
-    minus.type = "button"; plus.type = "button";
-    minus.setAttribute("aria-label", "One less"); plus.setAttribute("aria-label", "One more");
-    minus.disabled = !n;
-    minus.addEventListener("click", function () { stepQ(k, editT, -1); });
-    plus.addEventListener("click", function () { stepQ(k, editT, 1); });
-    row.appendChild(minus); row.appendChild(el("b", "be-val", String(n))); row.appendChild(plus);
-    host.appendChild(row);
-    if (!a) host.appendChild(el("p", "hint", "How many isn't set: it counts as some, grey."));
+    host.appendChild(grid);
     const foot = el("div", "be-foot");
     const rm = el("button", "btn small light", "Remove from basket"); rm.type = "button";
     rm.addEventListener("click", function () { setPantry(k, false); });
@@ -1237,13 +1246,15 @@
     foot.appendChild(rm); foot.appendChild(ok);
     host.appendChild(foot);
   }
-  function stepQ(k, t, d) {
+  // Set one colour's count; refreshes the chips and the dish lists but leaves the editor (and its typing) alone.
+  function setQ(k, t, n) {
     const a = pantryQty[k] || [0, 0, 0, 0, 0];
-    a[t] = Math.max(0, a[t] + d);
-    if (a.some(function (n) { return n > 0; })) pantryQty[k] = a; else delete pantryQty[k];
+    a[t] = Math.max(0, n);
+    if (a.some(function (x) { return x > 0; })) pantryQty[k] = a; else delete pantryQty[k];
     save(STORE_COOK_QTY, pantryQty);
-    renderCookIngredients(); renderCook();
+    renderBasketChips(); renderCook();
   }
+  function stepQ(k, t, d) { const a = pantryQty[k]; setQ(k, t, (a ? a[t] : 0) + d); }
 
   // ---------- What can I cook? → I want: the dishes you're after, top first ----------
   const STORE_WANT = "pp.cookwant.v1";
