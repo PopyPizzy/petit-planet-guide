@@ -30,7 +30,9 @@
   };
   const FERT_LV = { YieldBoost: 3, QualityPro: 4, FastGro: 6 };
   const DREAM_LV = 7;
-  const NAMES = Object.keys(INFO);
+  // In the game's Omnidex order (Plants › Crops)
+  const CROP_ORDER = ["Tomato", "Wheat", "Melon", "Pepper", "Rice", "Passion Fruit", "Potato", "Pineapple", "Cabbage", "Corn", "Strawberry", "Cucumber", "Carrot", "Eggplant", "Garlic", "Dragon Fruit", "Blueberry"];
+  const NAMES = CROP_ORDER.filter(function (k) { return INFO[k]; }).concat(Object.keys(INFO).filter(function (k) { return CROP_ORDER.indexOf(k) === -1; }));
   const BAG_CROPS = NAMES.filter(function (n) { return INFO[n][2] === "bag"; });
   // Glenn's daily seed limit, per crop (no overall cap): Wheat and Rice 40, every other crop 20.
   function seedCap(n) { return n === "Wheat" || n === "Rice" ? 40 : 20; }

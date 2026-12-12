@@ -42,7 +42,12 @@
         ingredients: r[4], cookware: r[5], price: r[6],
         feast: feast, mystery: mystery, feastOf: mystery ? r[5] : feast ? dishKind[r[0]] : null,
         dish: mystery ? "Mysterious" : feast ? "Miracle Feast" : (dishKind[r[0]] || "Other") };
-    })
+    }).concat(Object.keys(D.dishUnknown || {}).map(function (n) {
+      // Dishes nobody knows yet ("???#n"): listed as ??? with their shadow, never cooked or suggested.
+      const k = D.dishUnknown[n], myst = k === "Mysterious";
+      return { cat: "recipes", name: n, unknown: true, type: null, level: null, from: null, ingredients: [], cookware: null,
+        price: null, feast: myst, mystery: myst, feastOf: null, dish: k };
+    }))
   };
   const CATS = ["fish", "bugs", "shore", "recipes"];
   const CAT_TITLE = { fish: "Fish", bugs: "Bugs", shore: "Shore", recipes: "Recipes" };
@@ -67,7 +72,12 @@
   function setOf(it) { return SET_OF[it.cat + ":" + it.name] || null; }
   const DISH_ORDER = ["Stir-Fry", "Stew", "Grilled Dish", "Soup", "Dessert", "Drink", "Fried Food", "Main Dish",
     "Miracle Feast", "Mysterious", "Other"];
-  const DISH_TITLE = { Other: "Other dishes", Mysterious: "Mysterious dishes" };
+  const DISH_TITLE = { Other: "Other dishes", Mysterious: "???" };
+  // Place of each dish in its collection, as in the game Omnidex (data/recipes.js dishOrder).
+  const DISH_RANK = {};
+  Object.keys(D.dishOrder || {}).forEach(function (k) { D.dishOrder[k].forEach(function (n, i) { DISH_RANK[n] = i; }); });
+  // A dish nobody knows yet shows as ??? (its "???#n" name only keeps it apart).
+  function shownName(item) { return item.unknown ? "???" : item.name; }
   const DISH_ICON = { "Miracle Feast": "star", Mysterious: "recipes", Other: "recipes" };
   // Dishes the app used to call by another name (renamed to petitplanet.wiki's names, Dec 2026).
   const RENAMED = {
@@ -99,8 +109,8 @@
   SEASONS.forEach(function (s) { s.startMs = Date.parse(s.start); s.endMs = Date.parse(s.end); if (s.where) WHERE_LABEL[s.where] = s.whereLabel || s.name; });
   function seasonStarted(s) { return Date.now() >= s.startMs; }
   function seasonEnded(s) { return Date.now() > s.endMs; }
-  // The season you take part in: it opens after the First Starsea Voyage (settings.voyage).
-  function seasonNow() { if (!settings.voyage) return null; return SEASONS.filter(function (s) { return seasonStarted(s) && !seasonEnded(s); })[0] || null; }
+  // The season that is on now. Shown to everyone, islets switch or not (islet steps still need it).
+  function seasonNow() { return SEASONS.filter(function (s) { return seasonStarted(s) && !seasonEnded(s); })[0] || null; }
   function seasonById(id) { return SEASONS.filter(function (s) { return s.id === id; })[0] || null; }
   // The season a thing belongs to (only once that season has started: no spoilers). kind: creature item,
   // "set" (collection name), "furniture" (piece {slug, set}), "wardrobe" (slug), "neighbor" (slug).
@@ -349,6 +359,7 @@
     // Anything already caught or learned is reachable by definition, whatever the settings say.
     if (caught[item.cat] && caught[item.cat].has(item.name)) return true;
     if (item.cat === "recipes") {
+      if (item.unknown) return !!listing;
       if (item.type === "Secret") return settings.secrets.indexOf(item.name) !== -1;
       // A Miracle Feast can only turn up once you can cook a dish of its kind.
       // A Mysterious dish, once you can cook anything with its cookware.
@@ -412,6 +423,7 @@
   const ARTW = {};
   Object.keys(D.artMeow || {}).forEach(function (cat) { ARTW[cat] = new Set(D.artMeow[cat]); });
   function artUrl(item) {
+    if (item.unknown) return "img/recipes/dish-unknown-" + item.name.split("#")[1] + ".webp";
     const s = slug(item.name);
     if (ARTW[item.cat] && ARTW[item.cat].has(s)) return "img/" + item.cat + "/" + s + ".webp";
     return ART[item.cat] && ART[item.cat].has(s) ? "img/" + item.cat + "/" + s + ".jpg" : null;
@@ -469,7 +481,7 @@
     btn.appendChild(icon("check"));
     const done = set.has(item.name);
     btn.setAttribute("aria-pressed", done ? "true" : "false");
-    btn.setAttribute("aria-label", (item.feast ? "Got it: " : item.cat === "recipes" ? "Learned (cooked once): " : "Caught: ") + item.name);
+    btn.setAttribute("aria-label", (item.feast ? "Got it: " : item.cat === "recipes" ? "Learned (cooked once): " : "Caught: ") + shownName(item));
     btn.addEventListener("click", function () {
       if (set.has(item.name)) { set.delete(item.name); delete quality[item.cat + ":" + item.name]; save(STORE_QUALITY, quality); }
       else set.add(item.name);
@@ -545,9 +557,11 @@
     if (q) ped.appendChild(qualityMarks(item, q));
     main.appendChild(ped);
     const text = el("span", "row-text");
-    text.appendChild(el("span", "row-name", item.name));
+    text.appendChild(el("span", "row-name", shownName(item)));
     const sub = el("span", "row-sub");
-    if (item.mystery) {
+    if (item.unknown) {
+      sub.appendChild(el("span", null, "Not known yet"));
+    } else if (item.mystery) {
       sub.appendChild(withIcon("span", null, "recipes", "Chance with the " + item.cookware));
     } else if (item.feast) {
       sub.appendChild(withIcon("span", null, "star", "Lucky " + item.feastOf));
@@ -587,7 +601,9 @@
     const details = el("div", "row-details");
     const facts = el("div", "facts");
     if (item.price != null) facts.appendChild(withIcon("span", "fact gold", "coin", item.price + " Dough"));
-    if (item.mystery) {
+    if (item.unknown) {
+      facts.appendChild(withIcon("span", "fact", "sparkle", "Nobody knows this dish yet. It gets its name here once it is found."));
+    } else if (item.mystery) {
       facts.appendChild(withIcon("span", "fact", "recipes",
         "Can turn up by chance when cooking anything with the " + item.cookware));
     } else if (item.feast) {
@@ -766,39 +782,47 @@
 
   // ---------- Collection ----------
   let currentCat = "fish";
-  let currentSpot = null; // spot (or dish kind) opened from the tiles; null = show the tiles
+  let openSet = null;     // the group (collection, spot, category) opened in the cards; one at a time
+  const shutSets = new Set(); // while searching or filtering every card is open: the ones tapped shut
 
   // "By spot / By collection" choice per category, remembered between visits.
-  const viewMode = Object.assign({ fish: "spot", bugs: "spot", shore: "spot" }, load(STORE_VIEW, {}));
+  // Every category opens By collection, like the game Omnidex. Dishes: By collection (dish kind) or By category.
+  const viewMode = Object.assign({ fish: "set", bugs: "set", shore: "set", recipes: "set" }, load(STORE_VIEW, {}));
   function bySet() { return SET_CATS.indexOf(currentCat) !== -1 && viewMode[currentCat] === "set"; }
+  function byDish() { return currentCat === "recipes" && viewMode.recipes === "set"; }
+  // A dish's category, as the game prints it on its card.
+  function dishCategory(it) { return it.mystery ? "???" : it.feast ? "Miracle" : String(it.type); }
 
   // What the tiles (and the "Spot / Dish / Category" filter) split the current category into.
-  const RECIPE_TYPES = ["Simple", "Signature", "Banquet", "Secret", "null"];
+  const RECIPE_TYPES = ["Simple", "Signature", "Banquet", "Secret", "Miracle", "???", "null"];
   function groupKey(it) {
-    if (currentCat === "recipes") return String(it.type);
+    if (currentCat === "recipes") return byDish() ? it.dish : dishCategory(it);
     if (bySet()) return it.set;
     if (currentCat === "shore") return it.kind;
     return it.location;
   }
   function groupKeys(items) {
-    if (currentCat === "recipes") return RECIPE_TYPES.slice();
+    if (currentCat === "recipes") return byDish() ? DISH_ORDER.slice() : RECIPE_TYPES.slice();
     if (bySet()) return visibleSets(currentCat).map(function (s) { return s.name; });
     if (currentCat === "shore") return SHORE_GROUPS.slice();
     return spotsOf(items);
   }
   function groupTitle(k) {
-    if (currentCat === "recipes") return k === "null" ? "More recipes" : k;
+    if (currentCat === "recipes") return byDish() ? (DISH_TITLE[k] || k) : k === "null" ? "Category not known yet" : k;
     return k;
   }
   function groupIcon(k) {
-    if (currentCat === "recipes") return k === "null" ? "sparkle" : "type-" + k.toLowerCase();
+    if (currentCat === "recipes") {
+      if (byDish()) return dishIcon(k);
+      return k === "null" ? "sparkle" : k === "Miracle" ? "star" : k === "???" ? "recipes" : "type-" + k.toLowerCase();
+    }
     if (bySet()) return currentCat;
     if (currentCat === "shore") return SHORE_ICON[k];
     return k; // spot names are icon names too
   }
   function groupWord() {
-    if (bySet()) return "collections";
-    return currentCat === "recipes" ? "types" : currentCat === "shore" ? "kinds" : "spots";
+    if (bySet() || byDish()) return "collections";
+    return currentCat === "recipes" ? "categories" : currentCat === "shore" ? "kinds" : "spots";
   }
   // The game's "Collection Progress" bar: one point per creature registered, rewards at set totals.
   function renderMilestones() {
@@ -846,10 +870,10 @@
     const isRecipe = currentCat === "recipes";
     const grp = $("col-group");
     grp.replaceChildren();
-    $("lbl-group").textContent = isRecipe ? "Type" : bySet() ? "Collection" : currentCat === "shore" ? "Kind" : "Spot";
+    $("lbl-group").textContent = bySet() || byDish() ? "Collection" : isRecipe ? "Category" : currentCat === "shore" ? "Kind" : "Spot";
     const sw = $("view-switch");
-    sw.hidden = SET_CATS.indexOf(currentCat) === -1;
-    sw.querySelector('[data-mode="spot"]').textContent = currentCat === "shore" ? "By kind" : "By spot";
+    sw.hidden = false;
+    sw.querySelector('[data-mode="spot"]').textContent = isRecipe ? "By category" : currentCat === "shore" ? "By kind" : "By spot";
     sw.querySelectorAll("button").forEach(function (b) {
       const on = b.dataset.mode === viewMode[currentCat];
       b.classList.toggle("active", on);
@@ -862,7 +886,7 @@
     });
     $("wrap-where").hidden = isRecipe;
     $("col-where").value = "";
-    $("wrap-type").hidden = !isRecipe;
+    $("wrap-type").hidden = !isRecipe || byDish();
     const ty = $("col-type");
     ty.replaceChildren(new Option("All dishes", ""));
     DISH_ORDER.forEach(function (d) { ty.appendChild(new Option(DISH_TITLE[d] || d, d)); });
@@ -872,10 +896,13 @@
       new Option(isRecipe ? "Learned" : "Caught", "done"));
     const so = $("col-sort");
     // A dish has no fixed price (it depends on its ingredients), so recipes sort by name or level only.
-    so.replaceChildren(new Option("Name", "name"));
+    so.replaceChildren();
+    // Everything lists in the game Omnidex order first (collection after collection, each in its own order).
+    so.appendChild(new Option("Game order", "dex"));
+    so.appendChild(new Option("Name", "name"));
     if (isRecipe) so.appendChild(new Option("Level", "level"));
     else { so.appendChild(new Option("Price", "price")); so.appendChild(new Option("Rarity", "rarity")); }
-    currentSpot = null;
+    openSet = null; shutSets.clear();
     $("col-search").placeholder = "Search " + CAT_LABEL[currentCat] + "…";
     $("cat-label").textContent = CAT_TITLE[currentCat];
     document.querySelectorAll("#cat-switch button").forEach(function (b) {
@@ -894,18 +921,26 @@
   // Sort direction per sort, remembered: 1 = A→Z / low→high, -1 = Z→A / high→low.
   const STORE_SORTDIR = "pp.sortdir.v1";
   const sortDir = load(STORE_SORTDIR, {});
-  const DEFAULT_DIR = { name: 1, price: -1, rarity: -1, level: 1 };
+  const DEFAULT_DIR = { dex: 1, name: 1, price: -1, rarity: -1, level: 1 };
   function dirOf(sort) { return sortDir[sort] || DEFAULT_DIR[sort] || 1; }
   function showSortDir() {
     const sort = $("col-sort").value, d = dirOf(sort), b = $("col-sortdir");
-    b.textContent = sort === "name" ? (d === 1 ? "↓ A to Z" : "↑ Z to A") : (d === 1 ? "↑ Low to high" : "↓ High to low");
+    b.textContent = sort === "dex" ? (d === 1 ? "↓ First to last" : "↑ Last to first") : sort === "name" ? (d === 1 ? "↓ A to Z" : "↑ Z to A") : (d === 1 ? "↑ Low to high" : "↓ High to low");
     b.setAttribute("aria-label", "Sort order: " + b.textContent.slice(2) + ". Tap to flip.");
+  }
+  // Place in the game Omnidex: the set's place, then the creature's place in it.
+  function dexRank(it) {
+    if (it.cat === "recipes") return DISH_ORDER.indexOf(it.dish) * 1000 + (DISH_RANK[it.name] != null ? DISH_RANK[it.name] : 999);
+    const s = setOf(it);
+    if (!s) return 1e6;
+    return SETS[it.cat].indexOf(s) * 1000 + s.items.indexOf(it);
   }
   function sorter(sort, dir) {
     dir = dir || 1;
     return function (a, b) {
       let d;
-      if (sort === "price") d = (a.price || 0) - (b.price || 0);
+      if (sort === "dex") d = dexRank(a) - dexRank(b);
+      else if (sort === "price") d = (a.price || 0) - (b.price || 0);
       else if (sort === "rarity") d = a.rarity - b.rarity;
       else if (sort === "level") {
         d = (a.level == null ? FREESTYLE_LEVEL : a.level) - (b.level == null ? FREESTYLE_LEVEL : b.level);
@@ -914,6 +949,58 @@
     };
   }
 
+  // One group as a card (collection, spot or category): its progress and reward; open, it lists its members.
+  function accCard(g, open, browsing) {
+    const set = bySet() ? setByName(g.key) : null, ss = set ? setState(set) : null;
+    const n = ss ? ss.n : g.items.filter(isDone).length, total = ss ? ss.total : g.items.length;
+    const p = { n: n, total: total, pct: Math.round((n / total) * 100) };
+    const box = el("section", "acc" + (open ? " open" : "") + (ss && ss.complete ? " complete" : ""));
+    const hb = el("button", "acc-head");
+    hb.type = "button";
+    hb.setAttribute("aria-expanded", open ? "true" : "false");
+    const ic = el("span", "tile-icon");
+    const tsz = set && !(ss && ss.complete) ? seasonOf("set", set.name) : null;
+    ic.appendChild(tsz ? seasonBadge(tsz, "big") : icon(ss && ss.complete ? "check" : g.ico));
+    hb.appendChild(ic);
+    const txt = el("span", "acc-text");
+    txt.appendChild(el("span", "tile-name", g.title));
+    const line = el("span", "acc-line");
+    line.appendChild(ppill(p));
+    const bar = el("span", "bar"), fill = el("span");
+    fill.style.width = p.pct + "%"; bar.appendChild(fill); line.appendChild(bar);
+    txt.appendChild(line);
+    if (ss && setNote(ss)) txt.appendChild(el("span", "tile-note", setNote(ss)));
+    // Open with something to tick: the reward moves to the Tick all line below.
+    const members = set ? set.items : byDish() ? listed("recipes").filter(function (it) { return it.dish === g.key && !it.unknown; }) : null;
+    const canTick = open && members && members.some(function (it) { return !isDone(it); });
+    if (set && set.reward && !canTick) txt.appendChild(withIcon("span", "tile-note reward", "star", set.reward));
+    hb.appendChild(txt);
+    hb.appendChild(el("span", "acc-chev", open ? "▴" : "▾"));
+    hb.addEventListener("click", function () {
+      if (!browsing) { if (open) shutSets.add(g.key); else shutSets.delete(g.key); renderCollection(); return; }
+      openSet = open ? null : g.key;
+      renderCollection();
+      const now = $("col-groups").querySelector(".acc.open");
+      if (now) now.scrollIntoView({ block: "start" });   // instant: the card that closed above would throw a smooth scroll off
+    });
+    box.appendChild(hb);
+    if (open) {
+      // Tick all: every member of the collection at once (dishes nobody knows yet stay as they are).
+      if (canTick) {
+        const line = el("div", "acc-tick");
+        if (set && set.reward) line.appendChild(withIcon("span", "tile-note reward", "star", set.reward));
+        const all = el("button", "acc-tickall", "✓ Tick all");
+        all.type = "button";
+        all.addEventListener("click", function () { members.forEach(function (it) { caught[it.cat].add(it.name); }); saveCaught(); renderAll(); });
+        line.appendChild(all);
+        box.appendChild(line);
+      }
+      const ul = el("ul", "rows");
+      g.items.forEach(function (it) { ul.appendChild(renderRow(it)); });
+      box.appendChild(ul);
+    }
+    return box;
+  }
   function renderCollection() {
     if (currentView === "collection") setTint();
     // Trading covers creatures (and crops, flowers, materials), not dishes
@@ -926,7 +1013,7 @@
     const type = $("col-type").value;
     const isRecipe = currentCat === "recipes";
 
-    const active = [grp, isRecipe ? "" : where, isRecipe ? type : "", status, sort !== "name" ? sort : ""]
+    const active = [grp, isRecipe ? "" : where, isRecipe ? type : "", status, sort !== "dex" ? sort : ""]
       .filter(Boolean).length;
     $("filter-badge").hidden = active === 0;
     $("filter-badge").textContent = active;
@@ -952,75 +1039,19 @@
     const host = $("col-groups");
     host.replaceChildren();
     const browsing = !q && active === 0;
-    // With only one spot, skip the tiles and show the list.
-    const useTiles = browsing && filled.length > 1;
-    if (useTiles && currentSpot !== ALL && !filled.some(function (g) { return g.key === currentSpot; })) currentSpot = null;
-    $("secret-box").hidden = !(isRecipe && browsing && currentSpot === null);
-
-    // Browsing with nothing picked: an "All" tile, then a tile per spot (or kind, or dish), like the home screen.
-    if (useTiles && currentSpot === null) {
-      const tiles = el("div", "tiles spot-tiles");
-      [{ key: ALL, title: "All", ico: "all", items: items }].concat(groups).forEach(function (g) {
-        if (!g.items.length) return;
-        const set = bySet() && g.key !== ALL ? setByName(g.key) : null;
-        const ss = set ? setState(set) : null;
-        const n = ss ? ss.n : g.items.filter(isDone).length;
-        const total = ss ? ss.total : g.items.length;
-        const p = { n: n, total: total, pct: Math.round((n / total) * 100) };
-        const t = el("button", "tile" + (ss && ss.complete ? " complete" : ""));
-        t.type = "button";
-        const ic = el("span", "tile-icon");
-        const tsz = set && !(ss && ss.complete) ? seasonOf("set", set.name) : null;
-        ic.appendChild(tsz ? seasonBadge(tsz, "big") : icon(ss && ss.complete ? "check" : g.ico));
-        t.appendChild(ic);
-        t.appendChild(el("span", "tile-name", g.title));
-        t.appendChild(ppill(p));
-        const bar = el("span", "bar");
-        const fillBar = el("span");
-        fillBar.style.width = p.pct + "%";
-        bar.appendChild(fillBar);
-        t.appendChild(bar);
-        if (ss) {
-          const note = setNote(ss);
-          if (note) t.appendChild(el("span", "tile-note", note));
-          if (set.reward) t.appendChild(withIcon("span", "tile-note reward", "star", set.reward));
-        }
-        t.setAttribute("aria-label", g.title + ": " + n + " of " + total);
-        t.addEventListener("click", function () { currentSpot = g.key; renderCollection(); window.scrollTo(0, 0); });
-        tiles.appendChild(t);
-      });
-      host.appendChild(tiles);
-    } else if (useTiles) {
-      const back = withIcon("button", "back-btn", "chevron", "Back to " + groupWord());
-      back.type = "button";
-      back.addEventListener("click", function () { currentSpot = null; renderCollection(); window.scrollTo(0, 0); });
-      host.appendChild(back);
-    }
-
-    groups.forEach(function (g) {
-      if (!g.items.length) return;
-      if (useTiles && currentSpot !== ALL && g.key !== currentSpot) return;
-      const box = el("section", "group");
-      const head = el("h2", "group-head");
-      const set = bySet() ? setByName(g.key) : null;
-      const hsz = set ? seasonOf("set", set.name) : null;
-      if (hsz) head.appendChild(seasonPill(hsz, g.title));
-      else { head.appendChild(icon("sparkle")); head.appendChild(document.createTextNode(g.title)); }
-      const ss = set ? setState(set) : null;
-      const n = ss ? ss.n : g.items.filter(isDone).length;
-      head.appendChild(el("span", "count", n + "/" + (ss ? ss.total : g.items.length)));
-      box.appendChild(head);
-      if (ss && (setNote(ss) || set.reward)) {
-        const info = el("p", "set-info");
-        if (setNote(ss)) info.appendChild(document.createTextNode(setNote(ss)));
-        if (set.reward) info.appendChild(withIcon("span", "reward", "star", " Reward: " + set.reward));
-        box.appendChild(info);
-      }
+    $("secret-box").hidden = !(isRecipe && browsing);
+    if (viewMode[currentCat] === "all" || filled.length < 2) {
+      // All: every entry as one list, in the chosen order (no collection cards).
       const ul = el("ul", "rows");
-      g.items.forEach(function (it) { ul.appendChild(renderRow(it)); });
-      box.appendChild(ul);
-      host.appendChild(box);
-    });
+      items.forEach(function (it) { ul.appendChild(renderRow(it)); });
+      host.appendChild(ul);
+    } else {
+      // A card per collection (or spot, or category): tap to open it in place and close the one that was open.
+      // Searching or filtering: every card with a match is open.
+      filled.forEach(function (g) {
+        host.appendChild(accCard(g, browsing ? openSet === g.key : !shutSets.has(g.key), browsing));
+      });
+    }
     $("col-empty").hidden = items.length > 0;
     renderMilestones();
 

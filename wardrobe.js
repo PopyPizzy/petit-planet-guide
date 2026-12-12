@@ -172,7 +172,11 @@
       const loose = list().filter(function (p) { return !p.set; });
       if (loose.some(passes)) host.appendChild(group("loose", "Not in a set", loose));
     } else {
-      const items = list().filter(function (p) { return p.type === type; });
+      // By type: set after set in the By set order, each set's pieces in its own order; then pieces in no set.
+      const rk = {};
+      setKeys().forEach(function (k, i) { W.sets[k][2].forEach(function (sl, j) { rk[sl] = i * 1000 + j; }); });
+      const at = function (p) { return rk[p.slug] != null ? rk[p.slug] : 1e6; };
+      const items = list().filter(function (p) { return p.type === type; }).sort(function (x, y) { return at(x) - at(y); });
       host.appendChild(group("type-" + type, TYPES.find(function (t) { return t.key === type; }).title, items));
     }
     if (!host.children.length || !host.querySelector(".wpiece")) {

@@ -59,6 +59,11 @@
     const g = grade(s);
     return A.el("span", "fgrade g-" + g, (done ? "✓ " : "") + g[0].toUpperCase() + g.slice(1) + " set · " + REWARD[g] + " Lucasprouts");
   }
+  let RANK = null;
+  function rank(p) {
+    if (!RANK) { RANK = {}; let i = 0; Object.keys(F.sets).forEach(function (s) { F.sets[s][1].forEach(function (sl) { if (RANK[sl] == null) RANK[sl] = i++; }); }); }
+    return RANK[p.slug] == null ? 1e6 : RANK[p.slug];
+  }
   function setPieces(s) { return F.sets[s][1].map(function (sl) { return BY[sl]; }).filter(Boolean); }
   function setsDone() {
     if (!F) return { n: 0, total: 0 };
@@ -174,8 +179,10 @@
       const loose = PIECES.filter(function (p) { return !p.set; });
       if (loose.some(passes)) host.appendChild(group("loose", "Not in a set", loose));
     } else {
-      if (type === "all") TYPES.forEach(function (t) { const items = PIECES.filter(function (p) { return p.kind === t.key; }); if (items.some(passes)) host.appendChild(group("type-" + t.key, t.title, items)); });
-      else host.appendChild(group("type-" + type, TYPES.find(function (t) { return t.key === type; }).title, PIECES.filter(function (p) { return p.kind === type; })));
+      // By type: set after set, in the By set order, each set's pieces rarest first (its own order); then pieces in no set.
+      const ofType = function (k) { return PIECES.filter(function (p) { return p.kind === k; }).sort(function (x, y) { return rank(x) - rank(y) || x.name.localeCompare(y.name); }); };
+      if (type === "all") TYPES.forEach(function (t) { const items = ofType(t.key); if (items.some(passes)) host.appendChild(group("type-" + t.key, t.title, items)); });
+      else host.appendChild(group("type-" + type, TYPES.find(function (t) { return t.key === type; }).title, ofType(type)));
     }
     if (!host.querySelector(".wpiece")) {
       host.replaceChildren(A.el("p", "empty", show === "wish" ? "Your wishlist is empty. Tap ♡ on a piece you'd like." : "Nothing matches."));

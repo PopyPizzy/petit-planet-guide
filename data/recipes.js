@@ -109,7 +109,7 @@ window.PP_DATA.recipes = [
   ["Mount Veggie Mash", "Simple", 4, null, ["Potato (Rare or better)", "Vegetable"], "Cooking Pot", null],
   ["Mushroom & Fish Broth", "Simple", 2, null, ["Mushroom", "Fish"], "Cooking Pot", null],
   ["Mushroom Soup", "Simple", 1, null, ["Mushroom", "Mushroom"], "Cooking Pot", null],
-  ["Mushroom, Fruit & Veggie Skewers", "Simple", 5, null, ["Mushroom", "Vegetable", "Fruit"], "Oven", null],
+  ["Mushroom, Fruit & Veggie Skewers", "Signature", 5, null, ["Mushroom", "Vegetable", "Fruit"], "Oven", null],
   ["Orchard Party No. 1", null, 8, null, ["Mango", "Plum", "Avocado", "Apple"], null, null],
   ["Pandan Peach Bun", "Secret", null, null, ["Wheat (Rare or better)", "Green Fruit"], "Cooking Pot", null],
   ["Pineapple Fish Skewers", "Simple", 4, null, ["Fish", "Pineapple"], "Oven", null],
@@ -175,6 +175,23 @@ window.PP_DATA.recipes = [
 
 // Dish kind as the game labels it. Dishes not listed here aren't documented yet → "Other dishes".
 window.PP_DATA.dishKind = {
+  // Placed from the game Omnidex (Dec 2026); not seen in game yet, so the kind is a best guess.
+  "Dreamy Chili-Garlic Crab Pot": "Stew",
+  "Dreamy Minced Garlic Seafood Platter": "Grilled Dish",
+  "Dreamy Carrot Borscht": "Soup",
+  "Dreamy Dragon Lava Cake": "Dessert",
+  "Dreamy Pineapple Lava Tart": "Dessert",
+  "Dreamy Urchin Jungle Feast": "Dessert",
+  "Dreamy Melonberry Juice": "Drink",
+  "Orchard Party No. 1": "Drink",
+  "Dreamy Passionfruit Splash": "Drink",
+  "Dreamy Cabbage Spring Rolls": "Fried Food",
+  "Dreamy Light Salad": "Main Dish",
+  "Dreamy Cottage Pie": "Main Dish",
+  "Dreamy Eggplant Meatball Feast": "Main Dish",
+  "Dreamy Volcano Seafood Rice": "Main Dish",
+  "Dreamy All-in-One Taco": "Main Dish",
+  "Dreamy Wheatstack Burger": "Main Dish",
   "Aromatic Fruit Tea": "Drink", "Baked Rice Pudding": "Dessert", "Bamboo Apple Slushie": "Dessert",
   "BBQ Meatshrooms": "Fried Food", "Blissful Floral & Fruit Tea": "Drink", "Blueberry Peach Bun": "Dessert",
   "Campfire-Grilled Fish": "Grilled Dish", "Carapulcra Stew": "Stew", "Carrot & Meat Stew": "Stew",
@@ -226,3 +243,19 @@ window.PP_DATA.dishKind = {
   "Miracle Feast Golden Fry Bowl": "Fried Food", "Miracle Feast Bountiful Rice": "Main Dish",
   "Mysterious Dish": "Mysterious", "Mysterious Baked Treat": "Mysterious", "Mysterious Juice": "Mysterious"
 };
+
+// The game Omnidex Dishes order, collection by collection (Dec 2026). Dishes not seen in game yet were placed
+// from their shadows; "???#n" are dishes nobody knows yet (shown as ??? with their shadow, kind in dishUnknown).
+window.PP_DATA.dishOrder = {
+  "Stir-Fry":["Veggie Stir-Fry","Crab & Clam Stir-Fry","Dreamy Coast Seafood Feast","Urchin Shell Steamed Egg","Braised Hodgepodge","Tomato Braised Fish","Dreamy Garden's Bounty Feast","Di San Xian","Fruity Seafood Laksa"],
+  "Stew":["Steamed Seafood","Dreamy Seabreeze Lobster Stew","Fruit-Infused Fish Stew","Dreamy Ruby & Emerald Fish Feast","Dreamy Shellfish & Seafood Platter","Caterpillar Fungus Herbal Remedy","Tomato & Shoot Borscht","Homestyle Claypot Medley","Rare Claypot Medley","Dreamy Claypot Medley","Carapulcra Stew","Carrot & Meat Stew","Dreamy Chili-Garlic Crab Pot","Spicy Lobster Soup"],
+  "Grilled Dish":["Fruit-Crusted Baked Fish","Seared Seafood Platter","Pineapple Fish Skewers","Grilled Fish & Veggies","Grilled Shrimp & Lobster Fruit Platter","Seaside Skewers","Dreamy Miracle Garlic Lobster","Sizzling Mixed Fruit Skewers","Mushroom, Fruit & Veggie Skewers","Seasonal Veggie BBQ Party","Campfire-Grilled Fish","Dreamy Minced Garlic Seafood Platter","Homestyle Mixed Grill","Rare Mixed Grill","Dreamy Mixed Grill"],
+  "Soup":["Catch of the Day Soup","Tomato Lobster Bisque","Full Sail Shrimp & Fish Soup","Mushroom & Fish Broth","Simmered Fish and Bamboo Soup","Rare Crab & Spring Bamboo Broth","Mushroom Soup","Sea Urchin Lobster Bisque","Dreamy Carrot Borscht","Chakalaka Clam Chowder","Steamed Eggs with Meat Patty","Mille-Feuille Cabbage Pot","Four Seasons Soup"],
+  "Dessert":["Floral Melon Pie","Bamboo Apple Slushie","Kabuto Rice Bun","Celebration Cake","Pitaya Berry Bowl","Citrus Peach Bun","Blueberry Peach Bun","Pandan Peach Bun","Strawberry Shortcake","Fruity Rice Cake Trio","Wheat Cake","Steamed Rice Cake","Baked Rice Pudding","Cloudlet Cookies","Fruit Fiesta Donut","Fruity Popcorn","Crimson Tassel Peach Bun","Blueberry Souffle","Dreamy Strawberry Shortcake","Dreamy Dragon Lava Cake","Dreamy Pineapple Lava Tart","Dreamy Urchin Jungle Feast","Dreamy Stargazy Blueberry Pie","Cream Cheese Garlic Bun"],
+  "Drink":["Blissful Floral & Fruit Tea","Floral Melon Tea","Aromatic Fruit Tea","Waffle Fruit Tea","Dazzling Juice","Fruity Wheat Milk","Tranquil Fruity Rice Brew","Fruit & Veggie Juice","Cloud-Froth Wheat Milk","Hexian Rice & Wheat Milk","Prime Veggie Wheat Blend","Hexian Fruity Rice Drink","Veggie Rice Yogurt","Vibrant Veggie Juice","Dreamy Melonberry Juice","Hexian Fruit Blend","Floral Fruit Claypot Milk","Dragon Fruit & Mango Yogurt","Pinecarrot Blaze","Berry Bloom Milk","Orchard Party No. 1","???#1","Dreamy Passionfruit Splash","Taffean Fruit Blend","Homestyle Blend","Rare Blend","Dreamy Blend"],
+  "Fried Food":["Shrimp & Fish Tempura","Dreamy Fish Trio","BBQ Meatshrooms","Dreamy Cabbage Spring Rolls","Tomato Potato Cakes","Crispy Stuffed Eggplant"],
+  "Main Dish":["Grain Porridge","Field & Orchard Salad","Country-Style Congee","Jumbo Fish Temaki","Shellfish Congee","Seafood Congee","Rainbow Fruit Rice Bowl","Crystal Fish Rice","Granny's Veggie Fried Rice","Dreamy Fresh-Catch Sushi","Pineapple Risotto","Spicy Smash-atouille Rice","Golden Jade Salad","Dreamy Light Salad","Dreamy Golden Fried Rice","Dreamy Cottage Pie","Dreamy Eggplant Meatball Feast","Dreamy Volcano Seafood Rice","Dreamy Tomato Noodle Soup","Spicy Salsa Wrap","Mount Veggie Mash","Forager's Salad","Fried Fish & Tomato Pizza","Fish Baked Clay Pot Rice","Sea Breeze Pizza","Seafood Clay Pot Rice","Rustic Veggie Pizza","Tricolor Veggie Rice Bake","Dreamy All-in-One Taco","Hearty Fish & Veggie Ramen","Seafood Combo Noodle Soup","Chilled Fruit Noodles","Spring Noodle Soup","Rice Cake Noodles with Veggies & Mushrooms","Veggie Soba","Dreamy Wheatstack Burger"],
+  "Miracle Feast":["Miracle Feast Stew","Miracle Feast Mega Skewer","Miracle Feast Bountiful Rice","Miracle Feast Blazing Stir-Fry","Miracle Feast Dessert Tower","Miracle Feast Claypot Soup","Miracle Feast Golden Fry Bowl","Miracle Feast Barrel Punch"],
+  "Mysterious":["Mysterious Dish","Mysterious Baked Treat","Mysterious Juice","???#2","???#3"]
+};
+window.PP_DATA.dishUnknown = { "???#1": "Drink", "???#2": "Mysterious", "???#3": "Mysterious" };

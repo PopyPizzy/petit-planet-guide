@@ -14,10 +14,14 @@
   let A = null, P = null, tab = "crops";
   const $ = function (id) { return document.getElementById(id); };
 
+  // Crops in the game's Omnidex order
+  const CROP_ORDER = ["Tomato", "Wheat", "Melon", "Pepper", "Rice", "Passion Fruit", "Potato", "Pineapple", "Cabbage", "Corn", "Strawberry", "Cucumber", "Carrot", "Eggplant", "Garlic", "Dragon Fruit", "Blueberry"];
+  function cropRank(n) { const i = CROP_ORDER.indexOf(n); return i === -1 ? 99 : i; }
   // Every tab as groups of entries: { title, items: [{ name, grade, pic }] }.
   function groups(key) {
     if (key === "crops" || key === "flowers") {
-      return P[key].map(function (g) {
+      const rows = key === "crops" ? P.crops.slice().sort(function (x, y) { return cropRank(x[0]) - cropRank(y[0]); }) : P[key];
+      return rows.map(function (g) {
         return { title: g[0], items: g[1].map(function (e) { return { name: e[1], grade: e[0], pic: e[2], crop: key === "crops" ? g[0] : null }; }) };
       });
     }
@@ -26,6 +30,8 @@
     const title = key === "wild" ? "Wild plants" : "Mushrooms";
     return [{ title: title, items: P[key].map(function (e) { return { name: e[0], grade: null, pic: e[1] }; }) }];
   }
+  // Entries not known yet are "???#n": shown as ???, ticked one by one.
+  function shown(name) { return name.replace(/#\d+$/, ""); }
   function has(name) { return !!(A.settings.plants && A.settings.plants[name]); }
   function count(list) { return list.filter(function (it) { return has(it.name); }).length; }
   function allItems(key) { let out = []; groups(key).forEach(function (g) { out = out.concat(g.items); }); return out; }
@@ -63,8 +69,8 @@
     const b = A.el("button", "plant" + (on ? " on" : ""));
     b.type = "button";
     b.setAttribute("aria-pressed", on ? "true" : "false");
-    b.title = it.name;
-    b.setAttribute("aria-label", it.name + (it.grade != null ? " (" + GRADE[it.grade] + ")" : "") + (on ? ": registered" : ": not yet"));
+    b.title = shown(it.name);
+    b.setAttribute("aria-label", shown(it.name) + (it.grade != null ? " (" + GRADE[it.grade] + ")" : "") + (on ? ": registered" : ": not yet"));
     const pod = A.el("span", "ppod g-" + (it.grade == null ? "none" : GRADE[it.grade]));
     if (it.pic) {
       const img = A.el("img");
@@ -75,7 +81,7 @@
     } else pod.appendChild(fallback(it));
     if (on) pod.appendChild(A.el("span", "ptick", "✓"));
     b.appendChild(pod);
-    b.appendChild(A.el("span", "plant-name", it.name));
+    b.appendChild(A.el("span", "plant-name", shown(it.name)));
     b.addEventListener("click", function () { toggle(it.name); });
     return b;
   }

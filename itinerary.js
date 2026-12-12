@@ -433,7 +433,7 @@
     "season+social": function () { return [{ promote: isSeasonStep }]; },
     "farm+season": function () {
       const z = A.seasonNow(), SEA = window.PPStarsea;
-      if (!z || !SEA || !SEA.zonePlants) return [];
+      if (!z || !A.settings.voyage || !SEA || !SEA.zonePlants) return [];
       const miss = SEA.zonePlants(z.zone);
       return miss.length ? [{ id: "x-zplants", t: "Gather " + z.short + " islet plants", d: miss.slice(0, 6).join(", ") + (miss.length > 6 ? "…" : "") + " grow on " + z.short + " islets.", go: "sea" }] : [];
     },

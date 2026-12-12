@@ -2618,3 +2618,19 @@ button.lv-pic { cursor: pointer; }
 .gift-t { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
 .gift-why { font-size: .76rem; font-weight: 700; color: var(--muted); }
 .gift-x { flex: none; border: 0; background: none; font: inherit; font-weight: 900; color: var(--muted); padding: 4px 6px; cursor: pointer; }
+/* Omnidex by collection: accordion cards */
+.acc { background: var(--panel); border-radius: 24px; box-shadow: var(--shadow); margin-bottom: 12px; overflow: hidden; scroll-margin-top: 76px; }
+.acc-head { font: inherit; color: var(--text); text-align: left; background: none; border: none; width: 100%; padding: 12px 14px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.acc-head .tile-icon { width: 48px; height: 48px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--bubble); box-shadow: var(--bubble-edge); color: var(--bubble-ink); --icon-eye: var(--bubble-eye); }
+.acc-head .tile-icon .ico { width: 28px; height: 28px; }
+.acc-text { flex: 1; display: grid; gap: 5px; min-width: 0; }
+.acc-text .tile-name { font-size: 1.05rem; font-weight: 900; line-height: 1.2; }
+.acc-line { display: flex; align-items: center; gap: 8px; }
+.acc-line .bar { flex: 1; height: 6px; border-radius: 6px; background: var(--panel-2); overflow: hidden; }
+.acc-line .bar span { display: block; height: 100%; background: var(--green); border-radius: 6px; }
+.acc-chev { color: var(--muted); font-size: 1.1rem; }
+.acc.open .acc-head { border-bottom: 2px dotted var(--panel-2); }
+.acc-tick { display: flex; align-items: center; gap: 10px; padding: 0 14px 10px 74px; margin-top: -6px; border-bottom: 2px dotted var(--panel-2); }
+.acc.open .acc-head:has(+ .acc-tick) { border-bottom: 0; }
+.acc-tickall { margin-left: auto; font: inherit; font-size: 0.9rem; font-weight: 900; border: 0; border-radius: 999px; padding: 7px 16px; background: var(--pill); color: var(--gold); cursor: pointer; box-shadow: var(--shadow); }
+.acc .rows { padding: 6px 8px 10px; }

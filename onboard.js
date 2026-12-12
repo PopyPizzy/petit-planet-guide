@@ -22,7 +22,7 @@
     home: [["#hd-plantab", "Tap here each day: your to-do list, built from your objectives."]],
     collection: [
       ["#cat-switch", "Pick a part of your Omnidex: fish, bugs, plants, clothes, furniture, vignettes and more."],
-      ["#col-groups .spot-tiles .tile:nth-child(2), #col-groups .tiles .tile", "Pick a spot to see what lives there.", { open: true, optional: true }],
+      ["#col-groups .spot-tiles .tile:nth-child(2), #col-groups .tiles .tile, #col-groups .acc-head", "Pick a spot or a collection to see what lives there.", { open: true, optional: true }],
       ["#col-groups .row-main", "Tap the circle once you have it. Tap the row to see details.", { open: true }],
       ["#col-groups .row.open .row-details", "Where to find it, its sell price, its collection and the best quality you caught.", { optional: true }]
     ],

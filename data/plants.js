@@ -35,7 +35,7 @@ window.PP_DATA.plants = {
   ["Agapanthus",[[0,"Blue Agapanthus","blue-agapanthus"],[0,"Purple Agapanthus","purple-agapanthus"],[0,"White Agapanthus","white-agapanthus"],[1,"Blue Ice Agapanthus","blue-ice-agapanthus"],[1,"Blush Agapanthus","blush-agapanthus"],[2,"Baby Blue Agapanthus","baby-blue-agapanthus"],[2,"Black Velvet Agapanthus","black-velvet-agapanthus"]]],
   ["Winter Adonis",[[0,"Orange Winter Adonis","orange-winter-adonis"],[0,"Red Winter Adonis","red-winter-adonis"],[0,"White Winter Adonis","white-winter-adonis"],[1,"Blush Winter Adonis","blush-winter-adonis"],[1,"Cream Winter Adonis","cream-winter-adonis"],[2,"Sky Blue Winter Adonis","sky-blue-winter-adonis"],[3,"Frostwhite Winter Adonis","frostwhite-winter-adonis"]]],
   ["Petunia",[[0,"White Petunia","white-petunia"],[0,"Red Petunia","red-petunia"],[0,"Purple Petunia","purple-petunia"],[1,"Lavender Petunia","lavender-petunia"],[1,"Dawn Petunia","dawn-petunia"],[2,"Sky Blue Petunia","sky-blue-petunia"]]],
-  ["Stock",[[0,"Pink Stock","pink-stock"],[0,"Purple Stock","purple-stock"],[0,"Teal Stock","teal-stock"],[1,"Fuchsia Stock","fuchsia-stock"],[1,"Primrose Stock","primrose-stock"],[2,"Twilight Stock","twilight-stock"],[3,"Dusty Stock","dusty-stock"],[3,"Nightstar Stock","nightstar-stock"]]]],"wild":[["Fir","fir"],
+  ["Stock",[[0,"Pink Stock","pink-stock"],[0,"Purple Stock","purple-stock"],[0,"Teal Stock","teal-stock"],[1,"Fuchsia Stock","fuchsia-stock"],[1,"Primrose Stock","primrose-stock"],[2,"Twilight Stock","twilight-stock"],[3,"Dusty Stock","dusty-stock"],[3,"Nightstar Stock","nightstar-stock"]]]],"wild":[["Ginkgo","ginkgo"],["Fir","fir"],
   ["Apple Tree","apple-tree"],
   ["Shrub","shrub"],
   ["Gardenia Bush","gardenia-bush"],
@@ -51,6 +51,8 @@ window.PP_DATA.plants = {
   ["Cactus","cactus"],
   ["Welcoming Pine","welcoming-pine"],
   ["Agave Plant","agave-plant"],
+  ["???#1","wild-unknown-1"],
+  ["???#2","wild-unknown-2"],
   ["Heavenly Bamboo Shrub","heavenly-bamboo-shrub"]],"mushrooms":[["Oyster Mushroom","oyster-mushroom"],
   ["Enoki Mushroom","enoki-mushroom"]]};
 
