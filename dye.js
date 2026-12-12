@@ -41,6 +41,10 @@
   function mask(slug, layer, fam) { const o = A.settings.hdye; return (o && o[slug] && o[slug][layer] && o[slug][layer][fam]) || 0; }
   function bits(m) { let n = 0; for (let i = 0; i < 6; i++) if (m & (1 << i)) n++; return n; }
   function count(slug, layer) { let n = 0; D.fams.forEach(function (f) { n += bits(mask(slug, layer, f)); }); return n; }
+  // The shade you want, per hairstyle and layer (this device): { "slug|b": [family, index] }.
+  function isWant(slug, layer, f, i) { const w = st.want && st.want[slug + "|" + layer]; return !!w && w[0] === f && w[1] === i; }
+  function wantOf(slug, layer) { return (st.want && st.want[slug + "|" + layer]) || null; }
+  function setWant(slug, layer, f, i) { if (!st.want) st.want = {}; const k = slug + "|" + layer; if (isWant(slug, layer, f, i)) delete st.want[k]; else st.want[k] = [f, i]; keep(); }
   function tags() { if (!A.settings.dyeTags || typeof A.settings.dyeTags !== "object") A.settings.dyeTags = {}; return A.settings.dyeTags; }
   function save() {
     A.saveSettings();
@@ -62,14 +66,23 @@
       row.appendChild(name);
       const sh = el("span", "dy-shades");
       D.shades[f].forEach(function (c, i) {
-        const on = !!(m & (1 << i));
-        const b = el("button", "dy-shade" + (on ? " on" : ""));
+        const on = !!(m & (1 << i)), w = onPick && isWant(slug, layer, f, i);
+        const b = el("button", "dy-shade" + (on ? " on" : "") + (w ? " want" : ""));
         b.type = "button";
         b.style.setProperty("--c", c);
-        b.setAttribute("aria-pressed", on ? "true" : "false");
-        b.setAttribute("aria-label", FAM_NAME[f] + " shade " + (i + 1) + (on ? ": unlocked" : ": not yet"));
+        b.setAttribute("aria-pressed", (onPick ? w : on) ? "true" : "false");
+        b.setAttribute("aria-label", FAM_NAME[f] + " shade " + (i + 1) + (on ? ": unlocked" : ": not yet") + (w ? ", the one you want" : "") + (onPick ? ". Tap to choose it, hold to mark it unlocked" : ""));
         if (on) b.appendChild(el("span", "dy-tick", "✓"));
-        b.addEventListener("click", function () { const o = bag(slug, layer); o[f] = (o[f] || 0) ^ (1 << i); if (!o[f]) delete o[f]; save(); rerender(); });
+        const flip = function () { const o = bag(slug, layer); o[f] = (o[f] || 0) ^ (1 << i); if (!o[f]) delete o[f]; save(); rerender(); };
+        if (!onPick) b.addEventListener("click", flip);   // a hairstyle's card: just what you have
+        else {
+          // Dye page: tap = the shade you want (plans its colour), hold = unlocked or not.
+          let timer = null, held = false;
+          b.addEventListener("pointerdown", function () { held = false; b.classList.add("holding"); timer = setTimeout(function () { held = true; b.classList.remove("holding"); flip(); }, 600); });
+          ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { b.addEventListener(ev, function () { clearTimeout(timer); b.classList.remove("holding"); }); });
+          b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+          b.addEventListener("click", function () { if (held) { held = false; return; } setWant(slug, layer, f, i); if (st.fam !== f) onPick(f); else rerender(); });
+        }
         sh.appendChild(b);
       });
       row.appendChild(sh);
@@ -150,7 +163,7 @@
   function planPanel(slug, rerender) {
     const box = el("section", "panel dy-plan");
     const f = st.fam;
-    if (!f) { box.appendChild(el("p", "empty", "Tap a colour family above to plan its next dye.")); return box; }
+    if (!f) { box.appendChild(el("p", "empty", "Tap the shade you want above to plan its dye. Hold a shade to mark it unlocked (green ✓).")); return box; }
     const h = el("h3", "plant-group-head");
     const dot = el("span", "dy-dot"); dot.style.background = D.shades[f][0];
     h.appendChild(dot);
@@ -160,6 +173,22 @@
     box.appendChild(el("p", "dy-chance" + (n === 6 ? " done" : ""), n === 6
       ? "All 6 shades unlocked: another dye only gives " + (st.layer === "h" ? "Whisper" : "5 Musing") + " Tags."
       : "Each dye gives 1 of the 6 shades at random (1 in 6 for the one you want). " + (n ? "You have " + n + " of 6, so " + (6 - n) + " in 6 chance of a new shade; a shade you have gives " + (st.layer === "h" ? "Whisper Tags." : "5 Musing Tags.") : "You have none yet, so any shade is new.")));
+    // The shade you want: unlocked already, or a button for when the dye gives it.
+    const w = wantOf(slug, st.layer);
+    if (w && w[0] === f) {
+      const got = !!(mask(slug, st.layer, f) & (1 << w[1]));
+      const row = el("div", "dy-wantrow");
+      const sw = el("span", "dy-shade want" + (got ? " on" : "")); sw.style.setProperty("--c", D.shades[f][w[1]]);
+      if (got) sw.appendChild(el("span", "dy-tick", "✓"));
+      row.appendChild(sw);
+      row.appendChild(el("span", null, got ? "You already have the shade you want on this hairstyle." : "The shade you want."));
+      if (!got) {
+        const b = el("button", "btn small", "Got it ✓"); b.type = "button";
+        b.addEventListener("click", function () { const o = bag(slug, st.layer); o[f] = (o[f] || 0) | (1 << w[1]); save(); rerender(); });
+        row.appendChild(b);
+      }
+      box.appendChild(row);
+    }
     // Enough Tags: choosing the shade beats any flower dye (sure to be new).
     const T0 = tags(), tagN = st.layer === "h" ? (T0.whisper || 0) : (T0.musing || 0), tagCost = st.layer === "h" ? 120 : 200;
     if (n < 6 && tagN >= tagCost) {

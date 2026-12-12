@@ -2492,3 +2492,9 @@ button.lv-pic { cursor: pointer; }
 .dy-usetags { display: grid; gap: 2px; margin: 0 0 10px; padding: 10px 12px; border-radius: 14px; border: 2px solid var(--gold, #e0a83a); background: rgba(224, 168, 58, .12); }
 .dy-usetags span { font-size: .88rem; opacity: .9; }
 .dy-unfound { display: block; margin-top: 8px; }
+.dy-shade.want { opacity: 1; outline: 3px solid var(--gold, #e0a83a); outline-offset: 2px; }
+.dy-shade.holding { transform: scale(.9); transition: transform .6s; }
+.dy-tick { background: #4f9e3a; color: #fff; border-radius: 50%; }
+.dy-wantrow { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: .9rem; }
+.dy-wantrow .dy-shade { width: 30px; flex: none; cursor: default; }
+.dy-wantrow > span:nth-child(2) { flex: 1; }
