@@ -250,7 +250,18 @@
       if (b) render();
     });
   }
-  window.PPStarsea = { render: function () { render(); }, companions: companions, companionText: companionText, islets: function () {
+  // The plants growing on a zone's islets that are not in your Omnidex yet.
+  function zonePlants(zid) {
+    const z = SS.zones.filter(function (x) { return x.id === zid; })[0], out = [];
+    if (!z) return out;
+    z.islets.forEach(function (i) { (i.spec || []).forEach(function (x) {
+      const p = plantOf(x);
+      if (!p || out.indexOf(x) !== -1) return;
+      if (!p.names.some(function (n) { return A.settings.plants && A.settings.plants[n]; })) out.push(x);
+    }); });
+    return out;
+  }
+  window.PPStarsea = { render: function () { render(); }, companions: companions, companionText: companionText, zonePlants: zonePlants, islets: function () {
     const out = [];
     SS.zones.forEach(function (z) { z.islets.forEach(function (i) { out.push({ z: z, i: i }); }); });
     return out;

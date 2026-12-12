@@ -10,7 +10,8 @@
   const OBJ = [
     { key: "farm", title: "Farming & gathering" }, { key: "dough", title: "Making dough" },
     { key: "collect", title: "Collecting" }, { key: "islets", title: "Exploring islets" },
-    { key: "social", title: "Social activities" }
+    { key: "social", title: "Social activities" },
+    { key: "season", title: "Season activities", season: true } // only while a season is on
   ];
   // Bazaar Peel Palooza stamp card: done once, then gone for good.
   const STAMPS = [["cafe", "A Cup at Cafe Untamed!", "Chat with Nalo at Cafe Untamed."],
@@ -29,6 +30,7 @@
     if (!s.stamps) s.stamps = {};
     if (!Array.isArray(s.last)) s.last = [];
     if (s.day !== dayKey()) { if (s.obj && s.obj.length) s.last = s.obj; s.obj = []; s.done = []; s.day = dayKey(); }
+    if (!A.seasonNow()) { s.obj = s.obj.filter(function (k) { return k !== "season"; }); s.last = s.last.filter(function (k) { return k !== "season"; }); }
     A.settings.itin = s;
     return s;
   }
@@ -342,6 +344,36 @@
     STAMPS.forEach(function (s) { if (!st().stamps[s[0]]) out.push({ stamp: s[0], t: "Bazaar Peel Palooza: " + s[1], d: s[2] }); });
     return out;
   }
+  // ---------- Season activities: the season's creatures, Omnidex rewards, neighbors and events ----------
+  function seasonIslets(z) {
+    // Groups on the season's islets (they can hold regular creatures too).
+    return isletGroups().filter(function (g) { return g.sub && g.sub.some(function (x) { return x.item && x.item.where === z.where; }); });
+  }
+  function seasonSteps() {
+    const z = A.seasonNow();
+    if (!z) return [];
+    const out = [];
+    const today = dayKey();
+    (z.events || []).filter(function (e) { return e[1] <= today && (e[2] || e[1]) >= today; }).forEach(function (e, i) {
+      out.push({ id: "z-ev-" + i + "-" + e[1], t: e[2] && e[2] !== e[1] ? e[0] : e[0] + " (today)", d: e[2] && e[2] !== e[1] ? "On until " + fmtDay(e[2]) + "." : "Check the in-game event panel." });
+    });
+    if (z.omni) {
+      const c = A.seasonCaught(z), total = z.omni.total || c.total, next = z.omni.rewards.filter(function (r) { return r[0] > c.n; })[0];
+      if (next) out.push({ id: "z-omni", t: "Catch " + (next[0] - c.n) + " more " + z.short + " creature" + (next[0] - c.n > 1 ? "s" : "") + " for " + next[1],
+        d: z.short + " Omnidex " + c.n + "/" + total + (z.omni.title ? " · all " + total + " before the season ends for the " + z.omni.title + " title" : ""), go: "sea" });
+    }
+    seasonIslets(z).forEach(function (g) { out.push(g); });
+    seasonNbSteps().filter(function (x) { return !x.urgent; }).forEach(function (x) { out.push(x); });
+    return out;
+  }
+  function fmtDay(iso) { return new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }); }
+  function isSeasonStep(y) {
+    const z = A.seasonNow();
+    if (!z) return false;
+    if (y.item) return y.item.where === z.where;
+    if (y.sub && y.sub.length) return y.sub.some(function (x) { return x.item && x.item.where === z.where; });
+    return /^s-season-/.test(y.id || "");
+  }
   // ---------- what two objectives have in common ----------
   function otherGal() { return A.settings.galaxy === "taffeh" ? "Hexia" : "Taffeh"; }
   function journeyStep(n, b) {
@@ -395,6 +427,16 @@
   }
   const CROSS = {
     "collect+islets": function () { return isletGroups(); },
+    // Season activities + another objective: the season's own steps that serve both move up to For both.
+    "islets+season": function () { return [{ promote: isSeasonStep }]; },
+    "collect+season": function () { return [{ promote: isSeasonStep }]; },
+    "season+social": function () { return [{ promote: isSeasonStep }]; },
+    "farm+season": function () {
+      const z = A.seasonNow(), SEA = window.PPStarsea;
+      if (!z || !SEA || !SEA.zonePlants) return [];
+      const miss = SEA.zonePlants(z.zone);
+      return miss.length ? [{ id: "x-zplants", t: "Gather " + z.short + " islet plants", d: miss.slice(0, 6).join(", ") + (miss.length > 6 ? "…" : "") + " grow on " + z.short + " islets.", go: "sea" }] : [];
+    },
     "dough+farm": function () {
       const c = goodCrops();
       return c.length ? [{ id: "x-crops", t: "Plant " + c.join(", "), d: "They sell above Glenn's price at the Greenmarket today.", go: "grow" }] : [];
@@ -480,7 +522,7 @@
     return best;
   }
   const HOME_CAT = { farm: "farm", social: "social", dough: "dough" };
-  const BUILD = { farm: farmSteps, dough: doughSteps, collect: collectSteps, islets: isletSteps, social: socialSteps };
+  const BUILD = { farm: farmSteps, dough: doughSteps, collect: collectSteps, islets: isletSteps, social: socialSteps, season: seasonSteps };
 
   // ---------- drawing ----------
   function markDone(step) { if (!isDone(step)) toggle(step); else render(); }
@@ -558,13 +600,15 @@
   function renderObjs() {
     const s = st(), box = $("it-objs");
     box.replaceChildren();
+    const z = A.seasonNow();
     OBJ.forEach(function (o) {
+      if (o.season && !z) return;
       const i = s.obj.indexOf(o.key);
-      const b = el("button", "it-obj" + (i !== -1 ? " on" : ""));
+      const b = el("button", "it-obj" + (i !== -1 ? " on" : "") + (o.season ? " it-obj-season" : ""));
       b.type = "button";
       b.setAttribute("aria-pressed", i !== -1 ? "true" : "false");
       if (i !== -1) b.appendChild(el("span", "it-rank", i === 0 ? "1st" : "2nd"));
-      b.appendChild(document.createTextNode(o.title));
+      if (o.season) b.appendChild(A.seasonPill(z, o.title)); else b.appendChild(document.createTextNode(o.title));
       b.addEventListener("click", function () {
         const k = s.obj.indexOf(o.key);
         if (k !== -1) s.obj.splice(k, 1);
@@ -615,7 +659,7 @@
     host.appendChild(md);
     const sz = A.seasonNow(), urgentNb = seasonNbSteps().filter(function (x) { return x.urgent; });
     const secS = urgentNb.length ? section("Before " + sz.short + " ends", urgentNb) : null;
-    if (secS) { secS.classList.add("it-season"); host.appendChild(secS); }
+    if (secS) { secS.classList.add("it-season"); secS.querySelector(".section-title").replaceChildren(A.seasonPill(sz, "Before " + sz.short + " ends")); host.appendChild(secS); }
     if (!s.obj.length) {
       host.appendChild(el("p", "empty", "Pick an objective above to get your plan for today."));
     } else {
@@ -671,9 +715,14 @@
       };
       const sec0 = section("For both", both);
       if (sec0) { sec0.classList.add("it-both"); host.appendChild(sec0); }
-      const sec1 = withHome(s.obj[0], section(title(s.obj[0]), first), title(s.obj[0]));
+      const pillIf = function (k, sec) {
+        const z = A.seasonNow(), h = sec && sec.querySelector(".section-title");
+        if (k === "season" && z && h) { h.replaceChildren(A.seasonPill(z, title(k))); sec.classList.add("it-season-sec"); }
+        return sec;
+      };
+      const sec1 = pillIf(s.obj[0], withHome(s.obj[0], section(title(s.obj[0]), first), title(s.obj[0])));
       if (sec1) host.appendChild(sec1);
-      const sec2 = s.obj[1] ? withHome(s.obj[1], section(title(s.obj[1]), second), title(s.obj[1])) : null;
+      const sec2 = s.obj[1] ? pillIf(s.obj[1], withHome(s.obj[1], section(title(s.obj[1]), second), title(s.obj[1]))) : null;
       if (sec2) host.appendChild(sec2);
     }
     // If you have time: the rest of the daily tasks, and the Bazaar's other activities when Social is picked

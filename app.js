@@ -119,6 +119,13 @@
     b.src = s.icon; b.alt = s.short; b.title = s.name + " Limited"; b.decoding = "async";
     return b;
   }
+  // A title in the game's seasonal style: a blue pill with the snowflake overlapping its left end.
+  function seasonPill(s, text, cls) {
+    const p = el("span", "season-pill" + (cls ? " " + cls : ""));
+    p.appendChild(seasonBadge(s));
+    p.appendChild(el("span", "sp-t", text));
+    return p;
+  }
   // How many of the season's creatures you've caught.
   function seasonCaught(s) {
     let n = 0, total = 0;
@@ -997,8 +1004,8 @@
       const head = el("h2", "group-head");
       const set = bySet() ? setByName(g.key) : null;
       const hsz = set ? seasonOf("set", set.name) : null;
-      head.appendChild(hsz ? seasonBadge(hsz) : icon("sparkle"));
-      head.appendChild(document.createTextNode(g.title));
+      if (hsz) head.appendChild(seasonPill(hsz, g.title));
+      else { head.appendChild(icon("sparkle")); head.appendChild(document.createTextNode(g.title)); }
       const ss = set ? setState(set) : null;
       const n = ss ? ss.n : g.items.filter(isDone).length;
       head.appendChild(el("span", "count", n + "/" + (ss ? ss.total : g.items.length)));
@@ -2383,7 +2390,7 @@
     el: el, showView: showView, avatarSrc: avatarSrc, setOf: setOf, setState: setState, isDone: isDone,
     tradeButton: tradeButton, tradeUrl: TRADE_URL,
     isIslet: isIslet, isletName: isletName, isletsFor: isletsFor, isletType: isletType, zoneLabel: ZONE_LABEL,
-    seasons: SEASONS, seasonNow: seasonNow, seasonById: seasonById, seasonOf: seasonOf, seasonBadge: seasonBadge,
+    seasons: SEASONS, seasonNow: seasonNow, seasonById: seasonById, seasonOf: seasonOf, seasonBadge: seasonBadge, seasonPill: seasonPill,
     seasonStarted: seasonStarted, seasonEnded: seasonEnded, seasonCaught: seasonCaught,
     seaState: seaState, zoneOpen: zoneOpen, lateOpen: lateOpen, serverDay: serverDay, caught: caught, saveCaught: saveCaught, renderAll: function () { renderAll(); },
     catchableNow: catchableNow, renderHome: renderHome, artUrl: artUrl, nowWeather: nowWeather,

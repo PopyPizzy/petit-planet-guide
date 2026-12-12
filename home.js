@@ -129,6 +129,7 @@
         { id: "footprints", t: "Get Archiboos", must: 1 },
         { id: "stars", t: "Shooting stars", sub: [{ id: "stars-fly", t: "Flying", n: 3, must: 1 }, { id: "stars-beach", t: "Beach", n: 1, must: 1 }] },
         { id: "meteorite", t: "Dig it up", n: 3, must: 1 },
+        archItem(),
         { id: "shop", t: "Shop", sub: [{ id: "glenn", t: "Visit Glenn's store", must: 1, go: "grow" }, { id: "loomix", t: "Visit Loomix Mart", must: 1 },
           { id: "anchor", t: "Get Stellar Anchors", must: 1, go: "sea", off: !s.voyage }] }
       ] },
@@ -140,7 +141,6 @@
       ] },
       { cat: "social", name: "Social activities", ico: "todo-social", items: [
         { id: "neighbors", t: "Chat + gifts neighbours", must: 1, go: "nb" },
-        archItem(),
         { id: "event", t: "Visit Bazaar" },
         { id: "notes", t: "Read star notes" }
       ] },
@@ -152,10 +152,10 @@
   }
   // ---------- the season's Archiboo tasks: a few slots a day ----------
   // Tap a slot to pick a task seen before or type a new one (kept per season for next time); its circle ticks it.
-  // Slots in settings.daily.arch [{ t, on }] (empty at the daily reset); added tasks in settings.archTasks[season id];
-  // the Travel Pass (one more slot) in settings.seasonPass[season id].
+  // The tasks change every day: slots in settings.daily.arch [{ t, on }] (empty at the daily reset);
+  // added tasks in settings.archTasks[season id].
   function archSeason() { const z = A.seasonNow(); return z && z.archiboo ? z : null; }
-  function archSlots(z) { return z.archiboo.slots + (((A.settings.seasonPass || {})[z.id]) ? 1 : 0); }
+  function archSlots(z) { return z.archiboo.slots; }
   function archItem() {
     const z = archSeason();
     return z ? { id: "seasonal", t: z.archiboo.name, n: archSlots(z), must: 1, arch: z } : { id: "seasonal", t: "Seasonal Archiboos", n: 4, off: true };
@@ -182,8 +182,8 @@
       dot.setAttribute("aria-pressed", sl.on ? "true" : "false");
       dot.setAttribute("aria-label", (sl.t || "Slot " + (i + 1)) + (sl.on ? ": done" : ": not done"));
       dot.addEventListener("click", function () {
-        const before = catDone("social");
-        sl.on = sl.on ? 0 : 1; archSync(n); foldIfDone("social", before); ctx.after();
+        const before = catDone("daily");
+        sl.on = sl.on ? 0 : 1; archSync(n); foldIfDone("daily", before); ctx.after();
       });
       row.appendChild(dot);
       const p = el("button", "arch-pick" + (sl.t ? " set" : ""), sl.t || "Pick a task…");
@@ -875,10 +875,9 @@
     if (!z) return;
     const left = Math.max(0, Math.ceil((z.endMs - Date.now()) / 86400000)), urgent = left <= 14;
     box.setAttribute("aria-label", z.name + ", " + left + " days left. Open its zone in the Starsea.");
-    box.appendChild(A.seasonBadge(z));
     const body = el("span", "sc-body");
     const t = el("span", "sc-title");
-    t.appendChild(el("span", null, z.name));
+    t.appendChild(A.seasonPill(z, z.name));
     t.appendChild(el("span", "sc-left" + (urgent ? " sc-urgent" : ""), left === 0 ? "Last day" : left + " day" + (left > 1 ? "s" : "") + " left"));
     body.appendChild(t);
     if (z.omni) {
@@ -903,11 +902,9 @@
     box.appendChild(body);
   }
 
-  let passSync = function () {};
   function render() {
     if (!A) return;
     renderSeason();
-    passSync();
     if (lvOpen) renderLevels(false);
     renderBanner();
     renderDaily();
@@ -930,30 +927,6 @@
       A.showView("sea");
       if (window.PPStarsea) window.PPStarsea.render();
     });
-    const pass = $("set-pass");
-    if (pass) {
-      passSync = function () {
-        const z = A.seasonNow(), row = $("set-pass-row");
-        row.hidden = !(z && z.archiboo);
-        if (!z || !z.archiboo) return;
-        row.querySelector(".pass-name").textContent = "I have the " + z.archiboo.pass;
-        row.querySelector("small").textContent = "One more task slot a day in " + z.archiboo.name + ".";
-        pass.checked = !!(A.settings.seasonPass || {})[z.id];
-      };
-      passSync();
-      pass.addEventListener("change", function () {
-        const z = A.seasonNow();
-        if (!z) return;
-        if (!A.settings.seasonPass) A.settings.seasonPass = {};
-        if (pass.checked) A.settings.seasonPass[z.id] = 1; else delete A.settings.seasonPass[z.id];
-        saveDaily();
-      });
-    }
-    const c = $("set-daily");
-    if (c) {
-      c.checked = !daily().off;
-      c.addEventListener("change", function () { const d = daily(); d.off = !c.checked; A.saveSettings(); renderDaily(); });
-    }
     // My planet: tap a level badge for its levels (the + and − buttons only step it).
     document.querySelectorAll(".levels-row .lv-badge").forEach(function (b) {
       const st = b.querySelector("[data-step]");

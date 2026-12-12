@@ -5,7 +5,7 @@
 //   omni:        the season's Omnidex: rewards at so many creatures caught, and a title for finishing before the end
 //   neighbors:   seasonal neighbor slugs: meet them twice in Starsea and reach Bond Lv. 2 before the end to invite them later
 //   events:      [name, first day, last day (or null)] in server days, shown on the Home season card
-//   archiboo:    the daily Archiboo task: its name, slots a day (+1 with the Travel Pass) and the tasks known so far
+//   archiboo:    the daily Archiboo task: its name, slots a day (the tasks change every day) and the tasks seen so far
 window.PP_DATA = window.PP_DATA || {};
 window.PP_DATA.seasons = [
   {
@@ -31,7 +31,7 @@ window.PP_DATA.seasons = [
       ["Gravity Day: A Starlit Encounter", "2027-02-14", "2027-02-17"],
       ["Spring Revel: Lanterns Light Up the Night", "2027-02-18", "2027-02-22"]
     ],
-    archiboo: { name: "Snowspring Archiboos", slots: 4, pass: "Snowfall Travel Pass",
+    archiboo: { name: "Snowspring Archiboos", slots: 4,
       tasks: ["Shooting Stars", "Drifting Star", "Dig up dirt mounds", "Craft a bridge", "Chop wood",
         "Show a fish at the Bazaar", "Collect shells on the beach"] }
   }
