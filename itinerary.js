@@ -545,6 +545,9 @@
     const act = el("span", "it-act");
     if (step.dish && A.cookDish) {
       const r = A.recipeNamed && A.recipeNamed(step.dish);
+      // Proficient or better: cook several at once (as many as the basket allows, up to 5).
+      const k = A.batchCount ? A.batchCount(step.dish) : 0;
+      if (k >= 2) act.appendChild(A.smallBtn("Cook ×" + k, "Cooked " + k + " " + step.dish + " at once: takes their ingredients out of the basket", function () { A.cookMany(step.dish, k); markDone(step); }, "want-cooked want-batch"));
       act.appendChild(A.smallBtn("Cooked", "Cooked one " + step.dish + ": takes its ingredients out of the basket", function () { A.cookDish(step.dish); markDone(step); }, "want-cooked"));
       if (r) act.appendChild(A.smallBtn("✕", "Not this one: suggest the next best", function () { A.hideDish(r); render(); }, "want-x"));
     }

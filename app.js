@@ -897,7 +897,9 @@
     const so = $("col-sort");
     // A dish has no fixed price (it depends on its ingredients), so recipes sort by name or level only.
     so.replaceChildren();
-    // Everything lists in the game Omnidex order first (collection after collection, each in its own order).
+    // Dishes, All and By category: most proficient first, then in the order they unlock. Everything else (and dishes
+    // By collection) lists in the game Omnidex order first (collection after collection, each in its own order).
+    if (isRecipe && !byDish()) so.appendChild(new Option("Proficiency", "prof"));
     so.appendChild(new Option("Game order", "dex"));
     so.appendChild(new Option("Name", "name"));
     if (isRecipe) so.appendChild(new Option("Level", "level"));
@@ -921,11 +923,20 @@
   // Sort direction per sort, remembered: 1 = A→Z / low→high, -1 = Z→A / high→low.
   const STORE_SORTDIR = "pp.sortdir.v1";
   const sortDir = load(STORE_SORTDIR, {});
-  const DEFAULT_DIR = { dex: 1, name: 1, price: -1, rarity: -1, level: 1 };
+  const DEFAULT_DIR = { prof: 1, dex: 1, name: 1, price: -1, rarity: -1, level: 1 };
+  function defaultSort() { return currentCat === "recipes" && !byDish() ? "prof" : "dex"; }
+  // Proficiency order: regular dishes Perfect → Mastered → Proficient → Beginner → not learned, each by the Cooking
+  // level it needs (freestyle = Lv. 3), then the game order; then Secret recipes, Miracle Feasts and ??? dishes (yours first).
+  function profKey(it) {
+    const kind = it.mystery || it.unknown ? 3 : it.feast ? 2 : it.type === "Secret" ? 1 : 0;
+    const q = kind === 0 ? (isDone(it) ? 4 - qualityOf(it) : 4) : (isDone(it) ? 0 : 1);
+    const lv = kind === 0 ? (it.level == null ? FREESTYLE_LEVEL : it.level) : 0;
+    return ((kind * 10 + q) * 100 + lv) * 100000 + dexRank(it);
+  }
   function dirOf(sort) { return sortDir[sort] || DEFAULT_DIR[sort] || 1; }
   function showSortDir() {
     const sort = $("col-sort").value, d = dirOf(sort), b = $("col-sortdir");
-    b.textContent = sort === "dex" ? (d === 1 ? "↓ First to last" : "↑ Last to first") : sort === "name" ? (d === 1 ? "↓ A to Z" : "↑ Z to A") : (d === 1 ? "↑ Low to high" : "↓ High to low");
+    b.textContent = sort === "prof" ? (d === 1 ? "↓ Most proficient first" : "↑ Least proficient first") : sort === "dex" ? (d === 1 ? "↓ First to last" : "↑ Last to first") : sort === "name" ? (d === 1 ? "↓ A to Z" : "↑ Z to A") : (d === 1 ? "↑ Low to high" : "↓ High to low");
     b.setAttribute("aria-label", "Sort order: " + b.textContent.slice(2) + ". Tap to flip.");
   }
   // Place in the game Omnidex: the set's place, then the creature's place in it.
@@ -939,7 +950,8 @@
     dir = dir || 1;
     return function (a, b) {
       let d;
-      if (sort === "dex") d = dexRank(a) - dexRank(b);
+      if (sort === "prof") d = profKey(a) - profKey(b);
+      else if (sort === "dex") d = dexRank(a) - dexRank(b);
       else if (sort === "price") d = (a.price || 0) - (b.price || 0);
       else if (sort === "rarity") d = a.rarity - b.rarity;
       else if (sort === "level") {
@@ -1013,7 +1025,7 @@
     const type = $("col-type").value;
     const isRecipe = currentCat === "recipes";
 
-    const active = [grp, isRecipe ? "" : where, isRecipe ? type : "", status, sort !== "dex" ? sort : ""]
+    const active = [grp, isRecipe ? "" : where, isRecipe ? type : "", status, sort !== defaultSort() ? sort : ""]
       .filter(Boolean).length;
     $("filter-badge").hidden = active === 0;
     $("filter-badge").textContent = active;
@@ -1431,6 +1443,24 @@
     saveMade();
     renderCookIngredients(); renderCook();
   }
+  // Batch cooking (Proficient or better in the game): how many of a dish the basket can make at once, up to 5.
+  function batchCount(n) {
+    const r = recipeNamed(n);
+    if (!r || r.feast || qualityOf(r) < 2) return 0;
+    for (let k = 5; k >= 2; k--) {
+      const d = allocate([{ n: n, c: k }]).dishes[0];
+      if (!d.unknown && !d.short.length) return k;
+    }
+    return 0;
+  }
+  function cookMany(n, k) { for (let j = 0; j < k; j++) cookDish(n); }
+  function cookedMany(i, k) {
+    const w = wanted[i];
+    w.c -= k;
+    if (w.c <= 0) wanted.splice(i, 1);
+    save(STORE_WANT, wanted);
+    cookMany(w.n, k);
+  }
   function cookedOne(i) {
     const w = wanted[i];
     w.c--;
@@ -1594,6 +1624,11 @@
     const ctl = el("div", "want-ctl");
     (o.count || []).forEach(function (n) { ctl.appendChild(n); });
     if (o.info) ctl.appendChild(el("span", "want-info", o.info));
+    if (o.onCooked && !o.doneLabel && r && r.cat === "recipes") {
+      const k = batchCount(name);
+      if (k >= 2) ctl.appendChild(smallBtn("Cook ×" + k, "Cooked " + k + " " + name + " at once: takes what they used out of the basket",
+        function () { if (o.onCookedN) o.onCookedN(k); else cookMany(name, k); }, "want-cooked want-batch"));
+    }
     if (o.onCooked) ctl.appendChild(smallBtn(o.doneLabel || "Cooked", (o.doneLabel || "Cooked") + " one " + name + ": takes what it used out of the " + (o.doneLabel ? "toolbox" : "basket"), o.onCooked, "want-cooked"));
     li.appendChild(ctl);
     if (o.status) {
@@ -1661,7 +1696,7 @@
         onX: function () { wanted.splice(i, 1); saveWant(); }, xLabel: "Remove " + d.w.n,
         count: [smallBtn("−", "One less", function () { if (d.w.c > 1) { d.w.c--; saveWant(); } }), el("b", "want-c", "×" + d.w.c),
           smallBtn("+", "One more", function () { d.w.c++; saveWant(); })],
-        onCooked: function () { cookedOne(i); }, status: cookStatus(d)
+        onCooked: function () { cookedOne(i); }, onCookedN: function (k) { cookedMany(i, k); }, status: cookStatus(d)
       }));
     });
     $("want-empty").hidden = wanted.length > 0;
@@ -2499,7 +2534,7 @@
     },
     openItem: function (cat, name) { currentCat = cat; $("col-search").value = name; openRows.add(cat + ":" + name); setupCollectionControls(); renderCollection(); showView("collection"); },
     // Open Cook → What can I cook? on "have" or "want".
-    renderBasketBest: renderBasketBest, cookDish: cookDish,
+    renderBasketBest: renderBasketBest, cookDish: cookDish, batchCount: batchCount, cookMany: cookMany,
     // For Plan, the bubbles, suggestions and gifts
     basketSize: function () { return pantry.size; }, giftPanel: giftPanel,
     refreshGifts: function () { if (cookSub === "want") renderWant(); },

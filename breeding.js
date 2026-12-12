@@ -497,11 +497,14 @@
     }
     return best;
   }
-  function plan(K) {
+  // sel: the colours wanted, when they don't come from this page's own choice (one bed per species of a mixed page).
+  function plan(K, sel) {
     const m = st.bmode === "one" ? "order" : st.bmode || "variety";
     const src = st.bsrc || "have";
-    const picked = m !== "order" ? [] : src === "have" ? Object.keys((st.pick && st.pick[K.kind]) || {})
-      : Object.keys((st.order && st.order[K.kind]) || {}).filter(function (c) { return st.order[K.kind][c] > 0; });
+    const PICK = sel ? sel.pick : (st.pick && st.pick[K.kind]) || {};
+    const ORD = sel ? sel.order : (st.order && st.order[K.kind]) || {};
+    const picked = m !== "order" ? [] : src === "have" ? Object.keys(PICK)
+      : Object.keys(ORD).filter(function (c) { return ORD[c] > 0; });
     if (picked.length === 1) {
       // One colour only: the best layout for it (a checkerboard can beat blocks).
       const p = producer(K, picked[0]);
@@ -511,7 +514,7 @@
         return best || { g: null, note: "Not enough parents: add the " + fl(K, p.a) + (p.a === p.b ? "" : " and " + fl(K, p.b)) + " you have in My stems (below)." };
       }
       // Whichever needs fewer parents: a checkerboard, or blocks of 4 (8 bud tiles each).
-      const want = st.order[K.kind][picked[0]], b = checkerFor(K, p, want), list = [];
+      const want = ORD[picked[0]], b = checkerFor(K, p, want), list = [];
       for (let n = Math.ceil(want / 8); n > 0; n--) list.push(p);
       const bl = blocks(list);
       if (!b || bl.g.filter(Boolean).length <= b.cost) return bl;
@@ -519,7 +522,7 @@
     }
     if (m === "order" && src === "have") {
       // Your parents shared between the colours you picked, one block at a time in turn.
-      const pick = (st.pick && st.pick[K.kind]) || {}, left = {};
+      const pick = PICK, left = {};
       K.colours.forEach(function (x) { left[x.c] = haveN(K, x.c); });
       const ps = Object.keys(pick).map(function (c) { return producer(K, c); }).filter(Boolean);
       if (!ps.length) return { g: null, note: "Tick the colours you want." };
@@ -537,7 +540,7 @@
       return blocks(list);
     }
     if (m === "order") {
-      const ord = (st.order && st.order[K.kind]) || {};
+      const ord = ORD;
       const list = [];
       Object.keys(ord).forEach(function (c) { const p = producer(K, c); if (p && ord[c] > 0) for (let n = Math.ceil(ord[c] / 8); n > 0; n--) list.push(p); });
       if (!list.length) return { g: null, note: "Add the colours you want and how many." };
@@ -574,7 +577,16 @@
   function stepper(val, onSet, label) {
     const s = A.el("span", "br-step2");
     const m = A.el("button", "br-sbtn", "−"); m.type = "button"; m.setAttribute("aria-label", "Less " + label);
-    const v = A.el("b", null, String(val));
+    // The number can be typed too: it's kept when you leave the box or press Enter.
+    const v = A.el("input", "br-num");
+    v.type = "text"; v.inputMode = "numeric"; v.value = String(val); v.setAttribute("aria-label", label);
+    v.addEventListener("focus", function () { v.select(); });
+    v.addEventListener("keydown", function (e) { if (e.key === "Enter") v.blur(); });
+    v.addEventListener("change", function () {
+      const n = parseInt(v.value.replace(/[^0-9]/g, ""), 10);
+      if (isNaN(n) || n === val) { v.value = String(val); return; }
+      onSet(n);
+    });
     const p = A.el("button", "br-sbtn", "+"); p.type = "button"; p.setAttribute("aria-label", "More " + label);
     m.addEventListener("click", function () { if (val > 0) onSet(val - 1); });
     p.addEventListener("click", function () { onSet(val + 1); });
@@ -588,7 +600,8 @@
     const n = K.colours.reduce(function (s, x) { return s + haveN(K, x.c); }, 0);
     box.appendChild(A.el("summary", null, "My " + (K.all ? "" : K.kind + " ") + "stems (" + n + ")"));
     box.appendChild(A.el("p", "hint", "Stems you have to plant in beds: they can't be picked or spent. Picked flowers (for dyes and crafts) are counted apart, in Dye and the Craft toolbox."));
-    const go = A.el("button", "linkish br-golink", "Missing a colour? Tick it in Omnidex › Flowers"); go.type = "button";
+    const go = A.el("button", "br-golink", "Missing a colour? Tick it in Omnidex › Flowers"); go.type = "button";
+    go.prepend(A.icon("flower"));
     go.addEventListener("click", function () { if (window.PPPlants) window.PPPlants.open("flowers"); });
     box.appendChild(go);
     let lastK = null;
@@ -652,17 +665,27 @@
         box.appendChild(row);
       });
     } else box.appendChild(A.el("p", "hint", "Uses the flowers you have (below): a block of 4 for every pair you have the parents for and whose colour you're missing."));
-    const P = plan(K);
-    if (P.note) box.appendChild(A.el("p", "hint br-warn", P.note));
-    if (!P.g) return box;
-    const bs = buds(K, P.w, P.h, P.g);
-    box.appendChild(A.el("p", "br-bsize", "Bed: " + P.w + " × " + P.h + " tiles"));
-    box.appendChild(bedGrid(K, P.w, P.h, P.g, bs));
-    box.appendChild(summary(K, P.g, bs, true));
-    // Start it as is, or start it and open it in the editor to change the suggestion.
-    function startBed(edit) {
-      const list = beds(), id = Date.now().toString(36);
-      list.push({ id: id, kind: K.kind, w: P.w, h: P.h, cells: P.g.slice(), start: Date.now(), log: {} });
+    // Several flowers at once: one bed mixing them, or one bed per species (the default).
+    const split = K.all && K.kinds.length > 1 && st.bsplit !== "single";
+    if (K.all && K.kinds.length > 1) {
+      const s3 = A.el("div", "seg br-split");
+      [["species", "One bed per species"], ["single", "Single bed"]].forEach(function (m) {
+        const on = (st.bsplit || "species") === m[0];
+        const b = A.el("button", on ? "active" : null, m[1]);
+        b.type = "button"; b.setAttribute("aria-pressed", on ? "true" : "false");
+        b.addEventListener("click", function () { st.bsplit = m[0]; keep(); render(); });
+        s3.appendChild(b);
+      });
+      box.appendChild(s3);
+    }
+    // Start beds as suggested, or start one and open it in the editor to change the suggestion.
+    function startBeds(list2, edit) {
+      const list = beds();
+      let id = null;
+      list2.forEach(function (x, i) {
+        id = (Date.now() + i).toString(36);
+        list.push({ id: id, kind: x.K.kind, w: x.P.w, h: x.P.h, cells: x.P.g.slice(), start: Date.now(), log: {} });
+      });
       A.settings.beds = list;
       if (edit) { st.bedEdit = id; st.bedOpen = null; keep(); }
       A.saveSettings(); render();
@@ -671,15 +694,52 @@
         if (c) window.scrollTo({ top: c.getBoundingClientRect().top + window.scrollY - (edit ? 120 : 70), behavior: "smooth" });
       }, 60);
     }
-    const acts = A.el("div", "br-acts");
-    const ed = A.el("button", "br-save light", "Edit this bed");
-    ed.type = "button";
-    ed.addEventListener("click", function () { startBed(true); });
-    const go = A.el("button", "br-save", "Start this bed");
-    go.type = "button";
-    go.addEventListener("click", function () { startBed(false); });
-    acts.appendChild(ed); acts.appendChild(go);
-    box.appendChild(acts);
+    function showBed(Kb, P, title) {
+      // The species stands out above its bed; the bed size is a quiet line under it.
+      if (title) box.appendChild(A.el("p", "br-bsize", title));
+      const bs = buds(Kb, P.w, P.h, P.g);
+      box.appendChild(A.el("div", "br-khead", "Bed: " + P.w + " × " + P.h + " tiles"));
+      box.appendChild(bedGrid(Kb, P.w, P.h, P.g, bs));
+      box.appendChild(summary(Kb, P.g, bs, true));
+      const acts = A.el("div", "br-acts");
+      const ed = A.el("button", "br-save light", "Edit this bed");
+      ed.type = "button";
+      ed.addEventListener("click", function () { startBeds([{ K: Kb, P: P }], true); });
+      const go = A.el("button", "br-save", "Start this bed");
+      go.type = "button";
+      go.addEventListener("click", function () { startBeds([{ K: Kb, P: P }], false); });
+      acts.appendChild(ed); acts.appendChild(go);
+      box.appendChild(acts);
+    }
+    if (split) {
+      // Each species planned on its own page's terms, from the colours picked here (full names → that species' colours).
+      const pickAll = (st.pick && st.pick[K.kind]) || {}, ordAll = (st.order && st.order[K.kind]) || {};
+      const done = [];
+      K.kinds.forEach(function (S) {
+        const sel = { pick: {}, order: {} };
+        S.colours.forEach(function (x) {
+          if (pickAll[x.name]) sel.pick[x.c] = pickAll[x.name];
+          if (ordAll[x.name]) sel.order[x.c] = ordAll[x.name];
+        });
+        const P = plan(S, sel);
+        if (P.g) done.push({ K: S, P: P });
+      });
+      if (!done.length) { const P0 = plan(K); box.appendChild(A.el("p", "hint br-warn", P0.note || "Nothing to plant yet.")); return box; }
+      done.forEach(function (x) { showBed(x.K, x.P, x.K.kind); });
+      if (done.length > 1) {
+        const acts = A.el("div", "br-acts");
+        const all = A.el("button", "br-save", "Start all " + done.length + " beds");
+        all.type = "button";
+        all.addEventListener("click", function () { startBeds(done, false); });
+        acts.appendChild(all);
+        box.appendChild(acts);
+      }
+      return box;
+    }
+    const P = plan(K);
+    if (P.note) box.appendChild(A.el("p", "hint br-warn", P.note));
+    if (!P.g) return box;
+    showBed(K, P, null);
     return box;
   }
   function summary(K, g, bs, withStock) {

@@ -915,16 +915,30 @@
     box.appendChild(side);
   }
   // The season's collections, like the game's Omnidex: a blue title per collection, then round pods.
-  // Not caught yet: a dark silhouette, with its name. Tap one to open it in the Omnidex.
+  // Not caught yet: a dark silhouette, with its name. Tap one to tick it caught (or untick it); Open goes to its Omnidex card.
+  // Tick all per collection. The page behind dims, and a tap there closes the window.
   let dexSeason = null;
-  function closeSeasonDex() { dexSeason = null; const s = $("sdex-sheet"); if (s) s.hidden = true; }
+  function closeSeasonDex() {
+    dexSeason = null;
+    const s = $("sdex-sheet"); if (s) s.hidden = true;
+    const b = $("sdex-scrim"); if (b) b.hidden = true;
+  }
   function openSeasonDex(z) {
     dexSeason = z;
     let sh = $("sdex-sheet");
     if (!sh) { sh = el("div", "craft-sheet sdex-sheet"); sh.id = "sdex-sheet"; sh.setAttribute("role", "dialog"); document.body.appendChild(sh); }
+    let scrim = $("sdex-scrim");
+    if (!scrim) {
+      scrim = el("div", "sdex-scrim"); scrim.id = "sdex-scrim";
+      scrim.addEventListener("click", closeSeasonDex);
+      document.body.insertBefore(scrim, sh);
+    }
+    scrim.hidden = false;
+    const keepTop = sh.hidden ? 0 : sh.scrollTop;
     sh.setAttribute("aria-label", z.short + " collections");
     sh.hidden = false;
     sh.replaceChildren();
+    const redo = function () { const t = sh.scrollTop; openSeasonDex(z); sh.scrollTop = t; };
     const c = A.seasonCaught(z);
     const head = el("div", "cs-head");
     const h = el("h2", "sdex-title");
@@ -948,13 +962,27 @@
       sh2.appendChild(A.seasonPill(z, name));
       sh2.appendChild(el("span", "count", n + "/" + items.length));
       sec.appendChild(sh2);
-      if (row[2]) sec.appendChild(el("p", "sdex-reward", "Reward: " + row[2]));
+      const line = el("div", "sdex-tick");
+      line.appendChild(el("p", "sdex-reward", row[2] ? "Reward: " + row[2] : ""));
+      if (n < items.length) {
+        const all = el("button", "acc-tickall", "✓ Tick all"); all.type = "button";
+        all.setAttribute("aria-label", "Tick all of " + name + " as caught");
+        all.addEventListener("click", function () {
+          items.forEach(function (it) { A.caught[cat].add(it.name); });
+          A.setCaught(items[0], true);   // saves and redraws everything
+          redo();
+        });
+        line.appendChild(all);
+      }
+      sec.appendChild(line);
       const grid = el("div", "sdex-grid");
       items.forEach(function (it) {
         const done = A.caught[cat].has(it.name);
+        const cell = el("div", "sdex-cell");
         const b = el("button", "sdex-pod" + (done ? " done" : ""));
         b.type = "button";
-        b.setAttribute("aria-label", it.name + (done ? ": caught" : ": not caught yet") + ". Open in the Omnidex.");
+        b.setAttribute("aria-pressed", done ? "true" : "false");
+        b.setAttribute("aria-label", it.name + (done ? ": caught. Tap to untick." : ": not caught yet. Tap to tick it caught."));
         const pod = el("span", "sdex-pic");
         const art = A.artUrl(it);
         if (art) { const im = el("img"); im.src = art; im.alt = ""; im.loading = "lazy"; pod.appendChild(im); }
@@ -963,12 +991,18 @@
         const q = done && A.qualityOf ? A.qualityOf(it) : 0;
         if (q && A.qualityMarks) b.appendChild(A.qualityMarks(it, q));
         b.appendChild(el("span", "sdex-name", it.name));
-        b.addEventListener("click", function () { closeSeasonDex(); A.openItem(it.cat, it.name); });
-        grid.appendChild(b);
+        b.addEventListener("click", function () { A.setCaught(it, !A.caught[cat].has(it.name)); redo(); });
+        cell.appendChild(b);
+        const op = el("button", "sdex-open", "Open"); op.type = "button";
+        op.setAttribute("aria-label", "Open " + it.name + " in the Omnidex");
+        op.addEventListener("click", function () { closeSeasonDex(); A.openItem(it.cat, it.name); });
+        cell.appendChild(op);
+        grid.appendChild(cell);
       });
       sec.appendChild(grid);
       sh.appendChild(sec);
     });
+    sh.scrollTop = keepTop;
   }
 
   function render() {
