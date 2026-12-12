@@ -1168,16 +1168,10 @@
     renderCookIngredients();
     renderCook();
   }
+  // Every ingredient, learned recipes or not, so you can fill your basket first (like the Craft toolbox).
   function cookGroups() {
-    const used = new Set();
-    learnedRecipes().forEach(function (r) {
-      r.ingredients.map(parseSlot).forEach(function (s) { if (!s.unknown) s.options.forEach(function (o) { used.add(o); }); });
-    });
-    if (used.has("Produce")) PRODUCE.forEach(function (k) { used.add(k); });
     return INGREDIENT_GROUPS.map(function (g) {
-      return { icon: g[0], label: g[1], specificOnly: !!(g[3] && g[3].specificOnly), sections: g[3] && g[3].sections, kinds: g[2].filter(function (k) {
-        return used.has(k) || (PARENTS[k] || []).some(function (p) { return used.has(p); });
-      }) };
+      return { icon: g[0], label: g[1], specificOnly: !!(g[3] && g[3].specificOnly), sections: g[3] && g[3].sections, kinds: g[2].slice() };
     }).filter(function (g) { return g.kinds.length; });
   }
   function chip(k) {
@@ -1623,7 +1617,6 @@
   }
   function renderWant() {
     if (!$("want-list")) return;
-    if (window.PPSuggest) window.PPSuggest.render("cook", $("want-suggest"));
     const res = allocate(wanted);
     const list = $("want-list");
     list.replaceChildren();
@@ -1659,25 +1652,75 @@
     });
     $("shop-empty").hidden = rows.length > 0;
     $("shop-empty").textContent = wanted.length ? "No ingredients known for these dishes yet." : "Add the dishes you want: what they need shows here.";
-    // Add dishes: learned recipes not on the list yet.
+    // Add dishes: shown only once you type. Learned recipes first, then the ones not learned yet (lighter).
     const q = ($("want-search").value || "").trim().toLowerCase();
     const add = $("want-add");
     add.replaceChildren();
     const names = new Set(wanted.map(function (w) { return w.n; }));
-    const pool = learnedRecipes().filter(function (r) { return !names.has(r.name) && !r.mystery && !r.feast && (!q || r.name.toLowerCase().indexOf(q) !== -1); })
-      .sort(function (a, b) { return a.name.localeCompare(b.name); });
+    const pool = !q ? [] : available("recipes").filter(function (r) { return !names.has(r.name) && !r.mystery && !r.feast && r.name.toLowerCase().indexOf(q) !== -1; })
+      .sort(function (a, b) { const la = caught.recipes.has(a.name) ? 0 : 1, lb = caught.recipes.has(b.name) ? 0 : 1; return la - lb || a.name.localeCompare(b.name); });
     pool.forEach(function (r) {
-      const li = el("li", "want-add-row");
+      const known = caught.recipes.has(r.name);
+      const li = el("li", "want-add-row" + (known ? "" : " unlearned"));
       const b = el("button", "want-add-btn");
       b.type = "button";
       b.appendChild(el("span", "want-tick"));
       b.appendChild(el("span", null, r.name));
+      if (!known) b.appendChild(el("span", "want-unl", "not learned yet"));
       b.addEventListener("click", function () { wanted.push({ n: r.name, c: 1 }); saveWant(); });
       li.appendChild(b);
       add.appendChild(li);
     });
+    giftPanel($("want-gifts"), $("want-gifts-empty"), "cook", cookGiftIdeas, function (it) {
+      const w = wanted.filter(function (x) { return x.n === it.name; })[0];
+      if (w) w.c++; else wanted.push({ n: it.name, c: 1 });
+      saveWant();
+    }, "Nothing in your basket makes a dish your neighbors love or like yet.");
     $("want-add-empty").hidden = pool.length > 0;
-    $("want-add-empty").textContent = learnedRecipes().length ? "No other learned dish by that name." : "No learned recipes yet. In Omnidex → Recipes, tick a recipe once you've cooked it.";
+    $("want-add-empty").className = q ? "empty" : "hint";
+    $("want-add-empty").textContent = q ? "No other dish by that name." : "Type to find a dish.";
+  }
+  // "Gifts you can make" (Cook › I want and Craft › I want): one row per resident, their best gift you can make now.
+  // ideas(n) gives the options best first; ✕ moves to the next one (settings.giftX, cleared each day).
+  function giftPanel(ul, empty, kind, ideas, onAdd, emptyText) {
+    if (!ul) return;
+    const day = window.PPHome && window.PPHome.dayKey ? window.PPHome.dayKey() : "";
+    let gx = settings.giftX;
+    if (!gx || gx.day !== day) gx = settings.giftX = { day: day, x: {} };
+    const res = window.PPNeighbors ? window.PPNeighbors.residents() : [];
+    ul.replaceChildren();
+    res.forEach(function (n) {
+      const all = ideas(n), skip = gx.x[kind + ":" + n.slug] || 0, it = all[skip];
+      if (!it) return;
+      const li = el("li", "gift-row");
+      li.appendChild(window.PPNeighbors.face(n, "small"));
+      const t = el("span", "gift-t");
+      t.appendChild(el("b", null, it.name));
+      t.appendChild(el("span", "gift-why", (it.love ? "♥ " + n.name + " loves it" : n.name + " likes " + it.cat) + (it.info ? " · " + it.info : "")));
+      li.appendChild(t);
+      const add = el("button", "btn small", "+ Add"); add.type = "button";
+      add.addEventListener("click", function () { onAdd(it); });
+      li.appendChild(add);
+      const x = el("button", "gift-x", "✕"); x.type = "button";
+      x.setAttribute("aria-label", all[skip + 1] ? "Show the next gift for " + n.name : "No other gift for " + n.name + " today: hide");
+      x.addEventListener("click", function () { gx.x[kind + ":" + n.slug] = skip + 1; saveSettings(); giftPanel(ul, empty, kind, ideas, onAdd, emptyText); });
+      li.appendChild(x);
+      ul.appendChild(li);
+    });
+    if (empty) { empty.hidden = ul.children.length > 0; empty.textContent = res.length ? emptyText : "No neighbor lives on your planet yet."; }
+  }
+  function cookTimes(r) { let k = 0; while (k < 20 && !allocate([{ n: r.name, c: k + 1 }]).dishes[0].short.length) k++; return k; }
+  function cookGiftIdeas(n) {
+    if (!pantry.size) return [];
+    const K = dishKind, loved = n.loved || [], liked = n.liked || [];
+    const ok = learnedRecipes().filter(function (r) { return !r.feast && !r.mystery && !isHidden(r) && missingSlots(r) !== null && !missingSlots(r).length && !allocate([{ n: r.name, c: 1 }]).dishes[0].short.length; });
+    const out = [];
+    ok.forEach(function (r) {
+      if (loved.indexOf(r.name) !== -1) out.push({ name: r.name, love: true, r: r });
+      else if (K[r.name] && liked.indexOf(K[r.name]) !== -1) out.push({ name: r.name, love: false, cat: K[r.name], r: r });
+    });
+    out.forEach(function (o) { o.times = cookTimes(o.r); o.info = o.times >= 20 ? "plenty with your basket" : "×" + o.times + " with your basket"; });
+    return out.sort(function (a, b) { return (b.love - a.love) || (b.times - a.times) || a.name.localeCompare(b.name); });
   }
   const STORE_CSUB = "pp.cooksub.v1";
   let cookSub = load(STORE_CSUB, "have") === "want" ? "want" : "have";
@@ -1724,7 +1767,7 @@
         onX: function () { hideDish(r); }, onCooked: function () { cookDish(r.name); } });
     }));
     $("cook-can-empty").textContent = !learned.length
-      ? "No learned recipes yet. In Omnidex → Recipes, tick a recipe once you've cooked it: its ingredients unlock here."
+      ? "No learned recipes yet. In Omnidex → Recipes, tick a recipe once you've cooked it: what you can cook shows here."
       : pantry.size ? "Nothing yet with these ingredients." : "Tick some ingredients to see what you can cook.";
     fillList($("cook-almost"), null, almost.map(function (a) {
       let st;
@@ -1906,11 +1949,14 @@
   // Catch now, Cook and Dough maker sit under one Tools button; it reopens the one you used last.
   const TOOLS = ["now", "cook", "dough", "craft", "breed", "sea"];
   let lastTool = "now";
-  // The tool buttons stay at the top: two roomy rows at the very top of the page, one slim row once you scroll down.
+  // The tool buttons stay at the top and shrink in steps as you scroll down: two roomy rows at the very top,
+  // one row of chips with icons, then small text-only chips further down (and back again going up).
   (function () {
     const ts = document.getElementById("tools-switch");
     if (!ts) return;
-    let lastY = window.scrollY, quietUntil = 0;
+    let quietUntil = 0;
+    const bar0 = document.querySelector(".topbar");
+    function mode() { return ts.classList.contains("expanded") ? "big" : ts.classList.contains("mini") ? "mini" : "row"; }
     function setH() { if (typeof setTop === "function") setTop(); }
     // Stick right under the title bar, whatever its real height on this phone (notch, font size)
     const bar = document.querySelector(".topbar");
@@ -1918,12 +1964,14 @@
     setTop();
     if (bar && window.ResizeObserver) new ResizeObserver(setTop).observe(bar);
     window.addEventListener("resize", setTop);
-    function set(open) {
-      if (ts.classList.contains("expanded") === open) return;
+    function set(m) {
+      if (mode() === m) return;
       const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const btns = Array.prototype.slice.call(ts.querySelectorAll("button"));
       const before = btns.map(function (b) { return b.getBoundingClientRect(); }), h0 = ts.offsetHeight;
-      ts.classList.toggle("expanded", open);
+      ts.classList.toggle("expanded", m === "big");
+      ts.classList.toggle("mini", m === "mini");
+      if (bar0) bar0.classList.toggle("mini", m === "mini");
       quietUntil = Date.now() + 450; // the bar changing height moves the page: don't read that as a scroll
       if (!still && !ts.hidden) {
         // Smooth switch: each button glides from where it was to its new place and size, the bar eases to its new height
@@ -1951,16 +1999,24 @@
       }
       setH();
     }
-    window.addEventListener("scroll", function () {
-      const y = window.scrollY, d = y - lastY;
-      if (Date.now() < quietUntil) { lastY = y; return; }
-      if (y < 10) set(true);
-      else if (d > 8 || y > 60) set(false);
-      else return;
-      lastY = y;
-    }, { passive: true });
+    // From where you are on the page only. A smaller bar pulls the page up by the height it loses (the browser
+    // keeps what you're reading in place), so each step down waits until that can't bring you back above it.
+    const H = { big: 210, row: 117, mini: 81 };
+    let pending = 0;
+    function update() {
+      if (Date.now() < quietUntil) { if (!pending) pending = setTimeout(function () { pending = 0; update(); }, quietUntil - Date.now() + 20); return; }
+      const m = mode();
+      if (bar0 && bar0.offsetHeight && !ts.hidden) H[m] = bar0.offsetHeight;
+      const y = window.scrollY, toRow = H.big - H.row + 24, toMini = toRow + 140, backRow = toMini - (H.row - H.mini) - 30;
+      let want = m;
+      if (m === "big") want = y > toMini + (H.big - H.row) ? "mini" : y > toRow ? "row" : "big";
+      else if (m === "row") want = y < 6 ? "big" : y > toMini ? "mini" : "row";
+      else want = y < 6 ? "big" : y < backRow ? "row" : "mini";
+      set(want);
+    }
+    window.addEventListener("scroll", update, { passive: true });
     ts.classList.add("expanded");
-    window.PPToolsBar = { reset: function () { lastY = 0; ts.classList.add("expanded"); requestAnimationFrame(setH); } };
+    window.PPToolsBar = { reset: function () { ts.classList.add("expanded"); ts.classList.remove("mini"); if (bar0) bar0.classList.remove("mini"); requestAnimationFrame(function () { setH(); update(); }); } };
   })();
   // Back: every page you open is remembered, so the ‹ button in the top bar (and the phone's own back
   // button or gesture, through the browser history) returns to the page before, Omnidex category included.
@@ -2390,7 +2446,7 @@
     el: el, showView: showView, avatarSrc: avatarSrc, setOf: setOf, setState: setState, isDone: isDone,
     tradeButton: tradeButton, tradeUrl: TRADE_URL,
     isIslet: isIslet, isletName: isletName, isletsFor: isletsFor, isletType: isletType, zoneLabel: ZONE_LABEL,
-    seasons: SEASONS, seasonNow: seasonNow, seasonById: seasonById, seasonOf: seasonOf, seasonBadge: seasonBadge, seasonPill: seasonPill,
+    seasons: SEASONS, seasonNow: seasonNow, seasonById: seasonById, seasonOf: seasonOf, seasonBadge: seasonBadge, seasonPill: seasonPill, qualityMarks: qualityMarks,
     seasonStarted: seasonStarted, seasonEnded: seasonEnded, seasonCaught: seasonCaught,
     seaState: seaState, zoneOpen: zoneOpen, lateOpen: lateOpen, serverDay: serverDay, caught: caught, saveCaught: saveCaught, renderAll: function () { renderAll(); },
     catchableNow: catchableNow, renderHome: renderHome, artUrl: artUrl, nowWeather: nowWeather,
@@ -2414,7 +2470,8 @@
     // Open Cook → What can I cook? on "have" or "want".
     renderBasketBest: renderBasketBest, cookDish: cookDish,
     // For Plan, the bubbles, suggestions and gifts
-    basketSize: function () { return pantry.size; },
+    basketSize: function () { return pantry.size; }, giftPanel: giftPanel,
+    refreshGifts: function () { if (cookSub === "want") renderWant(); },
     canCook: function (r) { const m = missingSlots(r); return m !== null && m.length === 0 && !allocate([{ n: r.name, c: 1 }]).dishes[0].short.length; },
     cookableNow: function () {
       if (!pantry.size) return [];

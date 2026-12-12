@@ -126,7 +126,7 @@
     return [
       { cat: "daily", name: "Daily", ico: "todo-daily", items: [
         { id: "login", t: "Login Rewards", must: 1 },
-        { id: "footprints", t: "Get Archiboos", must: 1 },
+        { id: "footprints", t: "Tire out your Archiboos", must: 1 },
         { id: "stars", t: "Shooting stars", sub: [{ id: "stars-fly", t: "Flying", n: 3, must: 1 }, { id: "stars-beach", t: "Beach", n: 1, must: 1 }] },
         { id: "meteorite", t: "Dig it up", n: 3, must: 1 },
         archItem(),
@@ -878,8 +878,20 @@
     const body = el("span", "sc-body");
     const t = el("span", "sc-title");
     t.appendChild(A.seasonPill(z, z.name));
-    t.appendChild(el("span", "sc-left" + (urgent ? " sc-urgent" : ""), left === 0 ? "Last day" : left + " day" + (left > 1 ? "s" : "") + " left"));
     body.appendChild(t);
+    // Top right: the Omni-Tome badge (opens the season's collections) with the days left under it.
+    const side = el("span", "sc-side");
+    if (z.omni) {
+      const tome = el("button", "sc-tome");
+      tome.type = "button";
+      tome.setAttribute("aria-label", z.short + " collections");
+      tome.title = z.short + " collections";
+      const ti = el("img"); ti.src = "icons/omni-tome.png"; ti.alt = "";
+      tome.appendChild(ti);
+      tome.addEventListener("click", function (e) { e.stopPropagation(); openSeasonDex(z); });
+      side.appendChild(tome);
+    }
+    side.appendChild(el("span", "sc-left" + (urgent ? " sc-urgent" : ""), left === 0 ? "Last day" : left + " day" + (left > 1 ? "s" : "") + " left"));
     if (z.omni) {
       const c = A.seasonCaught(z), total = z.omni.total || c.total;
       const next = z.omni.rewards.filter(function (r) { return r[0] > c.n; })[0];
@@ -900,6 +912,63 @@
     const ev = seasonEvent(z);
     if (ev) body.appendChild(el("span", "sc-ev", ev));
     box.appendChild(body);
+    box.appendChild(side);
+  }
+  // The season's collections, like the game's Omnidex: a blue title per collection, then round pods.
+  // Not caught yet: a dark silhouette, with its name. Tap one to open it in the Omnidex.
+  let dexSeason = null;
+  function closeSeasonDex() { dexSeason = null; const s = $("sdex-sheet"); if (s) s.hidden = true; }
+  function openSeasonDex(z) {
+    dexSeason = z;
+    let sh = $("sdex-sheet");
+    if (!sh) { sh = el("div", "craft-sheet sdex-sheet"); sh.id = "sdex-sheet"; sh.setAttribute("role", "dialog"); document.body.appendChild(sh); }
+    sh.setAttribute("aria-label", z.short + " collections");
+    sh.hidden = false;
+    sh.replaceChildren();
+    const c = A.seasonCaught(z);
+    const head = el("div", "cs-head");
+    const h = el("h2", "sdex-title");
+    const ti = el("img", "sdex-tome"); ti.src = "icons/omni-tome.png"; ti.alt = "";
+    h.appendChild(ti);
+    h.appendChild(document.createTextNode(z.short + " Omnidex " + c.n + "/" + (z.omni && z.omni.total || c.total)));
+    head.appendChild(h);
+    const x = el("button", "cs-close", "✕"); x.type = "button"; x.setAttribute("aria-label", "Close");
+    x.addEventListener("click", closeSeasonDex);
+    head.appendChild(x);
+    sh.appendChild(head);
+    const COL = window.PP_DATA.collections || {};
+    (z.collections || []).forEach(function (name) {
+      let cat = null, row = null;
+      ["fish", "bugs", "shore"].forEach(function (k) { (COL[k] || []).forEach(function (r) { if (r[0] === name) { cat = k; row = r; } }); });
+      if (!row) return;
+      const items = row[1].map(function (n) { return A.data[cat].filter(function (it) { return it.name === n; })[0]; }).filter(Boolean);
+      const n = items.filter(function (it) { return A.caught[cat].has(it.name); }).length;
+      const sec = el("section", "sdex-set");
+      const sh2 = el("div", "sdex-head");
+      sh2.appendChild(A.seasonPill(z, name));
+      sh2.appendChild(el("span", "count", n + "/" + items.length));
+      sec.appendChild(sh2);
+      if (row[2]) sec.appendChild(el("p", "sdex-reward", "Reward: " + row[2]));
+      const grid = el("div", "sdex-grid");
+      items.forEach(function (it) {
+        const done = A.caught[cat].has(it.name);
+        const b = el("button", "sdex-pod" + (done ? " done" : ""));
+        b.type = "button";
+        b.setAttribute("aria-label", it.name + (done ? ": caught" : ": not caught yet") + ". Open in the Omnidex.");
+        const pod = el("span", "sdex-pic");
+        const art = A.artUrl(it);
+        if (art) { const im = el("img"); im.src = art; im.alt = ""; im.loading = "lazy"; pod.appendChild(im); }
+        else pod.appendChild(A.icon(it.cat));
+        b.appendChild(pod);
+        const q = done && A.qualityOf ? A.qualityOf(it) : 0;
+        if (q && A.qualityMarks) b.appendChild(A.qualityMarks(it, q));
+        b.appendChild(el("span", "sdex-name", it.name));
+        b.addEventListener("click", function () { closeSeasonDex(); A.openItem(it.cat, it.name); });
+        grid.appendChild(b);
+      });
+      sec.appendChild(grid);
+      sh.appendChild(sec);
+    });
   }
 
   function render() {
@@ -920,13 +989,16 @@
     A = window.PPApp;
     A.learnedRecipes = A.learnedRecipes || function () { return []; };
     $("home-banner").addEventListener("click", function () { A.showView("settings"); });
-    $("home-season").addEventListener("click", function () {
+    const openZone = function () {
       const z = A.seasonNow();
       if (!z) return;
       if (z.zone) { A.seaState().zone = z.zone; A.saveSettings(); }
       A.showView("sea");
       if (window.PPStarsea) window.PPStarsea.render();
-    });
+    };
+    $("home-season").addEventListener("click", openZone);
+    $("home-season").addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && e.target === this) { e.preventDefault(); openZone(); } });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && dexSeason) closeSeasonDex(); });
     // My planet: tap a level badge for its levels (the + and − buttons only step it).
     document.querySelectorAll(".levels-row .lv-badge").forEach(function (b) {
       const st = b.querySelector("[data-step]");

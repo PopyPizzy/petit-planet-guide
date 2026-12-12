@@ -65,31 +65,38 @@
       back: f.back || 1, log: f.log || []
     };
   }
-  // Undo for the fields: each save that changes them keeps the fields as they were (while the app is open).
-  const undoStack = [];
-  let lastFields = null;
+  // Undo, one per field: each save that changes a field keeps that field as it was (while the app is open).
+  const undoBy = {};
+  let lastBy = null;
+  function snapBy(fields) { const m = {}; (fields || []).forEach(function (x) { m[x.id] = JSON.stringify(x); }); return m; }
   function saveFarm(f) {
-    const now = JSON.stringify(f.fields || []);
-    if (lastFields != null && now !== lastFields) { undoStack.push(lastFields); if (undoStack.length > 40) undoStack.shift(); }
-    lastFields = now;
+    const now = snapBy(f.fields);
+    if (lastBy) Object.keys(now).forEach(function (id) {
+      if (lastBy[id] == null || lastBy[id] === now[id]) return;
+      const s = undoBy[id] || (undoBy[id] = []);
+      s.push(lastBy[id]); if (s.length > 40) s.shift();
+    });
+    lastBy = now;
     A.settings.farm = f; A.saveSettings();
     syncUndo();
   }
-  function syncUndo() { const u = document.getElementById("grow-undo"); if (u) u.disabled = !undoStack.length; }
-  function undoFields() {
-    const p = undoStack.pop(); if (p == null) return;
-    const f = farm(); f.fields = JSON.parse(p); lastFields = p;
-    A.settings.farm = f; A.saveSettings(); syncUndo(); render();
+  function syncUndo() {
+    document.querySelectorAll(".grow-undo[data-field]").forEach(function (u) { const s = undoBy[u.dataset.field]; u.disabled = !(s && s.length); });
   }
-  function addUndo() {
-    const tools = document.getElementById("grow-tools");
-    if (!tools || document.getElementById("grow-undo")) return;
-    const u = document.createElement("button");
-    u.type = "button"; u.id = "grow-undo"; u.className = "btn small light grow-undo"; u.textContent = "↶ Undo";
-    u.setAttribute("aria-label", "Undo the last change to your fields");
-    u.addEventListener("click", undoFields);
-    tools.insertAdjacentElement("afterend", u);
-    syncUndo();
+  function undoField(id) {
+    const s = undoBy[id], p = s && s.pop(); if (p == null) return;
+    const f = farm(), i = f.fields.findIndex(function (z) { return String(z.id) === String(id); });
+    if (i < 0) return;
+    f.fields[i] = JSON.parse(p); lastBy = snapBy(f.fields);
+    A.settings.farm = f; A.saveSettings(); render();
+  }
+  function undoBtn(fl) {
+    const u = el("button", "btn small light grow-undo", "↶ Undo");
+    u.type = "button"; u.dataset.field = fl.id;
+    u.setAttribute("aria-label", "Undo the last change to " + fl.name);
+    const s = undoBy[fl.id]; u.disabled = !(s && s.length);
+    u.addEventListener("click", function () { undoField(fl.id); });
+    return u;
   }
   function today() { return Math.floor((Date.now() + A.serverOffset * 3600000) / 86400000); }
   function lv() { return A.settings.farming || 1; }
@@ -517,7 +524,6 @@
     fertBtn.hidden = !Object.keys(FERT).some(fertOk);
     if (fertBtn.hidden && tool === "fert") { tool = "plant"; return renderTools(); }
     if ((MARK_LV[markKind] || 0) > lv()) markKind = lv() >= 2 ? "plump" : "stunted";
-    addUndo();
     document.querySelectorAll("#mark-opts button").forEach(function (b) {
       b.hidden = MARK_LV[b.dataset.mark] > lv();
       b.classList.toggle("active", b.dataset.mark === markKind);
@@ -595,6 +601,7 @@
         if (!window.confirm("Delete " + fl.name + " and what's planted on it?")) return;
         const g = farm(); g.fields = g.fields.filter(function (z) { return z.id !== fl.id; }); saveFarm(g); render();
       });
+      head.appendChild(undoBtn(fl));
       head.appendChild(del);
       card.appendChild(head);
 
@@ -775,43 +782,74 @@
       empty.hidden = false;
     }
     const back = f.back;
-    p.list.forEach(function (s, idx) {
-      const li = el("li", "sale-opt" + (idx === 0 ? " best" : ""));
-      const head = el("div", "sale-head");
-      head.appendChild(el("span", "sale-rank", String(idx + 1)));
-      const t = el("div", "sale-text");
-      t.appendChild(el("span", "sale-name", s.parts.map(function (x) { return x[1] + " " + x[0].name; }).join(" + ")));
-      const fieldNames = Array.from(new Set(s.cells.map(function (x) { return (f.fields.find(function (z) { return z.id === x.f; }) || {}).name; })));
-      const how = s.bed === "plain" ? "Plain plots" : s.bed === "plump" ? "Plump bed: " + s.parts[0][2] :
-        "Strange bed: " + s.parts.map(function (x) { return x[0].name + " in the " + x[2]; }).join(", ");
-      t.appendChild(el("span", "sale-line", how + " · " + fieldNames.join(", ")));
-      head.appendChild(t);
-      let total = s.total;
-      if (total == null) { total = 0; s.parts.forEach(function (x) { total += x[0].unit[s.bed] * x[1] * x[0].harvests; }); }
-      const amt = el("span", "sale-amt");
-      amt.appendChild(A.icon("coin"));
-      amt.appendChild(document.createTextNode((s.bed !== "plain" || s.market ? "≈ " : "") + Math.round(total)));
-      head.appendChild(amt);
-      li.appendChild(head);
-      const notes = el("div", "sale-notes");
-      const c0 = s.parts[0][0];
-      const fz = fertilizer(s), sd = fz === "FastGro" ? s.days - 1 : s.days;   // FastGro counts for the first growth only (it has to be put on again after each harvest)
-      notes.appendChild(el("span", "fact", "First harvest " + (sd === 1 ? "tomorrow" : "in " + sd + " days") + (sd !== s.days ? " with FastGro" : "") +
-        (c0.harvests > 1 ? " · " + c0.harvests + " harvests over " + (sd + s.days * (c0.harvests - 1)) + " days" : "")));
-      notes.appendChild(el("span", "fact " + (sd <= back ? "home" : "away"), sd <= back ? "Ready when you're back" : "Not ready when you're back"));
-      if (s.parts.some(function (x) { return x[0].week; })) notes.appendChild(el("span", "fact gold", "Greenmarket buys it this week"));
-      notes.appendChild(el("span", "fact", fz ? "Fertilizer: " + fz : "No fertilizer yet (Farming Lv. 2)"));
-      s.parts.forEach(function (x) { notes.appendChild(el("span", "fact", x[0].name + ": best to " + bestUse(x[0].name))); });
-      const go = el("button", "btn small", "Plant this");
-      go.type = "button";
-      go.addEventListener("click", function () { plantPlan([s]); });
-      notes.appendChild(go);
-      li.appendChild(notes);
-      list.appendChild(li);
+    // Grouped by field, then merged: the same crop(s), bed type and fertilizer in one field make one row.
+    const fzKey = function (name) { return Object.keys(FERT).filter(function (k) { return FERT[k] === name; })[0] || null; };
+    const groups = [];
+    p.list.forEach(function (s) {
+      const fid = s.cells[0].f, fz = fertilizer(s);
+      const key = fid + "|" + s.bed + "|" + (fz || "") + "|" + s.parts.map(function (x) { return x[0].name; }).join("+");
+      let g = groups.filter(function (x) { return x.key === key; })[0];
+      if (!g) { g = { key: key, f: fid, bed: s.bed, fz: fz, items: [] }; groups.push(g); }
+      g.items.push(s);
     });
-    if (p.list.length > 1) {
+    f.fields.forEach(function (fl) {
+      const gs = groups.filter(function (g) { return g.f === fl.id; });
+      if (!gs.length) return;
+      list.appendChild(el("li", "grow-fhead", fl.name));
+      gs.forEach(function (g, idx) {
+        const s0 = g.items[0], n = g.items.length;
+        const li = el("li", "sale-opt" + (idx === 0 ? " best" : ""));
+        const head = el("div", "sale-head");
+        head.appendChild(el("span", "sale-rank", String(idx + 1)));
+        const t = el("div", "sale-text");
+        // crop counts summed over the merged suggestions
+        const counts = {};
+        g.items.forEach(function (s) { s.parts.forEach(function (x) { counts[x[0].name] = (counts[x[0].name] || 0) + x[1]; }); });
+        t.appendChild(el("span", "sale-name", s0.parts.map(function (x) { return counts[x[0].name] + " " + x[0].name; }).join(" + ")));
+        const how = g.bed === "plain" ? "Plain plots" :
+          g.bed === "plump" ? (n > 1 ? n + " Plump beds (3×3)" : "Plump bed: " + s0.parts[0][2]) :
+          (n > 1 ? n + " Strange beds: " : "Strange bed: ") + s0.parts.map(function (x) { return x[0].name + " in the " + x[2]; }).join(", ");
+        t.appendChild(el("span", "sale-line", how));
+        head.appendChild(t);
+        let total = 0;
+        g.items.forEach(function (s) {
+          let v = s.total;
+          if (v == null) { v = 0; s.parts.forEach(function (x) { v += x[0].unit[s.bed] * x[1] * x[0].harvests; }); }
+          total += v;
+        });
+        const amt = el("span", "sale-amt");
+        amt.appendChild(A.icon("coin"));
+        amt.appendChild(document.createTextNode((g.bed !== "plain" || g.items.some(function (s) { return s.market; }) ? "≈ " : "") + Math.round(total)));
+        head.appendChild(amt);
+        li.appendChild(head);
+        const notes = el("div", "sale-notes");
+        const c0 = s0.parts[0][0];
+        const fz = g.fz, sd = fz === "FastGro" ? s0.days - 1 : s0.days;   // FastGro counts for the first growth only (it has to be put on again after each harvest)
+        notes.appendChild(el("span", "fact", "First harvest " + (sd === 1 ? "tomorrow" : "in " + sd + " days") + (sd !== s0.days ? " with FastGro" : "") +
+          (c0.harvests > 1 ? " · " + c0.harvests + " harvests over " + (sd + s0.days * (c0.harvests - 1)) + " days" : "")));
+        notes.appendChild(el("span", "fact " + (sd <= back ? "home" : "away"), sd <= back ? "Ready when you're back" : "Not ready when you're back"));
+        if (s0.parts.some(function (x) { return x[0].week; })) notes.appendChild(el("span", "fact gold", "Greenmarket buys it this week"));
+        notes.appendChild(el("span", "fact" + (fz ? " fz-" + fzKey(fz) : ""), fz ? "Fertilizer: " + fz : "No fertilizer yet (Farming Lv. 2)"));
+        s0.parts.forEach(function (x) { notes.appendChild(el("span", "fact", x[0].name + ": best to " + bestUse(x[0].name))); });
+        const btns = el("span", "grow-go");
+        if (fz) {
+          const no = el("button", "btn small light", "Plant without fertilizer");
+          no.type = "button";
+          no.addEventListener("click", function () { plantPlan(g.items, false); });
+          btns.appendChild(no);
+        }
+        const go = el("button", "btn small", "Plant this");
+        go.type = "button";
+        go.addEventListener("click", function () { plantPlan(g.items, true); });
+        btns.appendChild(go);
+        notes.appendChild(btns);
+        li.appendChild(notes);
+        list.appendChild(li);
+      });
+    });
+    if (groups.length > 1) {
       $("plant-all").hidden = false;
-      $("plant-all").onclick = function () { plantPlan(p.list); };
+      $("plant-all").onclick = function () { plantPlan(p.list, true); };
     }
     const notes = [];
     const pr = purpleRate(f, "plump"), sr = purpleRate(f, "strange");
@@ -822,14 +860,22 @@
     notes.push("Dough figures don't count seed costs, fertilizer or Greenmarket prices on later days.");
     $("grow-notes").textContent = notes.join(" ");
   }
-  function plantPlan(items) {
+  // Plant what was suggested, like you would in the game: the crops, and (withFert) the suggested fertilizer on each tile.
+  function plantPlan(items, withFert) {
     const f = farm();
     const day = today();
     items.forEach(function (s) {
+      const fz = withFert ? fertilizer(s) : null;
+      const fk = fz ? Object.keys(FERT).filter(function (k) { return FERT[k] === fz; })[0] : null;
       s.cells.forEach(function (x) {
         const fl = f.fields.find(function (z) { return z.id === x.f; });
         if (fl && !fl.tiles[x.i]) {
           plant(fl, x.i, x.c, day);
+          if (fk) {
+            const t = fl.tiles[x.i];
+            t.f = fk;
+            if (fk === "fast" && !t.fd) { t.n -= 1; t.fd = 1; }
+          }
           if (INFO[x.c][2] === "bag" && f.bag[x.c]) { f.bag = Object.assign({}, f.bag); f.bag[x.c]--; }   // seeds leave the bag
         }
       });
@@ -899,8 +945,8 @@
 
   function start() {
     A = window.PPApp; S = window.PPSale;
-    lastFields = JSON.stringify((A.settings.farm && A.settings.farm.fields) || []);
-    A.onChange(function () { lastFields = JSON.stringify((A.settings.farm && A.settings.farm.fields) || []); });   // Drive sync or restore
+    lastBy = snapBy(A.settings.farm && A.settings.farm.fields);
+    A.onChange(function () { lastBy = snapBy(A.settings.farm && A.settings.farm.fields); });   // Drive sync or restore
     document.querySelectorAll("#grow-tools button").forEach(function (b) {
       b.addEventListener("click", function () { tool = b.dataset.tool; renderTools(); });
     });

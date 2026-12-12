@@ -99,9 +99,16 @@
     // zone picker
     const pick = el("div", "sea-zones");
     zones().forEach(function (x) {
-      const b = el("button", "sea-zone" + (x.id === z.id ? " on" : ""), x.short);
+      const b = el("button", "sea-zone" + (x.id === z.id ? " on" : ""));
       b.type = "button";
-      if (x.seasonal) b.appendChild(el("span", "sea-season", "seasonal"));
+      // a seasonal zone: its snowflake badge before the name (white circle, blue flake when selected)
+      const sz = x.seasonal && (A.seasons || []).filter(function (q) { return q.zone === x.id; })[0];
+      if (sz) {
+        const bi = el("img", "sea-zbadge"); bi.alt = ""; bi.title = sz.name;
+        bi.src = x.id === z.id && sz.iconOn ? sz.iconOn : sz.icon;
+        b.appendChild(bi);
+      }
+      b.appendChild(document.createTextNode(x.short));
       b.addEventListener("click", function () { s.zone = x.id; sel = null; save(); });
       pick.appendChild(b);
     });

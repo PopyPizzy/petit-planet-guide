@@ -565,6 +565,8 @@
   }
   function knownCards() { return CARDS.filter(function (c) { return learned(c.slug); }); }
   function usedMats() { const u = {}; knownCards().forEach(function (c) { c.mats.forEach(function (m) { u[m[0]] = 1; }); }); return Object.keys(u); }
+  // Every material in the game (known cards or not), so you can log one before you learn a card that needs it
+  function allMats() { const u = {}; Object.keys(D.mats || {}).forEach(function (m) { u[m] = 1; }); CARDS.forEach(function (c) { c.mats.forEach(function (m) { u[m[0]] = 1; }); }); return Object.keys(u); }
 
   // Share the toolbox out over a list of [{ slug, c }], top first.
   function allocC(list) {
@@ -585,6 +587,30 @@
     return { rows: rows, need: need };
   }
   function timesCraft(c) { let n = 0; while (n < 30 && !allocC([{ slug: c.slug, c: n + 1 }]).rows[0].short.length) n++; return n; }
+  // Gifts: a piece a neighbor loves (by name), or likes (by its materials, or what kind of piece it is).
+  const LIKE_MAT = { "Wood": function (m) { return matKind(m) === 0; }, "Stone": function (m) { return /Stone/.test(m); }, "Bamboo": function (m) { return /Bamboo/.test(m); },
+    "Glass": function (m) { return /Glass/.test(m); }, "Yarn": function (m) { return /Yarn|Wool/.test(m); }, "Natural Fiber": function (m) { return /Fiber|Wildgrass|Straw/.test(m); } };
+  const LIKE_TYPE = { "Bathtub": /Bathtub|Bath Tub/, "Fridge": /Fridge|Refrigerator/, "Plushie": /Plush/, "Water Feature": /Fountain|Pond|Waterfall|Aquarium/,
+    "Farm Decor": /Scarecrow|Haystack|Hay Bale|Windmill|Wheelbarrow|Farm/, "Street Decor": /Streetlamp|Street Lamp|Signpost|Mailbox|Street/ };
+  function likedCat(c, liked) {
+    for (let i = 0; i < liked.length; i++) {
+      const k = liked[i];
+      if (LIKE_MAT[k] && c.mats.some(function (m) { return LIKE_MAT[k](m[0]); })) return k;
+      if (LIKE_TYPE[k] && LIKE_TYPE[k].test(c.name + " " + (c.sub || ""))) return k;
+    }
+    return null;
+  }
+  function craftGiftIdeas(n) {
+    if (!haveAny()) return [];
+    const loved = n.loved || [], liked = n.liked || [], out = [];
+    knownCards().forEach(function (c) {
+      if (allocC([{ slug: c.slug, c: 1 }]).rows[0].short.length) return;
+      if (loved.indexOf(c.name) !== -1) out.push({ name: c.name, love: true, c: c });
+      else { const k = likedCat(c, liked); if (k) out.push({ name: c.name, love: false, cat: k, c: c }); }
+    });
+    out.forEach(function (o) { o.times = timesCraft(o.c); o.info = timesText(o.times); });
+    return out.sort(function (a, b) { return (b.love - a.love) || (b.times - a.times) || a.name.localeCompare(b.name); });
+  }
   function timesText(n) { return n >= 30 ? "plenty with your toolbox" : "×" + n + " with your toolbox"; }
   function craftStatus(res) {
     const st = A.el("span");
@@ -650,7 +676,7 @@
     d.appendChild(ul);
     host.appendChild(d);
   }
-  function haveAny() { return usedMats().some(function (m) { return haveOf(m) != null; }); }
+  function haveAny() { return allMats().some(function (m) { return haveOf(m) != null; }); }
   function cardRow(c, o) {
     o.name = c.name;
     const p = pod(c); p.classList.add("xpod");
@@ -664,7 +690,7 @@
   // ---------- Toolbox panel ----------
   let tbEdit = null, tbTab = load("pp.tbtab.v1", null), soldOpen = null, soldMsg = null;
   function renderToolbox() {
-    const items = usedMats().filter(function (m) { return haveOf(m) != null; }).sort();
+    const items = allMats().filter(function (m) { return haveOf(m) != null; }).sort();
     const shelf = A.settings.crafted || {};
     const crafted = Object.keys(shelf).filter(function (s) { return shelf[s] > 0 && BYC[s]; });
     $("tb-box").hidden = !items.length && !crafted.length && !soldMsg;
@@ -727,7 +753,7 @@
       if (soldOpen === s) sh.appendChild(soldBox(c));
     });
     // material groups to tick
-    const used = usedMats();
+    const used = allMats();
     const groups = KINDS.map(function (k, i) { return { label: k, mats: used.filter(function (m) { return matKind(m) === i; }).sort(function (a, b) { return rarityRank(matInfo(a).rarity) - rarityRank(matInfo(b).rarity) || a.localeCompare(b); }) }; })
       .filter(function (g) { return g.mats.length; });
     if (!groups.some(function (g) { return g.label === tbTab; })) tbTab = groups.length ? groups[0].label : null;
@@ -860,7 +886,6 @@
     save();
   }
   function renderXWant() {
-    if (window.PPSuggest) window.PPSuggest.render("craft", $("xw-suggest"));
     const keys = wantSlugs();
     const res = allocC(keys.map(function (s) { return { slug: s, c: list()[s] }; }));
     const ul = $("xw-list");
@@ -896,10 +921,13 @@
     }));
     $("xw-shop-empty").hidden = rows.length > 0;
     $("xw-shop-empty").textContent = "Add the pieces you want: what they need shows here.";
-    // add pieces: learned cards not on the list
+    if (A.giftPanel) A.giftPanel($("xw-gifts"), $("xw-gifts-empty"), "craft", craftGiftIdeas, function (it) {
+      const L = bag("craft"); L[it.c.slug] = (L[it.c.slug] || 0) + 1; save();
+    }, "Nothing in your toolbox makes a piece your neighbors love or like yet.");
+    // add pieces: learned cards not on the list, shown only once you type
     const q = ($("xw-search").value || "").trim().toLowerCase();
     const add = $("xw-add");
-    const pool = knownCards().filter(function (c) { return c.mats.length && !list()[c.slug] && (!q || c.name.toLowerCase().indexOf(q) !== -1); })
+    const pool = !q ? [] : knownCards().filter(function (c) { return c.mats.length && !list()[c.slug] && c.name.toLowerCase().indexOf(q) !== -1; })
       .sort(function (a, b) { return a.name.localeCompare(b.name); });
     add.replaceChildren.apply(add, pool.map(function (c) {
       const li = A.el("li", "want-add-row");
@@ -911,7 +939,9 @@
       return li;
     }));
     $("xw-add-empty").hidden = pool.length > 0;
-    $("xw-add-empty").textContent = knownCards().length ? "No other learned card by that name." : "No learned cards yet. In Omnidex → Furniture → Inspo Cards, tick the cards you have.";
+    $("xw-add-empty").className = q && knownCards().length ? "empty" : "hint";
+    $("xw-add-empty").textContent = !knownCards().length ? "No learned cards yet. In Omnidex → Furniture → Inspo Cards, tick the cards you have."
+      : q ? "No other learned card by that name." : "Type to find a piece.";
   }
   // Best craft → My toolbox: what you can craft from it, by sell price; an empty toolbox shows your best known pieces.
   function renderBestTB() {

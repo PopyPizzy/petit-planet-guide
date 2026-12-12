@@ -1824,7 +1824,9 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .br-planbox .br-save { display: block; margin: 8px auto 0; }
 .br-bedcard { border-top: 1px dashed var(--line, #d8cfbd); padding: 8px 0 4px; }
 .br-bedcard:first-of-type { border-top: 0; }
-.br-bedhead { display: flex; justify-content: space-between; align-items: baseline; }
+.br-bedhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.br-bedhead .count { margin-left: auto; }
+.br-bedhead .br-undo { align-self: center; margin: 0; }
 .br-bedhead .count { color: var(--muted); font-weight: 800; font-size: 0.8rem; }
 .br-clear { display: block; margin: 6px 0 0 auto; }
 .br-stock summary { font-weight: 900; cursor: pointer; }
@@ -1862,9 +1864,12 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .nb-wico { position: relative; display: block; width: 42px; height: 42px; }
 .nb-wico > img { width: 42px; height: 42px; display: block; }
 .nb-wbtn:active .nb-wico { transform: scale(.94); }
-.nb-wico > img.nb-wshirt { position: absolute; top: -6px; right: -8px; width: 22px; height: 22px; box-shadow: 0 0 0 2px var(--panel); border-radius: 50%; }
-.nb-wplus { position: absolute; right: -7px; bottom: -9px; font-size: 1.25rem; font-weight: 900; line-height: 1; color: var(--text);
-  text-shadow: 0 0 3px var(--panel), 0 0 3px var(--panel), 0 0 3px var(--panel); }
+.nb-wico svg { display: block; width: 54px; height: 54px; margin: -8px -8px -4px 0; }
+.nb-wico .w-dark { fill: #44403b; }
+.nb-wico .w-light { fill: #fff; }
+.nb-wico circle.w-ring { fill: var(--panel); }
+.nb-wico path.w-ring { stroke: var(--panel); fill: none; }
+.nb-wico .w-plus { stroke: var(--text); fill: none; }
 .nb-wlab { font-size: .8rem; font-weight: 800; color: var(--text); white-space: nowrap; }
 .nb-card.open.has-nbw > .nb-head { padding-right: 190px; }
 /* Neighbor cards: talents, likes and dislikes as chips */
@@ -2486,7 +2491,8 @@ button.lv-pic { cursor: pointer; }
 .hab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 12px; margin-top: 8px; padding: 10px 12px; border-radius: 14px; background: var(--panel); }
 .hab-row { display: flex; align-items: center; gap: 8px; font-weight: 700; }
 .hab-row .ico { width: 22px; height: 22px; flex: none; }
-.grow-undo, .br-undo { display: block; margin: 8px 0 8px auto; }
+.grow-undo, .br-undo { flex: none; margin: 0 0 0 auto; padding: 5px 11px; }
+.field-head .grow-undo + .log-del { margin-left: 4px; }
 .grow-undo:disabled, .br-undo:disabled { opacity: .45; cursor: default; }
 .br-golink { display: block; margin: 0 0 8px; }
 .dy-usetags { display: grid; gap: 2px; margin: 0 0 10px; padding: 10px 12px; border-radius: 14px; border: 2px solid var(--gold, #e0a83a); background: rgba(224, 168, 58, .12); }
@@ -2555,3 +2561,60 @@ button.lv-pic { cursor: pointer; }
 .it-obj.it-obj-season .season-pill { font-size: .85rem; min-height: 28px; }
 .it-obj.it-obj-season.on .season-pill { box-shadow: 0 0 0 3px var(--accent, #b0791d); }
 .section-title .season-pill { font-size: .95rem; }
+.season-card .sc-side { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: none; }
+.season-card .sc-tome { width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.season-card .sc-tome img { width: 100%; height: 100%; border-radius: 50%; display: block; }
+.sdex-title { display: flex; align-items: center; gap: 8px; }
+.sdex-title .sdex-tome { width: 32px; height: 32px; border-radius: 50%; }
+.sdex-set { margin: 14px 0 6px; }
+.sdex-head { display: flex; align-items: center; gap: 10px; }
+.sdex-head .count { font-weight: 900; opacity: .75; }
+.sdex-reward { margin: 4px 0 0 6px; font-size: .8rem; opacity: .75; }
+.sdex-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 8px; margin-top: 10px; }
+@media (min-width: 600px) { .sdex-grid { grid-template-columns: repeat(6, 1fr); } }
+.sdex-pod { display: flex; flex-direction: column; align-items: center; gap: 3px; border: 0; background: none; padding: 0; cursor: pointer; font: inherit; color: inherit; }
+.sdex-pic { width: 100%; max-width: 92px; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 40%, #fffdf3, #efe9d6); box-shadow: inset 0 -4px 0 rgba(120,100,60,.12); overflow: hidden; }
+.sdex-pic img { width: 82%; height: 82%; object-fit: contain; }
+.sdex-pod:not(.done) .sdex-pic img { filter: brightness(0); opacity: .18; }
+.sdex-pod:not(.done) .sdex-pic { background: #ebe6d6; }
+.sdex-name { font-size: .74rem; font-weight: 800; text-align: center; line-height: 1.15; }
+.sdex-pod:not(.done) .sdex-name { opacity: .6; }
+.sdex-pod .qmarks { position: static; margin-top: -8px; }
+/* v224: the Tools bar's smallest step, further down the page: text-only chips and a smaller title */
+.topbar.mini { padding-top: 8px; padding-bottom: 6px; }
+.topbar.mini h1 { font-size: 1.1rem; }
+.topbar.mini .nav-back { transform: scale(.85); }
+.tools-switch.mini { gap: 4px; }
+.tools-switch.mini button { flex: 1 1 0; min-width: 0; flex-direction: row; justify-content: center; padding: 3px 4px; font-size: 0.72rem; line-height: 1.1; border-radius: 999px; }
+.tools-switch.mini button img, .tools-switch.mini button .tool-ico { display: none; }
+/* v224: Add dishes while typing, recipes not learned yet are lighter */
+.want-add-row.unlearned .want-add-btn { opacity: .62; }
+.want-unl { margin-left: auto; font-size: .72rem; font-weight: 800; color: var(--muted); }
+#want-add-empty.hint, #xw-add-empty.hint { margin: 8px 4px 2px; }
+.nb-wico .w-hook { stroke: #fff; fill: none; }
+/* Seasonal zone button: snowflake badge before the name */
+.sea-zone .sea-zbadge { width: 18px; height: 18px; vertical-align: -4px; margin-right: 5px; border-radius: 50%; }
+/* v224: Plant today grouped by field; fertilizer chip in its own colour; two plant buttons */
+.grow-fhead { font-weight: 900; font-size: .95rem; margin: 8px 4px -2px; }
+.grow-fhead:first-child { margin-top: 0; }
+.fact.fz-quality { background: rgba(154, 111, 240, .2); color: #5b3aa6; }
+.fact.fz-yield { background: rgba(242, 194, 48, .25); color: #7a5a00; }
+.fact.fz-fast { background: rgba(80, 160, 235, .2); color: #1f5f9e; }
+@media (prefers-color-scheme: dark) {
+  .fact.fz-quality { background: rgba(154, 111, 240, .28); color: #d2bfff; }
+  .fact.fz-yield { background: rgba(242, 194, 48, .25); color: #ffe08a; }
+  .fact.fz-fast { background: rgba(80, 160, 235, .28); color: #b5dbff; }
+}
+.sale-notes .grow-go { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.sale-notes .grow-go .btn { margin-left: 0; }
+.nb-card { scroll-margin-top: calc(var(--top-h, 60px) + 10px); }
+.nb-face.nb-link { cursor: pointer; }
+/* Gifts you can make */
+.gift-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.gift-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 14px; background: var(--panel-2); }
+.gift-row .nb-face { flex: none; }
+.gift-t { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.gift-why { font-size: .76rem; font-weight: 700; color: var(--muted); }
+.gift-x { flex: none; border: 0; background: none; font: inherit; font-weight: 900; color: var(--muted); padding: 4px 6px; cursor: pointer; }

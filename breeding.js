@@ -717,7 +717,7 @@
     undo.disabled = !stack.length;
     undo.setAttribute("aria-label", "Undo the last change to this bed");
     undo.addEventListener("click", function () { const p = stack.pop(); if (!p) return; const o = JSON.parse(p); b.w = o.w; b.h = o.h; b.cells = o.cells; A.saveSettings(); render(); });
-    box.appendChild(undo);
+    box.undo = undo;   // goes in the bed's top line
     // Size
     const size = A.el("div", "br-esize");
     [["Width", "w"], ["Height", "h"]].forEach(function (d) {
@@ -833,7 +833,7 @@
       if (!editing) links.appendChild(t);
       links.appendChild(e);
       card.appendChild(links);
-      if (editing) card.appendChild(bedEditor(K, b));
+      if (editing) { const ed = bedEditor(K, b); head.appendChild(ed.undo); card.appendChild(ed); }
       else if (open) { card.appendChild(bedGrid(K, b.w, b.h, b.cells, bs)); card.appendChild(summary(K, b.cells, bs, false)); }
       card.appendChild(A.el("p", "hint", "Log what grew today:"));
       Object.keys(tally(bs.filter(function (x) { return x && x !== "?"; }))).forEach(function (c) {

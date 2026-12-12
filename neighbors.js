@@ -52,10 +52,25 @@
     if (CUR[kind]) s.appendChild(cur(kind));
     return s;
   }
-  function face(n, cls) {
+  // A portrait; tapping it (anywhere but on its own card) opens that neighbor's card on the Neighbors page.
+  function face(n, cls, noLink) {
     const i = el("img", "nb-face" + (cls ? " " + cls : ""));
     i.src = "img/neighbors/" + n.slug + ".png"; i.alt = ""; i.loading = "lazy";
+    if (!noLink) {
+      i.classList.add("nb-link");
+      i.title = "Open " + n.name + "'s card";
+      i.addEventListener("click", function (e) { e.stopPropagation(); e.preventDefault(); openCard(n.slug); });
+    }
     return i;
+  }
+  function openCard(slug) {
+    open = slug;
+    A.showView("neighbors");
+    renderPage();
+    requestAnimationFrame(function () {
+      const c = document.getElementById("nb-card-" + slug);
+      if (c) c.scrollIntoView({ block: "start", behavior: "smooth" });
+    });
   }
   function stepper(label, value, min, max, onStep) {
     const w = el("span", "nb-step");
@@ -74,6 +89,13 @@
   }
   // ---------- seasonal neighbors ----------
   // To invite one after their season: meet them twice in the Starsea (p.sea, 0-2) and reach Bond Lv. 2 before it ends.
+  // their wardrobe: a shirt on its hanger in a dark circle, "+" bottom right (the rings take the card colour)
+  const WARDROBE_SVG = '<svg viewBox="0 0 54 54" width="54" height="54" aria-hidden="true">' +
+    '<circle class="w-dark" cx="24" cy="28" r="21"/>' +
+    '<path class="w-hook" stroke-width="2.4" stroke-linecap="round" d="M21.2 14.6a2.8 2.8 0 1 1 2.8 2.8v3.2M24 20.6 14 25.6M24 20.6l10 5"/>' +
+    '<path class="w-light" d="M18.5 22.2Q24 25.6 29.5 22.2L37.2 26.1Q38.8 27 38.3 28.7L36.9 33.2Q36.4 34.6 34.9 34.2L32.8 33.5V42.4Q32.8 44.6 30.6 44.6H17.4Q15.2 44.6 15.2 42.4V33.5L13.1 34.2Q11.6 34.6 11.1 33.2L9.7 28.7Q9.2 27 10.8 26.1Z"/>' +
+    '<path class="w-ring" stroke-width="7.5" stroke-linecap="round" d="M44 40v9M39.5 44.5h9"/>' +
+    '<path class="w-plus" stroke-width="3.4" stroke-linecap="round" d="M44 40v9M39.5 44.5h9"/></svg>';
   function seasonOf(n) { return A.seasonOf("neighbor", n.slug); }
   function seasonNeeds(n) {
     const p = P(n.slug), out = [];
@@ -191,9 +213,10 @@
   function card(n) {
     const p = P(n.slug), s = st(), isOpen = open === n.slug;
     const c = el("div", "panel nb-card" + (p.met ? "" : " unmet") + (isOpen ? " open" : ""));
+    c.id = "nb-card-" + n.slug;
     const head = btn("nb-head", null, null, function () { open = isOpen ? null : n.slug; renderPage(); });
     head.setAttribute("aria-expanded", isOpen ? "true" : "false");
-    head.appendChild(face(n));
+    head.appendChild(face(n, null, true));
     const id = el("span", "nb-id");
     const nm = el("span", "nb-name", n.name + " ");
     if (seasonOf(n)) nm.appendChild(A.seasonBadge(seasonOf(n)));
@@ -211,17 +234,14 @@
     if (p.met && p.keep < 11 && cost && s.archiboos >= cost) head.appendChild(el("span", "nb-badge", "Keepsake ✓"));
     head.appendChild(el("span", "nb-chev", isOpen ? "▴" : "▾"));
     c.appendChild(head);
-    // their own wardrobe: the cat face (the game's "neighbors can wear" icon) with a shirt and a "+", top right; labelled when open
+    // their own wardrobe: the shirt-on-hanger icon, top right; labelled when open
     if (p.met && window.PPWardrobe && window.PPWardrobe.nbCount) {
       const wc = window.PPWardrobe.nbCount(n.slug);
       if (wc.total) {
         c.classList.add("has-nbw");
         const wb = btn("nb-wbtn", null, n.name + "'s wardrobe: " + wc.n + " of " + wc.total + " pieces", function () { window.PPWardrobe.openFor(n.slug, n.name); });
         const ico = el("span", "nb-wico");
-        const im = el("img"); im.src = "icons/nb-wardrobe.png"; im.alt = "";
-        const sh = el("img", "nb-wshirt"); sh.src = "icons/nb-shirt.png"; sh.alt = "";
-        ico.appendChild(im); ico.appendChild(sh);
-        ico.appendChild(el("span", "nb-wplus", "+"));
+        ico.innerHTML = WARDROBE_SVG;
         wb.appendChild(ico);
         if (isOpen) {
           wb.classList.add("lab");
@@ -684,8 +704,9 @@
     A = window.PPApp;
     st();
     renderAll();
+    if (A.refreshGifts) A.refreshGifts();   // Cook › I want was drawn before the neighbors were ready
   }
-  window.PPNeighbors = { render: renderAll, residents: residents, dailyList: dailyList, dailyDone: dailyDone, giftButton: giftButton, giftables: giftables,
+  window.PPNeighbors = { render: renderAll, residents: residents, face: function (n, cls) { return face(n, cls); }, openCard: openCard, dailyList: dailyList, dailyDone: dailyDone, giftButton: giftButton, giftables: giftables,
     birthdays: function () { return soonBirthdays().map(bdayText); }, journey: function (slug) { return P(slug).j; },
     state: function (slug) { return P(slug); }, seasonSteps: function () { return A ? seasonSteps() : []; }, people: function () { return N.list.map(function (n) { return { n: n, p: P(n.slug) }; }); } };
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);

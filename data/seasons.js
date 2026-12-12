@@ -9,7 +9,7 @@
 window.PP_DATA = window.PP_DATA || {};
 window.PP_DATA.seasons = [
   {
-    id: "snowfall", name: "Season of Snowfall", short: "Snowfall", icon: "icons/season-snowfall.png",
+    id: "snowfall", name: "Season of Snowfall", short: "Snowfall", icon: "icons/season-snowfall.png", iconOn: "icons/season-snowfall-on.png",
     start: "2026-12-11T06:00:00+08:00", end: "2027-02-22T05:59:59+08:00",
     zone: "h84", where: "islet-snow", whereLabel: "Season of Snowfall islets",
     collections: ["Over the Flowing Streams: Snowfall", "Over the Abyssal Deeps: Snowfall",
@@ -32,7 +32,7 @@ window.PP_DATA.seasons = [
       ["Spring Revel: Lanterns Light Up the Night", "2027-02-18", "2027-02-22"]
     ],
     archiboo: { name: "Snowspring Archiboos", slots: 4,
-      tasks: ["Shooting Stars", "Drifting Star", "Dig up dirt mounds", "Craft a bridge", "Chop wood",
-        "Show a fish at the Bazaar", "Collect shells on the beach"] }
+      tasks: ["Catch shooting stars", "Catch a drifting star", "Dig up dirt mounds", "Craft a bridge", "Chop wood",
+        "Show off an item at the Bazaar", "Collect shells on the beach", "Water a friend's flowers"] }
   }
 ];

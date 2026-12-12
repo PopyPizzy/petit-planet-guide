@@ -43,7 +43,7 @@
     <!-- Home -->
     <section id="view-home" class="view" data-title="Home">
       <button type="button" class="home-banner" id="home-banner" aria-label="Profile"></button>
-      <button type="button" class="season-card" id="home-season" hidden></button>
+      <div class="season-card" id="home-season" role="button" tabindex="0" hidden></div>
       <button type="button" class="hd-plantab" id="hd-plantab"><span data-ico="sparkle"></span>Plan my day<span class="hd-plantab-go">›</span></button>
       <div class="panel home-daily" id="home-daily"></div>
       <a class="trade-link" id="trade-home" href="https://gameta.gg/petit-planet/trading/?tab=requests" target="_blank" rel="noopener"><img src="icons/trade-rack.png" alt="">Find trades here<span class="trade-out">↗</span></a>
@@ -317,7 +317,7 @@
       <div id="basket-home">
       <div class="panel" id="basket-panel">
         <h2><span data-ico="sparkle"></span>My ingredients</h2>
-        <p class="hint">Tick what you have; tap a ticked one again to set how many and their colour. Tap an item in the basket to remove it. Only ingredients your learned recipes use are listed.</p>
+        <p class="hint">Tick what you have; tap a ticked one again to set how many and their colour. Tap an item in the basket to remove it.</p>
         <div class="basket" id="cook-basket">
           <div class="basket-head"><span class="basket-title">In my basket</span>
             <button type="button" class="btn small light" id="cook-clear">Clear all</button></div>
@@ -339,12 +339,19 @@
       <div id="cook-hidden"></div>
       </div>
       <div id="want-view" hidden>
-        <div id="want-suggest"></div>
+        <div class="panel">
+          <h2><span data-ico="sparkle"></span>Add dishes</h2>
+          <label class="searchbox"><span data-ico="search"></span>
+            <input type="search" id="want-search" autocomplete="off" placeholder="Search your learned recipes" aria-label="Search your learned recipes">
+          </label>
+          <ul class="want-add" id="want-add"></ul>
+          <p class="empty" id="want-add-empty" hidden></p>
+        </div>
         <div class="panel">
           <h2><span data-ico="sparkle"></span>Dishes I want</h2>
           <p class="hint">Top of the list comes first: your basket is shared out from the top down, using the lowest colour that will do.</p>
           <ol class="want-list" id="want-list"></ol>
-          <p class="empty" id="want-empty">Nothing yet: add dishes below.</p>
+          <p class="empty" id="want-empty">Nothing yet: add dishes above.</p>
         </div>
         <div class="panel">
           <h2><span data-ico="sparkle"></span>Shopping list</h2>
@@ -353,12 +360,10 @@
           <p class="empty" id="shop-empty" hidden></p>
         </div>
         <div class="panel">
-          <h2><span data-ico="sparkle"></span>Add dishes</h2>
-          <label class="searchbox"><span data-ico="search"></span>
-            <input type="search" id="want-search" autocomplete="off" placeholder="Search your learned recipes" aria-label="Search your learned recipes">
-          </label>
-          <ul class="want-add" id="want-add"></ul>
-          <p class="empty" id="want-add-empty" hidden></p>
+          <h2><span data-ico="sparkle"></span>Gifts you can make</h2>
+          <p class="hint">One per neighbor living on your planet, from what's in your basket now: something they love, or else something they like. ✕ shows the next one.</p>
+          <ul class="gift-list" id="want-gifts"></ul>
+          <p class="empty" id="want-gifts-empty" hidden></p>
         </div>
       </div>
       </div>
@@ -375,7 +380,7 @@
         <div id="toolbox-home">
           <div class="panel" id="toolbox-panel">
             <h2><span data-ico="furniture"></span>My materials</h2>
-            <p class="hint">Tick what you have, then tap an item in the toolbox to set how many. Flowers are picked flowers (shared with Dye, not the stems in My beds) and crops with the Cook basket. Only materials your learned cards use are listed.</p>
+            <p class="hint">Tick what you have, then tap an item in the toolbox to set how many. Flowers are picked flowers (shared with Dye, not the stems in My beds) and crops with the Cook basket.</p>
             <div class="basket" id="tb-box">
               <div class="basket-head"><span class="basket-title">In my toolbox</span></div>
               <div class="basket-items" id="tb-items"></div>
@@ -394,12 +399,19 @@
         <div id="xhidden"></div>
       </div>
       <div id="xwant-view" hidden>
-        <div id="xw-suggest"></div>
+        <div class="panel">
+          <h2><span data-ico="sparkle"></span>Add pieces</h2>
+          <label class="searchbox"><span data-ico="search"></span>
+            <input type="search" id="xw-search" autocomplete="off" placeholder="Search your learned cards" aria-label="Search your learned cards">
+          </label>
+          <ul class="want-add" id="xw-add"></ul>
+          <p class="empty" id="xw-add-empty" hidden></p>
+        </div>
         <div class="panel">
           <h2><span data-ico="sparkle"></span>Pieces I want</h2>
           <p class="hint">Top of the list comes first: your toolbox is shared out from the top down.</p>
           <ol class="want-list" id="xw-list"></ol>
-          <p class="empty" id="xw-empty">Nothing yet: add pieces below, or tap + on an Inspo Card.</p>
+          <p class="empty" id="xw-empty">Nothing yet: add pieces above, or tap + on an Inspo Card.</p>
           <p class="hint" id="xw-value"></p>
         </div>
         <div class="panel">
@@ -409,12 +421,10 @@
           <p class="empty" id="xw-shop-empty" hidden></p>
         </div>
         <div class="panel">
-          <h2><span data-ico="sparkle"></span>Add pieces</h2>
-          <label class="searchbox"><span data-ico="search"></span>
-            <input type="search" id="xw-search" autocomplete="off" placeholder="Search your learned cards" aria-label="Search your learned cards">
-          </label>
-          <ul class="want-add" id="xw-add"></ul>
-          <p class="empty" id="xw-add-empty" hidden></p>
+          <h2><span data-ico="sparkle"></span>Gifts you can make</h2>
+          <p class="hint">One per neighbor living on your planet, from what's in your toolbox now: something they love, or else something they like. ✕ shows the next one.</p>
+          <ul class="gift-list" id="xw-gifts"></ul>
+          <p class="empty" id="xw-gifts-empty" hidden></p>
         </div>
       </div>
     </section>
@@ -559,11 +569,11 @@
           <p class="hint" id="field-free"></p>
           <div class="growbar" id="growbar">
             <div class="tools" id="grow-tools" role="group" aria-label="Tool">
-              <button type="button" data-tool="plant" class="active">Plant</button>
+              <button type="button" data-tool="plots">Shape</button>
               <button type="button" data-tool="mark">Mark</button>
               <button type="button" data-tool="fert">Fertiliser</button>
               <button type="button" data-tool="erase">Erase</button>
-              <button type="button" data-tool="plots">Shape</button>
+              <button type="button" data-tool="plant" class="active">Plant</button>
             </div>
             <div id="plant-opts">
               <div class="crop-strip" id="brush-crops" role="group" aria-label="Crop"></div>
@@ -796,7 +806,6 @@
   <script src="onboard.js"></script>
   <script src="starsea.js"></script>
   <script src="home.js"></script>
-  <script src="suggest.js"></script>
   <script src="bubbles.js"></script>
 </body>
 </html>
