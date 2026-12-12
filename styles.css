@@ -1460,6 +1460,7 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .nb-faces { gap: 6px; flex-wrap: nowrap; overflow-x: auto; }
 .nb-fw { width: 46px; flex: none; }
 .nb-faces .nb-face, .nb-fw.empty { width: 40px; height: 40px; }
+.nb-fw.empty { padding: 0; flex: none; }   /* not the generic .empty message padding: keeps them round */
 .nb-arch .nb-arch-in { width: 64px; max-width: 64px; flex: none; min-height: 0; }
 @media (prefers-color-scheme: dark) { .nb-badge { color: #0f1d42; } .nb-tick.on .hd-box { color: #0f1d42; } }
 
@@ -2488,3 +2489,6 @@ button.lv-pic { cursor: pointer; }
 .grow-undo, .br-undo { display: block; margin: 8px 0 8px auto; }
 .grow-undo:disabled, .br-undo:disabled { opacity: .45; cursor: default; }
 .br-golink { display: block; margin: 0 0 8px; }
+.dy-usetags { display: grid; gap: 2px; margin: 0 0 10px; padding: 10px 12px; border-radius: 14px; border: 2px solid var(--gold, #e0a83a); background: rgba(224, 168, 58, .12); }
+.dy-usetags span { font-size: .88rem; opacity: .9; }
+.dy-unfound { display: block; margin-top: 8px; }

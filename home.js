@@ -135,7 +135,7 @@
       { cat: "farm", name: "Farming & gathering", ico: "todo-farm", items: [
         { id: "crops", t: "Crops", go: "grow", sub: [{ id: "harvest", t: "Harvest / plant", must: 1 }, { id: "water", t: "Water / fertilise", must: 1 },
           { id: "fert", t: "Make fertiliser", n: 2, must: 1 }] },
-        { id: "gather", t: "Gather", sub: [{ id: "gather-wood", t: "Wood" }, { id: "gather-fruit", t: "Fruits" }, { id: "gather-ore", t: "Ore" }, { id: "gather-flowers", t: "Flowers" }] },
+        { id: "gather", t: "Gather", sub: [{ id: "gather-wood", t: "Wood" }, { id: "gather-fruit", t: "Fruits" }, { id: "gather-ore", t: "Ore", n: 4 }, { id: "gather-flowers", t: "Flowers" }] },
         { id: "flowerbeds", t: "Water flower beds" }
       ] },
       { cat: "social", name: "Social activities", ico: "todo-social", items: [

@@ -159,13 +159,24 @@
     const n = bits(mask(slug, st.layer, f));
     box.appendChild(el("p", "dy-chance" + (n === 6 ? " done" : ""), n === 6
       ? "All 6 shades unlocked: another dye only gives " + (st.layer === "h" ? "Whisper" : "5 Musing") + " Tags."
-      : (6 - n) + " in 6 chance of a new shade (a shade you have gives " + (st.layer === "h" ? "Whisper Tags" : "5 Musing Tags") + ")."));
+      : "Each dye gives 1 of the 6 shades at random (1 in 6 for the one you want). " + (n ? "You have " + n + " of 6, so " + (6 - n) + " in 6 chance of a new shade; a shade you have gives " + (st.layer === "h" ? "Whisper Tags." : "5 Musing Tags.") : "You have none yet, so any shade is new.")));
+    // Enough Tags: choosing the shade beats any flower dye (sure to be new).
+    const T0 = tags(), tagN = st.layer === "h" ? (T0.whisper || 0) : (T0.musing || 0), tagCost = st.layer === "h" ? 120 : 200;
+    if (n < 6 && tagN >= tagCost) {
+      const t = el("div", "dy-usetags");
+      t.appendChild(el("b", null, "Use " + tagCost + " " + (st.layer === "h" ? "Whisper" : "Musing") + " Tags"));
+      t.appendChild(el("span", null, "You have " + tagN + ": choose the shade you want, 1 in 1 chance to unlock it. No flowers needed."));
+      box.appendChild(t);
+    }
     if (st.layer === "h") {
       const sp = tags().spell || 0;
       box.appendChild(el("p", "dy-cost", "Highlights use 1 Spellbubble a dye: you have " + sp + ". Nimue's Salon at the Galactic Bazaar trades Spellbubbles for a gold-quality flower."));
       return box;
     }
-    const all = ways(f);
+    const every = ways(f);
+    const found = function (w) { return w.fs.every(function (x) { return inDex(x.name) || have(x.name); }); };
+    const all = st.unfound ? every : every.filter(found);
+    if (!all.length && every.length) box.appendChild(el("p", "empty", "None of the flowers for " + FAM_NAME[f] + " are in your Omnidex yet."));
     const ul = el("ul", "dy-ways");
     (st.more ? all : all.slice(0, 4)).forEach(function (w) { ul.appendChild(wayCard(w)); });
     box.appendChild(ul);
@@ -175,7 +186,14 @@
       m.addEventListener("click", function () { st.more = !st.more; keep(); rerender(); });
       box.appendChild(m);
     }
+    if (every.length > every.filter(found).length) box.appendChild(unfoundBtn(rerender));
     return box;
+  }
+  function unfoundBtn(rerender) {
+    const b = el("button", "linkish dy-unfound", st.unfound ? "Hide flowers I haven't found yet" : "Show flowers I haven't found yet");
+    b.type = "button";
+    b.addEventListener("click", function () { st.unfound = !st.unfound; keep(); rerender(); });
+    return b;
   }
 
   // ---------- flowers you have, Tags and bubbles ----------
@@ -206,12 +224,12 @@
     const bred = breedable();
     box.appendChild(el("summary", null, "My picked flowers" + (fam ? " for " + FAM_NAME[fam] : "") + (n ? " (" + n + " kinds)" : "")));
     box.appendChild(el("p", "hint", (fam ? "Only the flowers that can make " + FAM_NAME[fam] + ". " : "") +
-      "Flowers in your Omnidex; faded ones you could breed next. Picked flowers, shared with the Craft toolbox (stems you plant are separate, in Breed › My beds). A dye takes 30 grey, 3 blue, 2 purple or 1 gold flower (of each, with two kinds)."));
+      "Flowers in your Omnidex" + (st.unfound ? "; faded ones you could breed next" : "") + ". Picked flowers, shared with the Craft toolbox (stems you plant are separate, in Breed › My beds). A dye takes 30 grey, 3 blue, 2 purple or 1 gold flower (of each, with two kinds)."));
     const groups = D.fams.map(function (f) { return { k: f, t: FAM_NAME[f], fs: [] }; }).concat([{ k: "two", t: "Two colours", fs: [] }]);
     Object.keys(FL).forEach(function (k) {
       const x = FL[k];
       if (fam && !rel[k]) return;
-      if (!inDex(k) && !bred[k] && !have(k)) return;
+      if (!inDex(k) && !have(k) && !(st.unfound && bred[k])) return;   // not found yet: only with "Show flowers I haven't found yet"
       (x.cols.length > 1 ? groups[groups.length - 1] : groups[D.fams.indexOf(x.cols[0])]).fs.push(x); });
     if (!groups.some(function (g) { return g.fs.length; })) box.appendChild(el("p", "empty", fam ? "None of the flowers for " + FAM_NAME[fam] + " are in your Omnidex yet. Tick them in Omnidex › Plants › Flowers." : "Tick the flowers you have in Omnidex › Plants › Flowers."));
     groups.forEach(function (g) {
@@ -233,6 +251,7 @@
       });
       box.appendChild(ul);
     });
+    box.appendChild(unfoundBtn(rerender));
     return box;
   }
   function tagsPanel(rerender) {
