@@ -35,7 +35,7 @@
     if (typeof x.keep !== "number") x.keep = 0;
     return x;
   }
-  function save() { A.saveSettings(); renderAll(); }
+  function save() { A.saveSettings(); renderAll(); if (window.PPHome && window.PPHome.renderSeason) window.PPHome.renderSeason(); }
   const residents = function () { return N.list.filter(function (n) { return P(n.slug).lives; }); };
   const metList = function () { return N.list.filter(function (n) { return P(n.slug).met; }); };
   function spaces() { const l = A.settings.luca || 0; return 5 + [17, 24, 28, 31].filter(function (x) { return x <= l; }).length; }
@@ -71,6 +71,52 @@
     b.appendChild(el("span", "hd-box", on ? "✓" : ""));
     b.appendChild(el("span", null, label));
     return b;
+  }
+  // ---------- seasonal neighbors ----------
+  // To invite one after their season: meet them twice in the Starsea (p.sea, 0-2) and reach Bond Lv. 2 before it ends.
+  function seasonOf(n) { return A.seasonOf("neighbor", n.slug); }
+  function seasonNeeds(n) {
+    const p = P(n.slug), out = [];
+    const sea = Math.min(2, p.sea || 0);
+    if (sea < 2) out.push(sea ? "meet once more in the Starsea" : "meet twice in the Starsea");
+    if (!p.met || p.bond < 2) out.push("reach Bond Lv. 2");
+    return out;
+  }
+  function seasonLost(n) { const z = seasonOf(n); return !!z && A.seasonEnded(z) && !P(n.slug).lives && seasonNeeds(n).length > 0; }
+  function fmtDate(ms) { return new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); }
+  // What's left to do this season, for Home and Plan my day: [{ n, z, needs, daysLeft }]
+  function seasonSteps() {
+    const z = A.seasonNow();
+    if (!z) return [];
+    return N.list.filter(function (n) { return seasonOf(n) === z && !P(n.slug).lives; }).map(function (n) {
+      return { n: n, z: z, needs: seasonNeeds(n), daysLeft: Math.max(0, Math.ceil((z.endMs - Date.now()) / 86400000)) };
+    }).filter(function (x) { return x.needs.length; });
+  }
+  function seasonSec(n) {
+    const z = seasonOf(n), p = P(n.slug), sec = el("div", "nb-sec");
+    const h = el("div", "nb-row");
+    const t = el("h3", "nb-season");
+    t.appendChild(A.seasonBadge(z));
+    t.appendChild(document.createTextNode(z.short + " neighbor"));
+    h.appendChild(t);
+    sec.appendChild(h);
+    const needs = seasonNeeds(n);
+    if (A.seasonEnded(z)) {
+      sec.appendChild(el("p", "nb-next", p.lives ? "Lives on your planet." : needs.length ? "Can't be met any more: " + z.name + " has ended." : "You can still invite " + n.name + "."));
+      return sec;
+    }
+    sec.appendChild(el("p", "hint", "To invite " + n.name + " after " + z.name + ", do both before " + fmtDate(z.endMs) + "."));
+    const row = el("div", "nb-row");
+    row.appendChild(el("span", null, "Met in the Starsea"));
+    row.appendChild(stepper("Met in the Starsea", Math.min(2, p.sea || 0), 0, 2, function (d) {
+      p.sea = Math.max(0, Math.min(2, (p.sea || 0) + d));
+      if (p.sea && !p.met) { p.met = true; if (!p.keep) p.keep = 1; }
+      save();
+    }));
+    sec.appendChild(row);
+    sec.appendChild(el("p", "nb-line", (p.met && p.bond >= 2 ? "✓" : "–") + " Bond Lv. 2" + (p.met ? " (now Lv. " + p.bond + ")" : "")));
+    if (!needs.length) sec.appendChild(el("p", "nb-next", "✓ You can invite " + n.name + " after the season."));
+    return sec;
   }
   function keepReward(n, i) {
     const k = N.keepsakes[i];
@@ -149,9 +195,13 @@
     head.setAttribute("aria-expanded", isOpen ? "true" : "false");
     head.appendChild(face(n));
     const id = el("span", "nb-id");
-    id.appendChild(el("span", "nb-name", n.name));
+    const nm = el("span", "nb-name", n.name + " ");
+    if (seasonOf(n)) nm.appendChild(A.seasonBadge(seasonOf(n)));
+    id.appendChild(nm);
     const sub = [];
-    if (p.met) sub.push("Bond Lv. " + p.bond + " · " + (N.bondTitle[p.bond] || ""));
+    const sz = seasonOf(n);
+    if (sz && seasonLost(n)) sub.push("Can't be met any more");
+    else if (p.met) sub.push("Bond Lv. " + p.bond + " · " + (N.bondTitle[p.bond] || ""));
     else sub.push("Not met yet");
     if (n.galaxy) sub.push(n.galaxy.charAt(0).toUpperCase() + n.galaxy.slice(1));
     id.appendChild(el("span", "nb-sub", sub.join(" · ")));
@@ -196,6 +246,7 @@
       const d = daysTo(n.birthday);
       body.appendChild(el("p", "nb-line", "🎂 Birthday " + fmtDay(n.birthday) + (d <= 3 ? " — " + (d === 0 ? "today!" : "in " + d + " day" + (d > 1 ? "s" : "")) : "")));
     }
+    if (seasonOf(n)) body.appendChild(seasonSec(n));
     if (!p.met) { c.appendChild(body); return c; }
 
     // Bond
@@ -636,6 +687,6 @@
   }
   window.PPNeighbors = { render: renderAll, residents: residents, dailyList: dailyList, dailyDone: dailyDone, giftButton: giftButton, giftables: giftables,
     birthdays: function () { return soonBirthdays().map(bdayText); }, journey: function (slug) { return P(slug).j; },
-    state: function (slug) { return P(slug); }, people: function () { return N.list.map(function (n) { return { n: n, p: P(n.slug) }; }); } };
+    state: function (slug) { return P(slug); }, seasonSteps: function () { return A ? seasonSteps() : []; }, people: function () { return N.list.map(function (n) { return { n: n, p: P(n.slug) }; }); } };
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);
 })();

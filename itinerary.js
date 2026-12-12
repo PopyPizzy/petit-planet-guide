@@ -288,8 +288,18 @@
     }
     return out;
   }
+  // Seasonal neighbors still to meet twice / bond with before their season ends. In its last 14 days they get
+  // their own section at the top of the plan, whatever the objectives; before that they sit in Social.
+  function seasonNbSteps() {
+    const NB = window.PPNeighbors;
+    return (NB && NB.seasonSteps ? NB.seasonSteps() : []).map(function (x) {
+      return { id: "s-season-" + x.n.slug, t: x.n.name + ": " + x.needs.join(" and "), urgent: x.daysLeft <= 14,
+        d: "Before " + x.z.name + " ends (" + x.daysLeft + " day" + (x.daysLeft === 1 ? "" : "s") + " left), so you can invite " + x.n.name + " later.", go: "nb" };
+    });
+  }
   function socialSteps() {
-    const out = [dailyStep("planets", st().obj.indexOf("farm") !== -1 && A.settings.friends ? "Pick their crops while you're there." : null)];
+    const out = [dailyStep("planets", st().obj.indexOf("farm") !== -1 && A.settings.friends ? "Pick their crops while you're there." : null)]
+      .concat(seasonNbSteps().filter(function (x) { return !x.urgent; }));
     const NB = window.PPNeighbors, data = window.PP_NEIGHBORS;
     const res = NB ? NB.residents() : [];
     const names = {}; learned().forEach(function (r) { names[r.name] = 1; });
@@ -603,6 +613,9 @@
     md.appendChild(ms);
     md.appendChild(ml);
     host.appendChild(md);
+    const sz = A.seasonNow(), urgentNb = seasonNbSteps().filter(function (x) { return x.urgent; });
+    const secS = urgentNb.length ? section("Before " + sz.short + " ends", urgentNb) : null;
+    if (secS) { secS.classList.add("it-season"); host.appendChild(secS); }
     if (!s.obj.length) {
       host.appendChild(el("p", "empty", "Pick an objective above to get your plan for today."));
     } else {

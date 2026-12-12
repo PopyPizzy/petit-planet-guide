@@ -93,6 +93,38 @@
     "islet-h83": "Hexia Zone H83",
     "islet-t31": "Taffeh Zone T31"
   };
+  // Seasons (data/seasons.js): limited-time season events. Their creatures live on the season's islets
+  // (where: s.where) and stay catchable after the season; only its deadlines (title, neighbors) end.
+  const SEASONS = D.seasons || [];
+  SEASONS.forEach(function (s) { s.startMs = Date.parse(s.start); s.endMs = Date.parse(s.end); if (s.where) WHERE_LABEL[s.where] = s.whereLabel || s.name; });
+  function seasonStarted(s) { return Date.now() >= s.startMs; }
+  function seasonEnded(s) { return Date.now() > s.endMs; }
+  // The season you take part in: it opens after the First Starsea Voyage (settings.voyage).
+  function seasonNow() { if (!settings.voyage) return null; return SEASONS.filter(function (s) { return seasonStarted(s) && !seasonEnded(s); })[0] || null; }
+  function seasonById(id) { return SEASONS.filter(function (s) { return s.id === id; })[0] || null; }
+  // The season a thing belongs to (only once that season has started: no spoilers). kind: creature item,
+  // "set" (collection name), "furniture" (piece {slug, set}), "wardrobe" (slug), "neighbor" (slug).
+  function seasonOf(kind, x) {
+    return SEASONS.filter(function (s) {
+      if (!seasonStarted(s)) return false;
+      if (kind === "set") return (s.collections || []).indexOf(x) !== -1;
+      if (kind === "furniture") return (s.furniture || []).indexOf(x.slug) !== -1 || (!!x.set && (s.furnitureSets || []).indexOf(x.set) !== -1);
+      if (kind === "wardrobe") return (s.wardrobe || []).indexOf(x) !== -1;
+      if (kind === "neighbor") return (s.neighbors || []).indexOf(x) !== -1;
+      return !!x && x.where === s.where;
+    })[0] || null;
+  }
+  function seasonBadge(s, cls) {
+    const b = el("img", "sbadge" + (cls ? " " + cls : ""));
+    b.src = s.icon; b.alt = s.short; b.title = s.name + " Limited"; b.decoding = "async";
+    return b;
+  }
+  // How many of the season's creatures you've caught.
+  function seasonCaught(s) {
+    let n = 0, total = 0;
+    SET_CATS.forEach(function (k) { DATA[k].forEach(function (it) { if (it.where === s.where) { total++; if (caught[k].has(it.name)) n++; } }); });
+    return { n: n, total: total };
+  }
   // The islets of each zone and what lives there: data/starsea.js (one list of creatures per islet).
   // Islets keep their own time of day; night = a night islet.
   const SS = window.PP_STARSEA;
@@ -415,6 +447,8 @@
       const g = c.where.charAt(0).toUpperCase() + c.where.slice(1);
       return withIcon("span", "fact away", "rocket", g + " — visit a friend");
     }
+    const sz = seasonOf("creature", c);
+    if (sz) { const e = el("span", "fact away"); e.appendChild(seasonBadge(sz)); e.appendChild(document.createTextNode(" " + isletLabel(c))); return e; }
     return withIcon("span", "fact away", "boat", isletLabel(c));
   }
 
@@ -495,7 +529,9 @@
       const tag = el("span", "gtag g-islet");
       tag.title = "Only on islets: " + isletLabel(item);
       const gx = item.where === "islet-t31" ? "taffeh" : item.where === "islet-h83" ? "hexia" : null;
-      if (gx) tag.appendChild(el("span", "gsym g-" + gx)); else tag.appendChild(icon("star"));
+      const sz = seasonOf("creature", item);
+      if (sz) { tag.className = "gtag g-islet g-season"; tag.title = sz.name + " Limited: " + isletLabel(item); tag.appendChild(seasonBadge(sz)); }
+      else if (gx) tag.appendChild(el("span", "gsym g-" + gx)); else tag.appendChild(icon("star"));
       ped.appendChild(tag);
     }
     const q = qualityOf(item);
@@ -927,7 +963,8 @@
         const t = el("button", "tile" + (ss && ss.complete ? " complete" : ""));
         t.type = "button";
         const ic = el("span", "tile-icon");
-        ic.appendChild(icon(ss && ss.complete ? "check" : g.ico));
+        const tsz = set && !(ss && ss.complete) ? seasonOf("set", set.name) : null;
+        ic.appendChild(tsz ? seasonBadge(tsz, "big") : icon(ss && ss.complete ? "check" : g.ico));
         t.appendChild(ic);
         t.appendChild(el("span", "tile-name", g.title));
         t.appendChild(ppill(p));
@@ -958,9 +995,10 @@
       if (useTiles && currentSpot !== ALL && g.key !== currentSpot) return;
       const box = el("section", "group");
       const head = el("h2", "group-head");
-      head.appendChild(icon("sparkle"));
-      head.appendChild(document.createTextNode(g.title));
       const set = bySet() ? setByName(g.key) : null;
+      const hsz = set ? seasonOf("set", set.name) : null;
+      head.appendChild(hsz ? seasonBadge(hsz) : icon("sparkle"));
+      head.appendChild(document.createTextNode(g.title));
       const ss = set ? setState(set) : null;
       const n = ss ? ss.n : g.items.filter(isDone).length;
       head.appendChild(el("span", "count", n + "/" + (ss ? ss.total : g.items.length)));
@@ -2345,6 +2383,8 @@
     el: el, showView: showView, avatarSrc: avatarSrc, setOf: setOf, setState: setState, isDone: isDone,
     tradeButton: tradeButton, tradeUrl: TRADE_URL,
     isIslet: isIslet, isletName: isletName, isletsFor: isletsFor, isletType: isletType, zoneLabel: ZONE_LABEL,
+    seasons: SEASONS, seasonNow: seasonNow, seasonById: seasonById, seasonOf: seasonOf, seasonBadge: seasonBadge,
+    seasonStarted: seasonStarted, seasonEnded: seasonEnded, seasonCaught: seasonCaught,
     seaState: seaState, zoneOpen: zoneOpen, lateOpen: lateOpen, serverDay: serverDay, caught: caught, saveCaught: saveCaught, renderAll: function () { renderAll(); },
     catchableNow: catchableNow, renderHome: renderHome, artUrl: artUrl, nowWeather: nowWeather,
     setCaught: function (item, on) { if (on) caught[item.cat].add(item.name); else caught[item.cat].delete(item.name); saveCaught(); renderAll(); },

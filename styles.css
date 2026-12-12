@@ -2498,3 +2498,48 @@ button.lv-pic { cursor: pointer; }
 .dy-wantrow { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: .9rem; }
 .dy-wantrow .dy-shade { width: 30px; flex: none; cursor: default; }
 .dy-wantrow > span:nth-child(2) { flex: 1; }
+
+/* ---------- Seasons (snowflake badge, Home season card, Archiboo slots) ---------- */
+.sbadge { width: 16px; height: 16px; border-radius: 50%; object-fit: cover; vertical-align: -3px; flex: none; }
+.sbadge.big { width: 26px; height: 26px; }
+.sbadge.corner { position: absolute; left: -3px; top: -3px; width: 20px; height: 20px; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.gtag.g-season { background: none; padding: 0; }
+.gtag.g-season .sbadge { width: 18px; height: 18px; }
+.group-head .sbadge { width: 20px; height: 20px; margin-right: 2px; }
+.nb-season { display: inline-flex; align-items: center; gap: 4px; font-size: .78rem; font-weight: 800; color: #3d6fd6; }
+.season-card { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; border: 0; cursor: pointer;
+  background: linear-gradient(135deg, #dfeaff, #f4f8ff); color: #1f2b5c; border-radius: 16px; padding: 12px 14px; margin: 0 0 12px;
+  box-shadow: 0 1px 0 rgba(31,43,92,.12); font: inherit; }
+.season-card .sbadge { width: 44px; height: 44px; }
+.season-card .sc-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.season-card .sc-title { font-weight: 900; font-size: 1.02rem; display: flex; justify-content: space-between; gap: 8px; }
+.season-card .sc-left { font-weight: 800; font-size: .82rem; color: #3d6fd6; white-space: nowrap; }
+.season-card .sc-line { font-size: .84rem; }
+.season-card .sc-line b { font-weight: 900; }
+.season-card .sc-bar { height: 6px; border-radius: 3px; background: rgba(61,111,214,.18); overflow: hidden; }
+.season-card .sc-bar span { display: block; height: 100%; background: #3d6fd6; }
+.season-card .sc-ev { font-size: .8rem; color: #4a5a8a; }
+.season-card .sc-urgent { color: #c0392b; font-weight: 800; }
+@media (prefers-color-scheme: dark) {
+  .season-card { background: linear-gradient(135deg, #24336b, #18224a); color: #e6ecff; }
+  .season-card .sc-left, .nb-season { color: #9fbcff; }
+  .season-card .sc-ev { color: #b9c5ec; }
+  .season-card .sc-urgent { color: #ff8f80; }
+}
+.arch-slots { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 2px 30px; }
+.arch-slot { display: flex; align-items: center; gap: 8px; }
+.arch-slot .arch-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #3d6fd6; background: transparent; flex: none; padding: 0; cursor: pointer; }
+.arch-slot .arch-dot { display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 13px; line-height: 1; }
+.arch-slot .arch-dot.on { background: #3d6fd6; }
+.arch-slot .arch-pick { flex: 1; min-width: 0; text-align: left; border: 1px dashed rgba(61,111,214,.5); border-radius: 10px; padding: 5px 9px;
+  background: transparent; color: inherit; font: inherit; font-size: .88rem; cursor: pointer; }
+.arch-slot .arch-pick.set { border-style: solid; }
+.arch-slot.done .arch-pick { text-decoration: line-through; opacity: .6; }
+.arch-menu { display: flex; flex-direction: column; gap: 6px; }
+.arch-menu button { text-align: left; }
+.arch-menu .arch-new { display: flex; gap: 6px; }
+.arch-menu .arch-new input { flex: 1; min-width: 0; }
+.hd-task .sbadge.td-sb { width: 18px; height: 18px; margin-right: 2px; }
+.nb-row .nb-step { margin-left: auto; }
+.nb-name .sbadge { width: 16px; height: 16px; }
+.tile-icon .sbadge.big { width: 86%; height: 86%; }

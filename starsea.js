@@ -27,8 +27,6 @@
     if (!INDEX) {
       INDEX = {};
       ["fish", "bugs", "shore"].forEach(function (k) { (window.PP_DATA[k] || []).forEach(function (r) { INDEX[r[0]] = k; }); });
-      const H = window.PP_DATA.hiddenNew || {};
-      Object.keys(H).forEach(function (k) { H[k].forEach(function (n) { if (!INDEX[n]) INDEX[n] = k; }); });
     }
     return INDEX[name] || null;
   }

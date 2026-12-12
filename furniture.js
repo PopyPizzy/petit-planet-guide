@@ -95,6 +95,8 @@
       pod.appendChild(img);
     } else pod.appendChild(A.icon("furniture"));
     if (on) pod.appendChild(A.el("span", "ptick", "✓"));
+    const sz = A.seasonOf("furniture", p);
+    if (sz) pod.appendChild(A.seasonBadge(sz, "corner"));
     b.appendChild(pod);
     b.appendChild(A.el("span", "plant-name", p.name));
     if (detailed) {

@@ -114,7 +114,7 @@
     if (!d || typeof d !== "object") d = { day: "", done: [], hidden: [], off: false };
     if (!Array.isArray(d.done)) d.done = [];
     if (!Array.isArray(d.hidden)) d.hidden = [];
-    if (d.day !== dayKey()) { d.day = dayKey(); d.done = []; d.count = {}; A.settings.todoFold = {}; A.settings.todoOpen = {}; }
+    if (d.day !== dayKey()) { d.day = dayKey(); d.done = []; d.count = {}; d.arch = []; A.settings.todoFold = {}; A.settings.todoOpen = {}; }
     A.settings.daily = d;
     return d;
   }
@@ -140,7 +140,7 @@
       ] },
       { cat: "social", name: "Social activities", ico: "todo-social", items: [
         { id: "neighbors", t: "Chat + gifts neighbours", must: 1, go: "nb" },
-        { id: "seasonal", t: "Seasonal Archiboos", n: 4, must: 1 },
+        archItem(),
         { id: "event", t: "Visit Bazaar" },
         { id: "notes", t: "Read star notes" }
       ] },
@@ -149,6 +149,83 @@
         { id: "stardash", t: "StarDash", n: (s.delivery || 1) >= 2 ? 3 : 2 }
       ] }
     ];
+  }
+  // ---------- the season's Archiboo tasks: a few slots a day ----------
+  // Tap a slot to pick a task seen before or type a new one (kept per season for next time); its circle ticks it.
+  // Slots in settings.daily.arch [{ t, on }] (empty at the daily reset); added tasks in settings.archTasks[season id];
+  // the Travel Pass (one more slot) in settings.seasonPass[season id].
+  function archSeason() { const z = A.seasonNow(); return z && z.archiboo ? z : null; }
+  function archSlots(z) { return z.archiboo.slots + (((A.settings.seasonPass || {})[z.id]) ? 1 : 0); }
+  function archItem() {
+    const z = archSeason();
+    return z ? { id: "seasonal", t: z.archiboo.name, n: archSlots(z), must: 1, arch: z } : { id: "seasonal", t: "Seasonal Archiboos", n: 4, off: true };
+  }
+  function archState(n) {
+    const d = daily();
+    if (!Array.isArray(d.arch)) d.arch = [];
+    while (d.arch.length < n) d.arch.push({ t: "", on: 0 });
+    return d.arch.slice(0, n);
+  }
+  function archSync(n) { const d = daily(); if (!d.count) d.count = {}; d.count.seasonal = archState(n).filter(function (x) { return x.on; }).length; }
+  function archKnown(z) {
+    const added = ((A.settings.archTasks || {})[z.id]) || [];
+    return z.archiboo.tasks.concat(added.filter(function (x) { return z.archiboo.tasks.indexOf(x) === -1; }));
+  }
+  let archMenu = -1;
+  function archList(t, ctx) {
+    const z = t.arch, n = t.n, slots = archState(n);
+    const box = el("div", "arch-slots");
+    slots.forEach(function (sl, i) {
+      const row = el("div", "arch-slot" + (sl.on ? " done" : ""));
+      const dot = el("button", "arch-dot" + (sl.on ? " on" : ""), sl.on ? "✓" : "");
+      dot.type = "button";
+      dot.setAttribute("aria-pressed", sl.on ? "true" : "false");
+      dot.setAttribute("aria-label", (sl.t || "Slot " + (i + 1)) + (sl.on ? ": done" : ": not done"));
+      dot.addEventListener("click", function () {
+        const before = catDone("social");
+        sl.on = sl.on ? 0 : 1; archSync(n); foldIfDone("social", before); ctx.after();
+      });
+      row.appendChild(dot);
+      const p = el("button", "arch-pick" + (sl.t ? " set" : ""), sl.t || "Pick a task…");
+      p.type = "button";
+      p.addEventListener("click", function () { archMenu = archMenu === i ? -1 : i; ctx.after(true); });
+      row.appendChild(p);
+      box.appendChild(row);
+      if (archMenu !== i) return;
+      const m = el("div", "arch-menu");
+      const used = slots.map(function (x, k) { return k === i ? "" : x.t; });
+      archKnown(z).filter(function (x) { return used.indexOf(x) === -1; }).forEach(function (x) {
+        const o = el("button", "btn small light" + (x === sl.t ? " active" : ""), x);
+        o.type = "button";
+        o.addEventListener("click", function () { sl.t = x; archMenu = -1; ctx.after(); });
+        m.appendChild(o);
+      });
+      const nw = el("form", "arch-new");
+      const inp = el("input");
+      inp.type = "text"; inp.placeholder = "New task"; inp.maxLength = 40; inp.setAttribute("aria-label", "New task");
+      const add = el("button", "btn small light", "Add");
+      add.type = "submit";
+      nw.appendChild(inp); nw.appendChild(add);
+      nw.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const v = inp.value.trim();
+        if (!v) return;
+        if (!A.settings.archTasks) A.settings.archTasks = {};
+        const l = A.settings.archTasks[z.id] = A.settings.archTasks[z.id] || [];
+        if (archKnown(z).indexOf(v) === -1) l.push(v);
+        sl.t = v; archMenu = -1; ctx.after();
+      });
+      m.appendChild(nw);
+      if (sl.t) {
+        const clr = el("button", "btn small light", "Empty this slot");
+        clr.type = "button";
+        clr.addEventListener("click", function () { sl.t = ""; sl.on = 0; archSync(n); archMenu = -1; ctx.after(); });
+        m.appendChild(clr);
+      }
+      box.appendChild(m);
+      setTimeout(function () { if (!sl.t) inp.focus(); }, 0);
+    });
+    return box;
   }
   // Tasks that only Plan my day shows.
   const PLAN_ONLY = [["islets", "Visit islets"], ["planets", "Visit other planets"]];
@@ -163,13 +240,15 @@
   function count(id) { const c = daily().count; return (c && c[id]) || 0; }
   function doneT(t) {
     if (t.sub) { const s = subsOf(t); return s.length > 0 && s.every(doneT); }
+    if (t.arch) { archSync(t.n); return count(t.id) >= t.n; }
     if (t.n) return count(t.id) >= t.n;
     return daily().done.indexOf(t.id) !== -1;
   }
   function setT(t, on) {
     const d = daily();
     if (t.sub) { subsOf(t).forEach(function (x) { setT(x, on); }); return; }
-    if (t.n) { if (!d.count) d.count = {}; d.count[t.id] = on ? t.n : 0; }
+    if (t.arch) { archState(t.n).forEach(function (x) { x.on = on ? 1 : 0; }); archSync(t.n); }
+    else if (t.n) { if (!d.count) d.count = {}; d.count[t.id] = on ? t.n : 0; }
     d.done = d.done.filter(function (x) { return x !== t.id; });
     if (on) d.done.push(t.id);
   }
@@ -210,9 +289,10 @@
       }
       return li;
     }
-    const nb = t.id === "neighbors" && window.PPNeighbors && window.PPNeighbors.residents().length;
+    const nb = (t.id === "neighbors" && window.PPNeighbors && window.PPNeighbors.residents().length) || !!t.arch;
     b.setAttribute("aria-pressed", done ? "true" : "false");
     b.appendChild(el("span", "hd-box", done ? "✓" : t.sub && subsOf(t).some(doneT) ? "–" : ""));
+    if (t.arch) b.appendChild(A.seasonBadge(t.arch, "td-sb"));
     const tx = el("span", "td-t", t.t);
     if (ctx.desc && ctx.desc[t.id]) tx.appendChild(el("small", "td-d", ctx.desc[t.id]));
     b.appendChild(tx);
@@ -226,9 +306,11 @@
     }
     if (nb) {
       const key = ctx.where || "home";
-      b.setAttribute("aria-expanded", nbOpen[key] ? "true" : "false");
-      b.appendChild(el("span", "hd-chev", nbOpen[key] ? "▴" : "▾"));
-      b.addEventListener("click", function () { nbOpen[key] = !nbOpen[key]; ctx.after(true); });
+      const ok = t.arch ? "arch-" + key : key;
+      if (t.arch && nbOpen[ok] === undefined) nbOpen[ok] = !done;
+      b.setAttribute("aria-expanded", nbOpen[ok] ? "true" : "false");
+      b.appendChild(el("span", "hd-chev", nbOpen[ok] ? "▴" : "▾"));
+      b.addEventListener("click", function () { nbOpen[ok] = !nbOpen[ok]; archMenu = -1; ctx.after(true); });
     } else {
       b.addEventListener("click", function (e) {
         // A group: the box ticks all its tasks; anywhere else on the row folds or opens it.
@@ -261,7 +343,8 @@
       row.appendChild(g);
     }
     li.appendChild(row);
-    if (nb && nbOpen[ctx.where || "home"]) {
+    if (t.arch && nbOpen["arch-" + (ctx.where || "home")]) li.appendChild(archList(t, ctx));
+    else if (nb && !t.arch && nbOpen[ctx.where || "home"]) {
       const sub = el("div", "hd-nb");
       window.PPNeighbors.dailyList(sub, function (all) {
         const d = daily(), has = d.done.indexOf("neighbors") !== -1, before = catDone("social");
@@ -773,8 +856,58 @@
     host.appendChild(t);
   }
 
+  // ---------- the season card: days left, the season's Omnidex, its title, neighbors and next event ----------
+  function fmtDay(iso) { return new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }); }
+  function seasonEvent(z) {
+    const today = dayKey();
+    const evs = (z.events || []).filter(function (e) { return (e[2] || e[1]) >= today; });
+    const on = evs.filter(function (e) { return e[1] <= today; })[0];
+    if (on) return "Now: " + on[0] + (on[2] && on[2] !== on[1] ? " (until " + fmtDay(on[2]) + ")" : "");
+    const next = evs[0];
+    return next ? "Next: " + next[0] + ", " + fmtDay(next[1]) + (next[2] && next[2] !== next[1] ? "–" + fmtDay(next[2]) : "") : "";
+  }
+  function renderSeason() {
+    const box = $("home-season");
+    if (!box) return;
+    const z = A.seasonNow();
+    box.hidden = !z;
+    box.replaceChildren();
+    if (!z) return;
+    const left = Math.max(0, Math.ceil((z.endMs - Date.now()) / 86400000)), urgent = left <= 14;
+    box.setAttribute("aria-label", z.name + ", " + left + " days left. Open its zone in the Starsea.");
+    box.appendChild(A.seasonBadge(z));
+    const body = el("span", "sc-body");
+    const t = el("span", "sc-title");
+    t.appendChild(el("span", null, z.name));
+    t.appendChild(el("span", "sc-left" + (urgent ? " sc-urgent" : ""), left === 0 ? "Last day" : left + " day" + (left > 1 ? "s" : "") + " left"));
+    body.appendChild(t);
+    if (z.omni) {
+      const c = A.seasonCaught(z), total = z.omni.total || c.total;
+      const next = z.omni.rewards.filter(function (r) { return r[0] > c.n; })[0];
+      const l = el("span", "sc-line");
+      l.appendChild(el("b", null, z.short + " Omnidex " + c.n + "/" + total));
+      if (next) l.appendChild(document.createTextNode(" · " + (next[0] - c.n) + " more for " + next[1]));
+      body.appendChild(l);
+      const bar = el("span", "sc-bar"), fill = el("span");
+      fill.style.width = Math.round(100 * c.n / total) + "%";
+      bar.appendChild(fill);
+      body.appendChild(bar);
+      if (z.omni.title) body.appendChild(el("span", "sc-line" + (c.n < total && urgent ? " sc-urgent" : ""), c.n >= total ? "✓ " + z.omni.title + " title earned" :
+        "Catch all " + total + " before it ends for the " + z.omni.title + " title"));
+    }
+    const nbs = window.PPNeighbors && window.PPNeighbors.seasonSteps ? window.PPNeighbors.seasonSteps() : [];
+    if (nbs.length) body.appendChild(el("span", "sc-line" + (urgent ? " sc-urgent" : ""), "To invite later: " + nbs.map(function (x) { return x.n.name; }).join(", ") +
+      " (meet twice in the Starsea, Bond Lv. 2)"));
+    const ev = seasonEvent(z);
+    if (ev) body.appendChild(el("span", "sc-ev", ev));
+    box.appendChild(body);
+  }
+
+  let passSync = function () {};
   function render() {
     if (!A) return;
+    renderSeason();
+    passSync();
     if (lvOpen) renderLevels(false);
     renderBanner();
     renderDaily();
@@ -790,6 +923,32 @@
     A = window.PPApp;
     A.learnedRecipes = A.learnedRecipes || function () { return []; };
     $("home-banner").addEventListener("click", function () { A.showView("settings"); });
+    $("home-season").addEventListener("click", function () {
+      const z = A.seasonNow();
+      if (!z) return;
+      if (z.zone) { A.seaState().zone = z.zone; A.saveSettings(); }
+      A.showView("sea");
+      if (window.PPStarsea) window.PPStarsea.render();
+    });
+    const pass = $("set-pass");
+    if (pass) {
+      passSync = function () {
+        const z = A.seasonNow(), row = $("set-pass-row");
+        row.hidden = !(z && z.archiboo);
+        if (!z || !z.archiboo) return;
+        row.querySelector(".pass-name").textContent = "I have the " + z.archiboo.pass;
+        row.querySelector("small").textContent = "One more task slot a day in " + z.archiboo.name + ".";
+        pass.checked = !!(A.settings.seasonPass || {})[z.id];
+      };
+      passSync();
+      pass.addEventListener("change", function () {
+        const z = A.seasonNow();
+        if (!z) return;
+        if (!A.settings.seasonPass) A.settings.seasonPass = {};
+        if (pass.checked) A.settings.seasonPass[z.id] = 1; else delete A.settings.seasonPass[z.id];
+        saveDaily();
+      });
+    }
     const c = $("set-daily");
     if (c) {
       c.checked = !daily().off;
@@ -804,12 +963,12 @@
     });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && lvOpen) closeLevels(); });
     // The day can turn over while the app stays open.
-    setInterval(function () { if (A.settings.daily && A.settings.daily.day !== dayKey()) renderDaily(); }, 60000);
+    setInterval(function () { if (A.settings.daily && A.settings.daily.day !== dayKey()) { renderDaily(); renderSeason(); } }, 60000);
     render();
   }
   // "Plan my day": a card tucked behind Daily tasks, its top edge showing like a folder tab.
   document.addEventListener("click", function (e) { if (e.target.closest("#hd-plantab") && A) A.showView("itin"); });
   window.PPHome = { render: render, dayKey: dayKey, daily: daily, tasks: function () { return A ? flatTasks() : []; }, isDone: function (id) { return isDoneId(id); }, setDone: function (id, on) { setDoneId(id, on); },
-    drawTasks: drawTasks, mustItems: function () { return mustItems(); }, otherItems: function (k) { return otherItems(k); }, isMust: isMust, glenn: function () { return A ? glenn() : { sets: [], wish: [] }; }, renderDaily: function () { renderDaily(); } };
+    drawTasks: drawTasks, mustItems: function () { return mustItems(); }, otherItems: function (k) { return otherItems(k); }, isMust: isMust, glenn: function () { return A ? glenn() : { sets: [], wish: [] }; }, renderDaily: function () { renderDaily(); }, renderSeason: function () { if (A) renderSeason(); } };
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);
 })();
