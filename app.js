@@ -5,7 +5,7 @@
   const STORE_SETTINGS = "pp.settings.v1";
   const STORE_NOW = "pp.now.v2";
   const STORE_COOK = "pp.cook.v1";
-  const STORE_VIEW = "pp.view.v1";
+  const STORE_VIEW = "pp.view.v2";   // v227: only the pages you switched yourself (v1 saved every page's default too)
   const STORE_QUALITY = "pp.quality.v1"; // "cat:name" -> 1..4 (creatures: 1-3 diamonds, 4 Radiant; dishes: Beginner..Perfect)
   const SERVER_UTC_OFFSET = 1; // Europe server (UTC+1)
   const icon = window.ppIcon;
@@ -787,7 +787,9 @@
 
   // "By spot / By collection" choice per category, remembered between visits.
   // Every category opens By collection, like the game Omnidex. Dishes: By collection (dish kind) or By category.
-  const viewMode = Object.assign({ fish: "set", bugs: "set", shore: "set", recipes: "set" }, load(STORE_VIEW, {}));
+  try { localStorage.removeItem("pp.view.v1"); } catch (e) { /* ignore */ }
+  const viewPicked = load(STORE_VIEW, {});
+  const viewMode = Object.assign({ fish: "set", bugs: "set", shore: "set", recipes: "set" }, viewPicked);
   function bySet() { return SET_CATS.indexOf(currentCat) !== -1 && viewMode[currentCat] === "set"; }
   function byDish() { return currentCat === "recipes" && viewMode.recipes === "set"; }
   // A dish's category, as the game prints it on its card.
@@ -2360,16 +2362,16 @@
     });
     document.querySelectorAll("#view-switch button").forEach(function (b) {
       b.addEventListener("click", function () {
-        viewMode[currentCat] = b.dataset.mode;
-        save(STORE_VIEW, viewMode);
+        viewMode[currentCat] = viewPicked[currentCat] = b.dataset.mode;
+        save(STORE_VIEW, viewPicked);
         setupCollectionControls();
         renderCollection();
       });
     });
     $("home-sets").addEventListener("click", function () {
       currentCat = "fish";
-      viewMode.fish = "set";
-      save(STORE_VIEW, viewMode);
+      viewMode.fish = viewPicked.fish = "set";
+      save(STORE_VIEW, viewPicked);
       $("col-search").value = "";
       setupCollectionControls();
       renderCollection();
