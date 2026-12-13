@@ -33,7 +33,7 @@
       <button type="button" data-tool="now"><img src="icons/nav-catch.png" alt="">Catch</button>
       <button type="button" data-tool="cook"><img src="icons/nav-cook.png" alt="">Cook</button>
       <button type="button" data-tool="dough"><img src="icons/nav-dough.png" alt="">Dough</button>
-      <button type="button" data-tool="breed"><span class="tool-ico tool-mask" style="--m: url(icons/pl-flowers.png)"></span>Flowers</button>
+      <button type="button" data-tool="breed"><span class="tool-ico tool-mask" style="--m: url(icons/pl-flowers.png)"></span>Planting</button>
       <button type="button" data-tool="craft"><img src="icons/nav-craft.png" alt="">Craft</button>
       <button type="button" data-tool="sea"><img src="icons/cur-anchor.webp" alt="">Starsea</button>
     </div>
@@ -451,9 +451,90 @@
     </section>
 
     <!-- Flower breeding (breeding.js) -->
-    <section id="view-breed" class="view" data-title="Flowers" hidden>
+    <section id="view-breed" class="view" data-title="Planting" hidden>
       <div id="br-root"></div>
-      <p class="hint">Tap a pair to see how to plant it. ✓ = in your Omnidex. Breeding data partly from Bunnyxo (<a href="https://www.instagram.com/hey.bunnyxo/" target="_blank" rel="noopener">@hey.bunnyxo</a>), used with permission, and NiaDB. Pictures: NiaDB (meowdb.com). © COGNOSPHERE.</p>
+      <div id="grow-view" hidden>
+        <div class="panel" id="grow-goal-panel">
+          <h2><span data-ico="sparkle"></span>What do you want from your fields?</h2>
+          <div class="seg sub" id="grow-goal" role="group" aria-label="Goal">
+            <button type="button" data-goal="dough">Make Dough</button>
+            <button type="button" data-goal="new">New crops</button>
+            <button type="button" data-goal="type">One grade</button>
+          </div>
+          <div class="markchips" id="grow-gtype" role="group" aria-label="Grade" hidden>
+            <button type="button" data-gtype="plump"><span class="badge plump"></span>Plump</button>
+            <button type="button" data-gtype="strange"><span class="badge strange"></span>Strange</button>
+            <button type="button" data-gtype="dream"><span class="badge dream"></span>Dreamcrown</button>
+            <button type="button" data-gtype="radiant"><span class="badge radiant"></span>Radiant</button>
+          </div>
+          <p class="hint" id="grow-goal-hint"></p>
+        </div>
+        <details class="panel market" id="farm-panel" hidden>
+          <summary><span data-ico="Near Crops"></span>Seeds</summary>
+          <p class="hint" id="farm-lv-note"></p>
+          <label class="field" hidden>Seeds of one type per day at Glenn's<input type="number" id="farm-pertype" min="1" max="20" inputmode="numeric"></label>
+          <p class="hint">Glenn sells up to 40 Wheat, 40 Rice and 20 of each other crop a day.</p>
+          <div class="switches"><label class="switch"><span>I'll visit another Glenn too<small>Another planet's Glenn sells a second batch of seeds.</small></span><input type="checkbox" id="farm-second"></label></div>
+          <p class="field">Seeds in my bag <span class="hint">(from islet chests and Yunguo's garden)</span></p>
+          <div class="market-grid" id="farm-bag"></div>
+        </details>
+        <div class="panel">
+          <h2><span data-ico="Near Crops"></span>My fields</h2>
+          <p class="hint" id="field-free"></p>
+          <div class="growbar" id="growbar">
+            <div class="tools" id="grow-tools" role="group" aria-label="Tool">
+              <button type="button" data-tool="plots">Shape</button>
+              <button type="button" data-tool="mark">Mark</button>
+              <button type="button" data-tool="fert">Fertiliser</button>
+              <button type="button" data-tool="erase">Erase</button>
+              <button type="button" data-tool="plant" class="active">Plant</button>
+            </div>
+            <div id="plant-opts">
+              <div class="crop-strip" id="brush-crops" role="group" aria-label="Crop"></div>
+              <div class="daychips" id="brush-days" role="group" aria-label="Planted">
+                <button type="button" data-day="0" class="active">Today</button><button type="button" data-day="1">Yesterday</button>
+                <button type="button" data-day="2">2 days ago</button><button type="button" data-day="3">3 days</button>
+                <button type="button" data-day="4">4 days</button><button type="button" data-day="5">5 days</button>
+              </div>
+            </div>
+            <div class="markchips" id="mark-opts" role="group" aria-label="Mark" hidden>
+              <button type="button" data-mark="plump" class="active"><span class="badge plump"></span>Plump</button>
+              <button type="button" data-mark="strange"><span class="badge strange"></span>Strange</button>
+              <button type="button" data-mark="dream"><span class="badge dream"></span>Dreamcrown</button>
+              <button type="button" data-mark="radiant"><span class="badge radiant"></span>Radiant</button>
+              <button type="button" data-mark="stunted"><span class="badge stunted"></span>Stunted</button>
+              <button type="button" data-mark="yield"><span class="ydot"></span>More yield</button>
+            </div>
+            <div class="markchips" id="fert-opts" role="group" aria-label="Fertiliser" hidden>
+              <button type="button" data-fert="quality" class="active"><span class="fert-dot quality"></span>QualityPro</button>
+              <button type="button" data-fert="yield"><span class="fert-dot yield"></span>YieldBoost</button>
+              <button type="button" data-fert="fast"><span class="fert-dot fast"></span>FastGro</button>
+            </div>
+            <p class="hint" id="tool-hint"></p>
+          </div>
+          <div id="fields"></div>
+          <button type="button" class="btn small light" id="field-new">Add a field</button>
+        </div>
+        <div class="panel">
+          <h2><span data-ico="sparkle"></span>When will you be back?</h2>
+          <select id="grow-back" aria-label="Next visit">
+            <option value="1">Tomorrow</option><option value="2">In 2 days</option><option value="3">In 3 days</option>
+            <option value="4">In 4 days</option><option value="6">In 6 days</option></select>
+        </div>
+        <h2 class="section-title"><span data-ico="sparkle"></span><span id="grow-title">Plant today</span></h2>
+        <p class="hint grow-lead" id="grow-lead"></p>
+        <ol class="sale-list" id="grow-list"></ol>
+        <button type="button" class="btn small" id="plant-all" hidden>Plant all of these</button>
+        <p class="empty" id="grow-empty" hidden></p>
+        <p class="hint" id="grow-notes"></p>
+        <details class="panel market" id="harvest-stats">
+          <summary><span data-ico="recipes"></span>What your harvests show</summary>
+          <p class="hint" id="hl-summary"></p>
+          <div id="hl-heat"></div>
+          <button type="button" class="btn small light" id="hl-copy" hidden>Copy the harvest data</button>
+        </details>
+      </div>
+      <p class="hint" id="br-credit">Tap a pair to see how to plant it. ✓ = in your Omnidex. Breeding data partly from Bunnyxo (<a href="https://www.instagram.com/hey.bunnyxo/" target="_blank" rel="noopener">@hey.bunnyxo</a>), used with permission, and NiaDB. Pictures: NiaDB (meowdb.com). © COGNOSPHERE.</p>
     </section>
 
     <!-- Dough maker -->
@@ -461,7 +542,6 @@
       <div class="seg" id="dough-switch" role="group" aria-label="Dough maker tools">
         <button type="button" data-dmode="sale" class="active" aria-pressed="true">Best dish</button>
         <button type="button" data-dmode="craft" aria-pressed="false">Best craft</button>
-        <button type="button" data-dmode="grow" aria-pressed="false">What to grow</button>
       </div>
       <div id="craft-view" hidden>
         <div class="seg sub" id="bc-src" role="group" aria-label="Craft from">
@@ -533,7 +613,7 @@
         </div>
         <details class="panel market" id="sale-market">
           <summary><span data-ico="Near Crops"></span>Today's Greenmarket prices</summary>
-          <p class="hint">Tick the 3 crops the Greenmarket buys this week (they change on Monday at 6:00), then type today's board prices. Other crops still sell to Glenn.</p>
+          <p class="hint">Tick the 3 crops the Greenmarket buys this week (they change on Sunday at 6:00), then type today's board prices. Other crops still sell to Glenn.</p>
           <fieldset class="chips" id="market-week"><legend>This week's crops</legend></fieldset>
           <p class="hint" id="week-stamp"></p>
           <p class="hint" id="market-stamp"></p>
@@ -553,72 +633,6 @@
           <p class="hint" id="log-summary"></p>
           <ol class="log-list" id="log-list"></ol>
           <button type="button" class="btn small light" id="log-copy" hidden>Copy the log</button>
-        </details>
-      </div>
-      <div id="grow-view" hidden>
-        <details class="panel market" id="farm-panel" hidden>
-          <summary><span data-ico="Near Crops"></span>Seeds</summary>
-          <p class="hint" id="farm-lv-note"></p>
-          <label class="field" hidden>Seeds of one type per day at Glenn's<input type="number" id="farm-pertype" min="1" max="20" inputmode="numeric"></label>
-          <p class="hint">Glenn sells up to 40 Wheat, 40 Rice and 20 of each other crop a day.</p>
-          <div class="switches"><label class="switch"><span>I'll visit another Glenn too<small>Another planet's Glenn sells a second batch of seeds.</small></span><input type="checkbox" id="farm-second"></label></div>
-          <p class="field">Seeds in my bag <span class="hint">(from islet chests and Yunguo's garden)</span></p>
-          <div class="market-grid" id="farm-bag"></div>
-        </details>
-        <div class="panel">
-          <h2><span data-ico="Near Crops"></span>My fields</h2>
-          <p class="hint" id="field-free"></p>
-          <div class="growbar" id="growbar">
-            <div class="tools" id="grow-tools" role="group" aria-label="Tool">
-              <button type="button" data-tool="plots">Shape</button>
-              <button type="button" data-tool="mark">Mark</button>
-              <button type="button" data-tool="fert">Fertiliser</button>
-              <button type="button" data-tool="erase">Erase</button>
-              <button type="button" data-tool="plant" class="active">Plant</button>
-            </div>
-            <div id="plant-opts">
-              <div class="crop-strip" id="brush-crops" role="group" aria-label="Crop"></div>
-              <div class="daychips" id="brush-days" role="group" aria-label="Planted">
-                <button type="button" data-day="0" class="active">Today</button><button type="button" data-day="1">Yesterday</button>
-                <button type="button" data-day="2">2 days ago</button><button type="button" data-day="3">3 days</button>
-                <button type="button" data-day="4">4 days</button><button type="button" data-day="5">5 days</button>
-              </div>
-            </div>
-            <div class="markchips" id="mark-opts" role="group" aria-label="Mark" hidden>
-              <button type="button" data-mark="plump" class="active"><span class="badge plump"></span>Plump</button>
-              <button type="button" data-mark="strange"><span class="badge strange"></span>Strange</button>
-              <button type="button" data-mark="dream"><span class="badge dream"></span>Dreamcrown</button>
-              <button type="button" data-mark="radiant"><span class="badge radiant"></span>Radiant</button>
-              <button type="button" data-mark="stunted"><span class="badge stunted"></span>Stunted</button>
-              <button type="button" data-mark="yield"><span class="ydot"></span>More yield</button>
-            </div>
-            <div class="markchips" id="fert-opts" role="group" aria-label="Fertiliser" hidden>
-              <button type="button" data-fert="quality" class="active"><span class="fert-dot quality"></span>QualityPro</button>
-              <button type="button" data-fert="yield"><span class="fert-dot yield"></span>YieldBoost</button>
-              <button type="button" data-fert="fast"><span class="fert-dot fast"></span>FastGro</button>
-            </div>
-            <p class="hint" id="tool-hint"></p>
-          </div>
-          <div id="fields"></div>
-          <button type="button" class="btn small light" id="field-new">Add a field</button>
-        </div>
-        <div class="panel">
-          <h2><span data-ico="sparkle"></span>When will you be back?</h2>
-          <select id="grow-back" aria-label="Next visit">
-            <option value="1">Tomorrow</option><option value="2">In 2 days</option><option value="3">In 3 days</option>
-            <option value="4">In 4 days</option><option value="6">In 6 days</option></select>
-        </div>
-        <h2 class="section-title"><span data-ico="sparkle"></span><span id="grow-title">Plant today</span></h2>
-        <p class="hint grow-lead" id="grow-lead"></p>
-        <ol class="sale-list" id="grow-list"></ol>
-        <button type="button" class="btn small" id="plant-all" hidden>Plant all of these</button>
-        <p class="empty" id="grow-empty" hidden></p>
-        <p class="hint" id="grow-notes"></p>
-        <details class="panel market" id="harvest-stats">
-          <summary><span data-ico="recipes"></span>What your harvests show</summary>
-          <p class="hint" id="hl-summary"></p>
-          <div id="hl-heat"></div>
-          <button type="button" class="btn small light" id="hl-copy" hidden>Copy the harvest data</button>
         </details>
       </div>
     </section>

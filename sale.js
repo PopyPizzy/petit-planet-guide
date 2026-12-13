@@ -398,12 +398,12 @@
     const marks = [day - 4 * 3600000, day + 12 * 3600000, day + 20 * 3600000];   // yesterday 20:00, today 12:00, 20:00
     return marks.filter(function (t) { return t <= now; }).pop();
   }
-  // The Greenmarket buys 3 crops a week; the list changes on Monday at 6:00 server time.
+  // The Greenmarket buys 3 crops a week; the list changes on Sunday at 6:00 server time (no way to know the next ones).
   function lastWeekReset() {
     const off = A.serverOffset * 3600000;
     const now = Date.now(), s = new Date(now + off);
-    const sinceMon = (s.getUTCDay() + 6) % 7;                           // days since Monday
-    let t = Date.UTC(s.getUTCFullYear(), s.getUTCMonth(), s.getUTCDate() - sinceMon, 6) - off;
+    const sinceSun = s.getUTCDay();                                     // days since Sunday
+    let t = Date.UTC(s.getUTCFullYear(), s.getUTCMonth(), s.getUTCDate() - sinceSun, 6) - off;
     if (t > now) t -= 7 * 86400000;
     return t;
   }
@@ -413,7 +413,7 @@
     return w.crops;
   }
   function boughtThisWeek(name) { const w = weekCrops(); return !w.length || w.indexOf(name) !== -1; }
-  let weekAll = false;   // the 3 crops are known: the others hide until Monday unless "Show hidden"
+  let weekAll = false;   // the 3 crops are known: the others hide until Sunday unless "Show hidden"
   function renderWeek() {
     const fs = $("market-week");
     fs.querySelectorAll("label, .wk-more").forEach(function (l) { l.remove(); });
@@ -707,13 +707,13 @@
     else window.prompt("Copy the log:", text);
   }
 
-  // ---------- Dough maker: Best dish | Best craft (cards.js) | What to grow ----------
+  // ---------- Dough maker: Best dish | Best craft (cards.js). What to grow is Planting › Crops (grow.js). ----------
   const STORE_DOUGH = "pp.dough.v1";
   let mode = load(STORE_DOUGH, "sale");
   const listeners = [];
   function changed() { listeners.forEach(function (f) { f(); }); }
   function setMode(m) {
-    mode = m === "grow" || m === "craft" ? m : "sale";
+    mode = m === "craft" ? m : "sale";
     keep(STORE_DOUGH, mode);
     document.querySelectorAll("#dough-switch button").forEach(function (b) {
       const on = b.dataset.dmode === mode;
@@ -721,15 +721,14 @@
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
     $("sale-view").hidden = mode !== "sale";
-    $("grow-view").hidden = mode !== "grow";
     $("craft-view").hidden = mode !== "craft";
-    const title = mode === "sale" ? "Best dish" : mode === "craft" ? "Best craft" : "What to grow";
+    const title = mode === "craft" ? "Best craft" : "Best dish";
     $("view-dough").dataset.title = title;
     if (!$("view-dough").hidden) $("view-title").textContent = title;
     buildItems();
     if (mode === "sale") { renderMarket(); renderLogForm(); renderLog(); render(); }
     else if (mode === "craft") { if (window.PPInspo) window.PPInspo.renderBest(); }
-    else changed();
+    changed();
   }
 
   function start() {
@@ -761,7 +760,7 @@
     A.onChange(function () {
       if ($("view-dough").hidden) return;
       buildItems();
-      if (mode === "sale") { renderLogForm(); renderLog(); render(); } else if (mode === "grow") changed();
+      if (mode === "sale") { renderLogForm(); renderLog(); render(); }
     });
     setInterval(stamp, 60000);
     setMode(mode);

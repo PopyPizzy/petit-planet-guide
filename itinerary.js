@@ -67,7 +67,7 @@
   function goDough(mode) { return function () { A.showView("dough"); const b = document.querySelector('#dough-switch [data-dmode="' + mode + '"]'); if (b) b.click(); }; }
   function goCook(mode) { return function () { A.showView("cook"); const b = document.querySelector('#cook-switch [data-cmode="' + mode + '"]'); if (b) b.click(); }; }
   const GO = {
-    sale: ["Best dish", goDough("sale")], grow: ["What to grow", goDough("grow")],
+    sale: ["Best dish", goDough("sale")], grow: ["Planting › Crops", function () { if (window.PPBreed) window.PPBreed.openCrops(); }],
     cook: ["Cook", goCook("cook")], strength: ["Most strength", goCook("strength")],
     sea: ["Starsea", function () { A.showView("sea"); if (window.PPStarsea) window.PPStarsea.render(); }],
     now: ["Catch now", function () { A.showView("now"); }], nb: ["Neighbors", function () { A.showView("neighbors"); }],
@@ -190,7 +190,7 @@
       const seeds = Object.keys(g.seeds).map(function (k) { return g.seeds[k] + " " + k; });
       out.push({ id: "f-plant", t: seeds.length ? "Plant " + seeds.join(", ") : g.ready ? "Pick your " + g.ready + " ready crops, then plant again" : "No free plots to plant",
         d: (g.ready ? g.ready + " crops ready to pick · " : "") + g.free + " free plots" + (seeds.length ? " · best for your fields today" : ""), go: "grow" });
-    } else out.push({ id: "f-plant", t: "Draw your fields in What to grow", d: "Then the plan says what to plant where.", go: "grow" });
+    } else out.push({ id: "f-plant", t: "Draw your fields in Planting › Crops", d: "Then the plan says what to plant where.", go: "grow" });
     out.push(cardStep("dig"));
     out.push(dishStep("f-dish", ["Power Spread", "Quick Tilling"], "for farming"));
     out.push(dishStep("f-dish2", ["Mighty Strike"], "for chopping and mining"));
@@ -226,7 +226,7 @@
       .sort(function (a, b) { return IC.sellOf(b) - IC.sellOf(a); })[0] : null);
     if (pk) out.push({ id: "d-craft", craft: pk.slug, t: "Craft and sell " + pk.name, d: "Sells for " + IC.sellOf(pk) + " Dough — " + (pc ? "the best from your toolbox" : "your best-selling piece"), go: "craft" });
     const g = window.PPGrow && window.PPGrow.summary();
-    if (g && g.free) out.push({ id: "d-grow", t: "Plant for Dough", d: Object.keys(g.seeds).map(function (k) { return g.seeds[k] + " " + k; }).join(", ") || "See What to grow", go: "grow" });
+    if (g && g.free) out.push({ id: "d-grow", t: "Plant for Dough", d: Object.keys(g.seeds).map(function (k) { return g.seeds[k] + " " + k; }).join(", ") || "See Planting › Crops", go: "grow" });
     return out;
   }
   function collectSteps() {

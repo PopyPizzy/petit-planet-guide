@@ -1,4 +1,5 @@
-// What to grow: your fields as grids, and which crops to plant today, where, for the most Dough.
+// Planting › Crops (once "What to grow"): your fields as grids, and which crops to plant today, where, for your goal:
+// the most Dough, crops and grades missing from your Omnidex, or one grade (Plump, Strange, Dreamcrown).
 //
 // Crop facts (from the in-game crop list, Dec 2026):
 //   1D crops are ready the next day and give 1 harvest. 2D crops take 2 days per harvest, 3 harvests,
@@ -9,9 +10,12 @@
 // Farming skill (in-game Farming Skill book). A level's page lists tasks; its rewards come once they're done,
 //   so they're yours from the next level: Lv. 2 Strange and Plump crops; Lv. 3 Wheat and Tomato seeds, YieldBoost;
 //   Lv. 4 Potato, Carrot, Pineapple, QualityPro; Lv. 5 Melon, Corn; Lv. 6 Cabbage, Eggplant, FastGro;
-//   Lv. 7 Dreamcrown, Cucumber, Strawberry; Radiant Dreamcrown from the Lv. 12 page (the last one).
-// Quality comes from the layout: a 3×3 block of one crop can turn Plump, rows alternating two crops can turn
-// Strange (the middle row, its centre most of all, turns Strange most often). Both are purple.
+//   Lv. 7 Cucumber, Strawberry; Dreamcrown from Lv. 6 and Radiant Dreamcrown from Lv. 12 (Bunnyxo's farming guide).
+// Quality comes from the layout (Bunnyxo's farming guide): a 3×3 block of one crop can turn Plump; a checkerboard of two
+// crops (one in the corners and centre, the other on the edges) can turn Strange, the centre most of all. Rows alternating
+// two crops work too. Both are purple. Dreamcrown (gold): move a grown Plump and a grown Strange of the same crop next to each
+// other in a 2×2 of that crop and water it a few days without harvesting: the four become one Dreamcrown. A coloured tree or
+// flowers next to it make it Radiant (rarer flowers, better crop).
 // The value of a crop is the best of selling it to Glenn and cooking it (the same numbers as Best sale).
 // Seed costs, fertilizer effects and future Greenmarket prices aren't counted.
 (function () {
@@ -29,7 +33,9 @@
     Eggplant: [2, 3, "glenn", 6, "Eg", "#9b6bc7"], Potato: [2, 3, "glenn", 4, "Po", "#caa16b"]
   };
   const FERT_LV = { YieldBoost: 3, QualityPro: 4, FastGro: 6 };
-  const DREAM_LV = 7;
+  const DREAM_LV = 6;
+  // Where each crop goes in a Strange (checkerboard) bed
+  const CENTRE = "in the corners and centre", EDGES = "on the edges";
   // In the game's Omnidex order (Plants › Crops)
   const CROP_ORDER = ["Tomato", "Wheat", "Melon", "Pepper", "Rice", "Passion Fruit", "Potato", "Pineapple", "Cabbage", "Corn", "Strawberry", "Cucumber", "Carrot", "Eggplant", "Garlic", "Dragon Fruit", "Blueberry"];
   const NAMES = CROP_ORDER.filter(function (k) { return INFO[k]; }).concat(Object.keys(INFO).filter(function (k) { return CROP_ORDER.indexOf(k) === -1; }));
@@ -38,7 +44,7 @@
   function seedCap(n) { return n === "Wheat" || n === "Rice" ? 40 : 20; }
   const MAX_SIDE = 20;
   const MARK = { plump: "Plump", strange: "Strange", dream: "Dreamcrown", radiant: "Radiant Dreamcrown" };
-  const MARK_LV = { plump: 2, strange: 2, dream: 7, radiant: 12, yield: 2, stunted: 0 };
+  const MARK_LV = { plump: 2, strange: 2, dream: 6, radiant: 12, yield: 2, stunted: 0 };
   // Quality colour each harvested crop goes into the Cook basket with: 0 grey, 1 blue, 2 purple, 3 gold, 4 rainbow.
   const MARK_TIER = { stunted: 0, plump: 2, strange: 2, dream: 3, radiant: 4 };
   // Fertiliser logged on a tile (tile.f), shown as a see-through tint.
@@ -64,7 +70,8 @@
     const f = A.settings.farm || {};
     return {
       fields: f.fields || [], perType: f.perType || null, second: !!f.second, bag: f.bag || {}, seeds: f.seeds || {}, have: f.have || {},
-      back: f.back || 1, log: f.log || []
+      back: f.back || 1, log: f.log || [],
+      goal: f.goal === "new" || f.goal === "type" ? f.goal : "dough", gtype: f.gtype in MARK ? f.gtype : "plump"
     };
   }
   // Undo, one per field: each save that changes a field keeps that field as it was (while the app is open).
@@ -126,6 +133,32 @@
     return { r: n ? p / n : 0, n: n };
   }
 
+  // ---------- goals ----------
+  // The Omnidex entry a harvest registers: "Tomato", "Plump Tomato", "Strange Tomato", "Dreamcrown Tomato".
+  function entry(n, kind) { return kind === "plump" ? "Plump " + n : kind === "strange" ? "Strange " + n : kind === "dream" ? "Dreamcrown " + n : kind === "radiant" ? "Radiant Dreamcrown " + n : n; }
+  let ENTRIES = null;
+  function inOmnidex(name) {
+    if (!ENTRIES) { ENTRIES = {}; ((window.PP_DATA.plants || {}).crops || []).forEach(function (g) { g[1].forEach(function (e) { ENTRIES[e[1]] = true; }); }); }
+    return !!ENTRIES[name];
+  }
+  function registered(name) { return !!(A.settings.plants && A.settings.plants[name]); }
+  // The goal the plan works to: dough, new, plump, strange or dream. A grade you can't grow yet falls back to Dough.
+  function goalOf(f) {
+    if (f.goal === "new") return "new";
+    if (f.goal === "type") return lv() >= MARK_LV[f.gtype] ? f.gtype : "dough";
+    return "dough";
+  }
+  // What "New crops" can still find: the plain crop, and Plump and Strange from Farming Lv. 2 (Stunted isn't aimed for,
+  // and Dreamcrown has its own goal: it takes moving grown crops together).
+  function newKinds() { return lv() >= MARK_LV.plump ? ["plain", "plump", "strange"] : ["plain"]; }
+  // Every crop entry ticked in the Omnidex (a tick there changes the plan).
+  function ticks() { const o = []; NAMES.forEach(function (n) { ["plain", "plump", "strange", "dream", "radiant"].forEach(function (k) { if (registered(entry(n, k))) o.push(entry(n, k)); }); }); return o; }
+  function missingList() {
+    const out = [];
+    NAMES.forEach(function (n) { newKinds().forEach(function (k) { const e = entry(n, k); if (inOmnidex(e) && !registered(e)) out.push(e); }); });
+    return out;
+  }
+
   // ---------- the fields ----------
   function stage(t, day) {
     if (t.w) return "withered";
@@ -176,8 +209,8 @@
   function plant(fl, i, c, d) {
     fl.tiles[i] = { c: c, d: d, n: d + INFO[c][0], k: 0, m: null, w: false };
   }
-  // Beds, read from the layout: a 3×3 block of one crop is a Plump bed; three rows (or columns) alternating
-  // two crops are a Strange bed. Spots are numbered 0-8 with the middle row as 3-5.
+  // Beds, read from the layout: a 3×3 block of one crop is a Plump bed; a checkerboard of two crops, or three rows
+  // (or columns) alternating two crops, is a Strange bed. Spots are numbered 0-8, the centre is 4.
   function detectBeds(fl) {
     const beds = [], byCell = {}, used = {};
     const crop = function (x, y) { const t = fl.tiles[y * fl.w + x]; return t ? t.c : null; };
@@ -189,7 +222,10 @@
       const rowSame = function (r) { return g[r][0] === g[r][1] && g[r][1] === g[r][2]; };
       const colSame = function (k) { return g[0][k] === g[1][k] && g[1][k] === g[2][k]; };
       let kind = null, pos = null;
-      if (rowSame(0) && rowSame(1) && rowSame(2)) {
+      const A0 = g[0][0], B0 = g[0][1];
+      if (A0 !== B0 && [g[0][2], g[1][1], g[2][0], g[2][2]].every(function (c) { return c === A0; }) &&
+          [g[1][0], g[1][2], g[2][1]].every(function (c) { return c === B0; })) { kind = "strange"; pos = function (r, k) { return r * 3 + k; }; }   // checkerboard
+      else if (rowSame(0) && rowSame(1) && rowSame(2)) {
         if (g[0][0] === g[1][0] && g[1][0] === g[2][0]) { kind = "plump"; pos = function (r, k) { return r * 3 + k; }; }
         else if (g[0][0] === g[2][0]) { kind = "strange"; pos = function (r, k) { return r * 3 + k; }; }
       } else if (colSame(0) && colSame(1) && colSame(2) && g[0][0] === g[0][2] && g[0][0] !== g[0][1]) {
@@ -215,15 +251,30 @@
     let picked = 0, purple = 0, cleared = 0;
     const got = [];   // Omnidex Plants entries to tick
     const toBasket = {};   // crops for the Cook basket, by quality colour: 1 each, or 2 with increased yield (3 for Rice and Potato)
+    // A merging 2×2 stays (don't harvest) until it's marked Dreamcrown or Radiant: then it's picked as one crop.
+    const groups = groupsOf(field);
+    Object.keys(groups).forEach(function (id) {
+      const ts = groups[id].map(function (i) { return field.tiles[i]; });
+      const m = ts.map(function (t) { return t.m; }).filter(function (x) { return x === "dream" || x === "radiant"; })[0];
+      if (!m) return;
+      const c = ts[0].c;
+      f.log.push({ t: Date.now(), c: c, b: "dream", p: null, m: m, f: null, y: 0 });
+      picked++; purple++;
+      got.push(entry(c, m));
+      if (!toBasket[c]) toBasket[c] = [0, 0, 0, 0, 0];
+      toBasket[c][MARK_TIER[m]] += 1;
+      groups[id].forEach(function (i) { delete field.tiles[i]; });
+    });
     Object.keys(field.tiles).forEach(function (i) {
       const t = field.tiles[i];
+      if (t.dc && groups[t.dc]) return;
       const st = stage(t, day);
       if (st === "withered") { delete field.tiles[i]; cleared++; return; }
       if (st !== "ready") return;
       const bed = beds.byCell[i] || { b: "plain", p: null };
       f.log.push({ t: Date.now(), c: t.c, b: bed.b, p: bed.p, m: t.m || null, f: t.f || null, y: t.y ? 1 : 0 });
       picked++; if (isPurple(t.m)) purple++;
-      got.push(t.m === "plump" ? "Plump " + t.c : t.m === "strange" ? "Strange " + t.c : t.m && t.m !== "stunted" ? "Dreamcrown " + t.c : t.c);
+      got.push(t.m === "plump" ? "Plump " + t.c : t.m === "strange" ? "Strange " + t.c : t.m === "radiant" ? "Radiant Dreamcrown " + t.c : t.m === "radiant" ? "Radiant Dreamcrown " + t.c : t.m && t.m !== "stunted" ? "Dreamcrown " + t.c : t.c);
       const tier = t.m in MARK_TIER ? MARK_TIER[t.m] : 1;
       if (!toBasket[t.c]) toBasket[t.c] = [0, 0, 0, 0, 0];
       toBasket[t.c][tier] += t.y ? (t.c === "Rice" || t.c === "Potato" ? 3 : 2) : 1;
@@ -307,8 +358,36 @@
   //   1. ready when you're back first (crops wait, ripe, until you pick them);
   //   2. then Dough per plot per day it takes the plot. This week's Greenmarket crops are valued at today's best price
   //      (assumed to hold until harvest), falling with each crop you'd sell the same day (−1 per 5 sold to start, learned
-  //      from your sales, never below 9), and at Glenn's or cooking for a harvest after Monday's change.
+  //      from your sales, never below 9), and at Glenn's or cooking for a harvest after Sunday's change (next week's crops can't be known).
+  //   With a goal, the crops that would give an Omnidex entry you're missing come first (each entry once):
+  //   New crops: Strange beds (the missing crop in the corners and centre), Plump beds, then crops never grown; leftovers make Dough.
+  //   One grade: every bed of that kind (Plump: 3×3 of one crop; Strange: a checkerboard); Dreamcrown: pairs of beds of one
+  //   crop, a Plump bed then a Strange bed with that crop in the corners and centre, crops whose Dreamcrown you lack first.
   function plan(f) {
+    const goal = goalOf(f);
+    const gold = goal === "dream" || goal === "radiant";   // Dreamcrown and Radiant: Plump + Strange bed pairs
+    const planned = {};   // Omnidex entries this plan already gives
+    function missing(n, kind) { const e = entry(n, kind); return inOmnidex(e) && !registered(e) && !planned[e]; }
+    function prio(c, bed) {
+      if (goal === "dough") return 0;
+      if (gold) return missing(c.name, goal) ? 1 : 0;
+      if (goal === "plump" || goal === "strange") return bed === goal && missing(c.name, goal) ? 1 : 0;
+      const lvOk = lv() >= MARK_LV.plump;
+      return (lvOk && bed !== "plain" && missing(c.name, bed) ? 2 : 0) + (missing(c.name, "plain") ? 1 : 0);
+    }
+    // What a bed gives: the crops themselves, its grade (Strange: the crop in the centre), Dreamcrown for a pair's Strange bed.
+    function gain(bed, parts, pair) {
+      const got = [];
+      function add(e) { if (inOmnidex(e) && !registered(e) && !planned[e]) { planned[e] = true; got.push(e); } }
+      // A grade goal lists only that grade; New crops lists the crops and their grade.
+      parts.forEach(function (x) {
+        const grade = bed === "plump" || (bed === "strange" && x[2] === CENTRE);
+        if (goal === "new") { add(x[0].name); if (lv() >= MARK_LV.plump && grade) add(entry(x[0].name, bed)); }
+        else if (gold) { if (pair && bed === "strange" && x[2] === CENTRE) add(entry(x[0].name, goal)); }
+        else if (goal === bed && grade) add(entry(x[0].name, bed));
+      });
+      return goal === "dough" ? [] : got;
+    }
     const left = seedsLeft(f);
     const cands = candidates(f);
     const slots = bedSlots(f);
@@ -345,35 +424,55 @@
     function effSpan(c) { const b = Math.max(1, f.back || 1); return Math.ceil(spanOf(c) / b) * b; }
     function score(c, bed, units) { return worth(c, bed, units) / units / effSpan(c); }
     function order(bed, units) {
-      return function (a, b) { return (ready(b) - ready(a)) || (score(b, bed, units) - score(a, bed, units)) || ((used[a.name] || 0) - (used[b.name] || 0)) || (cands.indexOf(a) - cands.indexOf(b)); };
+      return function (a, b) { return (prio(b, bed) - prio(a, bed)) || (ready(b) - ready(a)) || (score(b, bed, units) - score(a, bed, units)) || ((used[a.name] || 0) - (used[b.name] || 0)) || (cands.indexOf(a) - cands.indexOf(b)); };
     }
     let s = 0;
+    let dreamNext = null;   // Dreamcrown: the crop whose Plump bed was just planned, waiting for its Strange bed
     while (s < slots.length) {
-      const pool = cands.filter(function (c) { return avail(left, c.name) >= 3; }).sort(order("plump", 9));
+      let pool = cands.filter(function (c) { return avail(left, c.name) >= 5; }).sort(order("plump", 9));
       if (!pool.length) break;
-      const top = pool[0];
+      let top = pool[0];
       const slot = slots[s];
-      const mate = top.week && pool.find(function (c) { return c !== top && c.week && c.days === top.days; });
+      let mate = goal === "plump" ? null : top.week && pool.find(function (c) { return c !== top && c.week && c.days === top.days; });
+      let mid = null, outer = null;
+      // Strange beds for the Strange goal, for New crops while a crop's Strange is missing, and for a Dreamcrown pair: the
+      // wanted crop goes in the corners and centre, with a crop that grows as fast on the edges (the best one, or another new one).
+      const sPool = cands.filter(function (c) { return avail(left, c.name) >= 5; }).sort(order("strange", 5));
+      const sTop = gold ? (dreamNext && avail(left, dreamNext.name) >= 5 ? dreamNext : null) : sPool[0];
+      if (gold && !sTop) mate = null;   // no pair waiting: start one with a Plump bed
+      if (sTop && (goal === "strange" || gold || (goal === "new" && prio(sTop, "strange") >= 2))) {
+        const m = sPool.find(function (c) { return c !== sTop && c.days === sTop.days && avail(left, c.name) >= 4; });
+        if (m) { mid = sTop; outer = m; mate = m; top = sTop; }
+        else if (goal === "new") { mate = null; pool = pool.filter(function (c) { return c !== sTop; }).concat([sTop]); top = pool[0]; }
+      } else if (goal === "new" || goal === "strange") mate = null;
       let item = null;
       if (mate) {
-        const mid = top.purple >= mate.purple ? top : mate, outer = mid === top ? mate : top;
+        if (!mid) { mid = top.purple >= mate.purple ? top : mate; outer = mid === top ? mate : top; }
         const bothGlenn = INFO[outer.name][2] === "glenn" && INFO[mid.name][2] === "glenn";
-        if (avail(left, outer.name) >= 6 && avail(left, mid.name) >= 3 && (!bothGlenn || left.total >= 9)) {
-          take(left, outer.name, 6); take(left, mid.name, 3); bump(outer.name); bump(mid.name);
-          let total = worth(outer, "strange", 6); book(outer, 6);
-          total += worth(mid, "strange", 3); book(mid, 3);
-          item = { bed: "strange", days: top.days, total: total, market: !!(mPrice(outer) || mPrice(mid)), parts: [[outer, 6, "top and bottom rows"], [mid, 3, "middle row"]],
-            cells: slot.cells.map(function (i, p) { return { f: slot.f, i: i, p: p, c: (p >= 3 && p <= 5 ? mid : outer).name }; }) };
+        if (avail(left, outer.name) >= 4 && avail(left, mid.name) >= 5 && (!bothGlenn || left.total >= 9)) {
+          take(left, outer.name, 4); take(left, mid.name, 5); bump(outer.name); bump(mid.name);
+          let total = worth(mid, "strange", 5); book(mid, 5);
+          total += worth(outer, "strange", 4); book(outer, 4);
+          // Checkerboard: even spots (corners and centre) one crop, odd spots (edges) the other
+          item = { bed: "strange", days: top.days, total: total, market: !!(mPrice(outer) || mPrice(mid)), parts: [[mid, 5, CENTRE], [outer, 4, EDGES]], goal: goal,
+            pair: gold && dreamNext === mid,
+            cells: slot.cells.map(function (i, p) { return { f: slot.f, i: i, p: p, c: (p % 2 === 0 ? mid : outer).name }; }) };
+          dreamNext = null;
         }
       }
       if (!item) {
-        const one = pool.find(function (c) { return avail(left, c.name) >= 9; });
+        dreamNext = null;
+        // Dreamcrown: a crop that can fill both beds of the pair (9 + 5 seeds), with a partner for its Strange bed
+        const one = (gold && pool.find(function (c) { return avail(left, c.name) >= 14 && pool.some(function (m) { return m !== c && m.days === c.days && avail(left, m.name) >= 4; }); })) ||
+          pool.find(function (c) { return avail(left, c.name) >= 9; });
         if (!one) break;
+        if (gold && lv() >= DREAM_LV) dreamNext = one;
         take(left, one.name, 9); bump(one.name);
         const total = worth(one, "plump", 9); book(one, 9);
-        item = { bed: "plump", days: one.days, total: total, market: !!mPrice(one), parts: [[one, 9, "a solid 3×3 block"]],
+        item = { bed: "plump", days: one.days, total: total, market: !!mPrice(one), parts: [[one, 9, "a solid 3×3 block"]], goal: goal,
           cells: slot.cells.map(function (i, p) { return { f: slot.f, i: i, p: p, c: one.name }; }) };
       }
+      item.gets = gain(item.bed, item.parts, item.pair);
       item.cells.forEach(function (x) { takenCells[x.f + ":" + x.i] = true; });
       out.push(item);
       s++;
@@ -391,12 +490,12 @@
       const v = worth(c, "plain", 1);
       take(left, c.name, 1); book(c, 1);
       let it = plainOf[c.name];
-      if (!it) { it = plainOf[c.name] = { bed: "plain", days: c.days, total: 0, market: !!mPrice(c), parts: [[c, 0, null]], cells: [] }; out.push(it); }
+      if (!it) { it = plainOf[c.name] = { bed: "plain", days: c.days, total: 0, market: !!mPrice(c), parts: [[c, 0, null]], cells: [], goal: goal }; it.gets = gain("plain", it.parts, false); out.push(it); }
       it.parts[0][1]++; it.total += v;
       it.cells.push({ f: rest[r].f, i: rest[r].i, p: null, c: c.name });
       r++;
     }
-    return { list: out, emptyLeft: rest.length - r, seedsLeft: left.total };
+    return { list: out, emptyLeft: rest.length - r, seedsLeft: left.total, goal: goal };
   }
 
   // Growing time with FastGro (1 day off) once it's unlocked; 1-day crops don't use it.
@@ -404,6 +503,8 @@
   function fertilizer(s) {
     const L = lv();
     const ok = function (n) { return L >= FERT_LV[n]; };
+    // Growing for a grade or new entries: quality first on the beds.
+    if (s.goal && s.goal !== "dough" && s.bed !== "plain" && ok("QualityPro")) return "QualityPro";
     if (s.days > 1 && ok("FastGro")) return "FastGro";
     if (s.bed !== "plain" && ok("QualityPro")) return "QualityPro";
     if (ok("YieldBoost")) return "YieldBoost";
@@ -459,6 +560,47 @@
       lab.appendChild(inp);
       bag.appendChild(lab);
     });
+  }
+
+  // The goal picker: Make Dough | New crops | One grade (Plump, Strange, Dreamcrown, Radiant Dreamcrown).
+  function renderGoal(f) {
+    // Grades you can't grow yet are hidden (One grade too, below Farming Lv. 2); a saved grade that's hidden shows as Make Dough.
+    const open = function (k) { return lv() >= MARK_LV[k]; };
+    const goal = f.goal === "type" && !open(f.gtype) ? "dough" : f.goal;
+    document.querySelectorAll("#grow-goal button").forEach(function (b) {
+      const on = b.dataset.goal === goal; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+      if (b.dataset.goal === "type") b.hidden = !open("plump");
+    });
+    $("grow-gtype").hidden = goal !== "type";
+    document.querySelectorAll("#grow-gtype button").forEach(function (b) {
+      const k = b.dataset.gtype, on = k === f.gtype;
+      b.hidden = !open(k);
+      b.classList.toggle("active", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    f = Object.assign({}, f, { goal: goal });
+    let hint;
+    if (f.goal === "new") {
+      const m = missingList().length;
+      hint = (m ? m + " crop " + (m === 1 ? "entry" : "entries") + " missing from your Omnidex. " : "Your Omnidex has every crop you can aim for. ") +
+        (lv() >= MARK_LV.plump ? "Strange beds first (a checkerboard, the missing crop in the corners and centre), then Plump beds, then crops you've never grown; plots left over make Dough."
+          : "Crops you've never grown first; plots left over make Dough. Plump and Strange crops come from Farming Lv. 2.");
+    } else if (f.goal === "type") {
+      const k = f.gtype;
+      hint = k === "plump" ? "Every bed a 3×3 block of one crop. Crops whose Plump you don't have go first, then the best for Dough."
+        : k === "strange" ? "Every bed a checkerboard of two crops; the centre turns Strange most. Crops whose Strange you don't have go in the corners and centre first."
+        : "Beds in pairs: a Plump bed, then a Strange bed with the same crop in the corners and centre. Once they've turned, move a Plump and a Strange one together in a 2×2 of that crop and water it a few days without harvesting: the four become one " +
+          (k === "radiant" ? "Radiant Dreamcrown, with a coloured tree or flowers next to it (rarer flowers give a better crop). Crops whose Radiant Dreamcrown you don't have go first." : "Dreamcrown. Crops whose Dreamcrown you don't have go first.");
+    } else hint = "The most Dough per plot per day, from selling to Glenn, the Greenmarket or cooking.";
+    $("grow-goal-hint").textContent = hint;
+    $("grow-title").textContent = f.goal === "dough" ? "Plant today for Dough" : f.goal === "new" ? "Plant today for new crops" : "Plant today for " + MARK[f.gtype];
+  }
+  function setGoal(goal, gtype) {
+    const g = farm();
+    if (goal) g.goal = goal;
+    if (gtype) { g.gtype = gtype; g.goal = "type"; }
+    // One grade with a saved grade you can't grow yet: the highest one you can
+    if (g.goal === "type" && lv() < MARK_LV[g.gtype]) g.gtype = ["radiant", "dream", "strange", "plump"].filter(function (k) { return lv() >= MARK_LV[k]; })[0] || "plump";
+    saveFarm(g); render();
   }
 
   const TOOL_HINT = {
@@ -554,6 +696,7 @@
       if (t.f) cell.appendChild(el("span", "fert " + t.f));
       if (t.m) cell.appendChild(el("span", "badge " + t.m));
       if (t.y) cell.appendChild(el("span", "ydot"));
+      if (dcPick[fl.id + ":" + i]) cell.classList.add("dc-pick");
       const when = st === "ready" ? "ready to pick" : st === "withered" ? "withered" : "ready " + (t.n - day === 1 ? "tomorrow" : "in " + (t.n - day) + " days");
       cell.title = t.c + " · " + when + (t.f ? " · " + FERT[t.f] : "") + (t.m ? " · " + (MARK[t.m] || "Stunted") : "") + (t.y ? " · increased yield" : "");
       return;
@@ -572,10 +715,195 @@
     return o;
   }
 
+  // ---------- Dreamcrown and Radiant, from your marks ----------
+  // A Plump and a Strange of one crop (on any fields): move them together in a 2×2 of that crop (its tiles get t.dc, the
+  // 2×2's id), water it a few days, don't harvest. Marked Dreamcrown, Harvested picks the 2×2 as one crop. From Farming
+  // Lv. 12 a marked Dreamcrown gets a flower stem from Flower breeding next to it (t.fl) to turn Radiant.
+  let dcPick = {};   // "field:tile" → true: the tiles to put together, drawn with a ring in the Dreamcrown colour
+  function groupsOf(fl) {
+    const g = {};
+    Object.keys(fl.tiles).forEach(function (i) { const t = fl.tiles[i]; if (t && t.dc && !t.w) (g[t.dc] = g[t.dc] || []).push(Number(i)); });
+    Object.keys(g).forEach(function (k) { if (g[k].length !== 4) delete g[k]; });
+    return g;
+  }
+  function where(fl, i) { return fl.name + ", row " + (Math.floor(i / fl.w) + 1) + ", column " + (i % fl.w + 1); }
+  // The best 2×2 of the crop around tile a (on fl) for its partner {fl, i}: every square a plot, the two others already that
+  // crop (not marked, not in another 2×2), and a spot for the partner: where it already is, an empty plot, or a plain crop to swap.
+  function spotFor(fl, a, partner) {
+    const X = fl.tiles[a].c, ps = plotSet(fl), ax = a % fl.w, ay = Math.floor(a / fl.w);
+    const same = function (i) { const t = fl.tiles[i]; return !!t && t.c === X && !t.w && !t.dc; };
+    let best = null;
+    for (let dy = -1; dy <= 0; dy++) for (let dx = -1; dx <= 0; dx++) {
+      const x = ax + dx, y = ay + dy;
+      if (x < 0 || y < 0 || x + 1 >= fl.w || y + 1 >= fl.h) continue;
+      const cells = [y * fl.w + x, y * fl.w + x + 1, (y + 1) * fl.w + x, (y + 1) * fl.w + x + 1];
+      if (!cells.every(function (i) { return ps[i]; })) continue;
+      const others = cells.filter(function (i) { return i !== a; });
+      if (partner.fl.id === fl.id && others.indexOf(partner.i) !== -1) {
+        if (others.every(function (i) { return i === partner.i || same(i); })) return { cells: cells, target: partner.i, move: false, x: x, y: y };
+        continue;
+      }
+      others.forEach(function (tg) {
+        if (!others.filter(function (i) { return i !== tg; }).every(same)) return;
+        const t = fl.tiles[tg];
+        const score = !t ? 2 : same(tg) && !t.m ? 1 : -1;
+        if (score > 0 && (!best || score > best.score)) best = { cells: cells, target: tg, move: true, x: x, y: y, score: score, swap: !!t };
+      });
+    }
+    return best;
+  }
+  function dreamWork(f) {
+    const out = { pairs: [], groups: [], lone: [] };
+    if (lv() < DREAM_LV) return out;
+    const by = {};
+    f.fields.forEach(function (fl) {
+      const g = groupsOf(fl);
+      Object.keys(g).forEach(function (id) { out.groups.push({ fl: fl, id: id, tiles: g[id] }); });
+      Object.keys(fl.tiles).forEach(function (k) {
+        const i = Number(k), t = fl.tiles[k];
+        if (!t || t.w || (t.dc && g[t.dc])) return;
+        if (t.m === "plump" || t.m === "strange") { const b = by[t.c] || (by[t.c] = { plump: [], strange: [] }); b[t.m].push({ fl: fl, i: i }); }
+        if (t.m === "dream" || t.m === "radiant") out.lone.push({ fl: fl, tiles: [i] });
+      });
+    });
+    Object.keys(by).forEach(function (c) {
+      const P = by[c].plump.slice();
+      by[c].strange.forEach(function (st) {
+        if (!P.length) return;
+        let k = P.findIndex(function (x) { return x.fl.id === st.fl.id; });   // a Plump on the same field first
+        if (k < 0) k = 0;
+        const pl = P.splice(k, 1)[0];
+        const s1 = spotFor(st.fl, st.i, pl), s2 = s1 ? null : spotFor(pl.fl, pl.i, st);
+        out.pairs.push(s1 || !s2 ? { c: c, anchor: st, mover: pl, spot: s1 } : { c: c, anchor: pl, mover: st, spot: s2 });
+      });
+    });
+    return out;
+  }
+  // Put the pair together: the moving crop goes to the 2×2 (what was there takes its place), and the 2×2 starts merging.
+  function startMerge(w) {
+    const g = farm();
+    const fa = g.fields.find(function (z) { return z.id === w.anchor.fl.id; }), fm = g.fields.find(function (z) { return z.id === w.mover.fl.id; });
+    if (!fa || !fm) return;
+    if (w.spot.move) {
+      const moving = fm.tiles[w.mover.i], there = fa.tiles[w.spot.target];
+      fa.tiles[w.spot.target] = moving;
+      if (there) fm.tiles[w.mover.i] = there; else delete fm.tiles[w.mover.i];
+    }
+    const id = "dc" + Date.now();
+    w.spot.cells.forEach(function (i) { if (fa.tiles[i]) fa.tiles[i].dc = id; });
+    saveFarm(g); render();
+  }
+  function stopMerge(fid, id) {
+    const g = farm(), fl = g.fields.find(function (z) { return z.id === fid; });
+    Object.keys(fl.tiles).forEach(function (i) { if (fl.tiles[i] && fl.tiles[i].dc === id) delete fl.tiles[i].dc; });
+    saveFarm(g); render();
+  }
+  // Flower stems you own (Flower breeding › My stems), rarest first.
+  function stems() {
+    const st = A.settings.bstock || {}, grade = {};
+    ((window.PP_DATA.plants || {}).flowers || []).forEach(function (g) { g[1].forEach(function (e) { grade[e[1]] = e[0] || 0; }); });
+    return Object.keys(st).filter(function (n) { return st[n] > 0; }).map(function (n) { return { name: n, n: st[n], g: grade[n] || 0 }; })
+      .sort(function (a, b) { return (b.g - a.g) || a.name.localeCompare(b.name); });
+  }
+  const STEM_GRADE = ["grey", "blue", "purple", "gold"];
+  // A stem planted next to a Dreamcrown (taken from My stems), or taken back (given back).
+  function setFlower(fid, tiles, name) {
+    const g = farm(), fl = g.fields.find(function (z) { return z.id === fid; });
+    const st = A.settings.bstock || (A.settings.bstock = {});
+    const was = fl.tiles[tiles[0]] && fl.tiles[tiles[0]].fl;
+    if (was) st[was] = (st[was] || 0) + 1;
+    if (name) { st[name] = (st[name] || 0) - 1; if (st[name] <= 0) delete st[name]; }
+    tiles.forEach(function (i) { const t = fl.tiles[i]; if (t) { if (name) t.fl = name; else delete t.fl; } });
+    saveFarm(g); render();   // saveFarm saves the settings, My stems included
+  }
+  function radiantBox(fl, tiles, t) {
+    const box = el("div", "dc-radiant");
+    if (t.fl) {
+      box.appendChild(el("span", null, "Radiant: a " + t.fl + " is next to it. Keep watering, and mark it Radiant once it turns."));
+      const back = el("button", "btn small light", "Take it back");
+      back.type = "button"; back.title = "Gives the stem back to My stems";
+      back.addEventListener("click", function () { setFlower(fl.id, tiles, null); });
+      box.appendChild(back);
+      return box;
+    }
+    const list = stems();
+    if (!list.length) {
+      box.appendChild(el("span", null, "Make it Radiant with a flower or a coloured tree next to it. No stems in Flower breeding › My stems yet."));
+      const go = el("button", "btn small light", "Open Breed flowers");
+      go.type = "button";
+      go.addEventListener("click", function () { if (window.PPBreed) { window.PPBreed.setTop("breed"); window.PPBreed.render(); window.scrollTo(0, 0); } });
+      box.appendChild(go);
+      return box;
+    }
+    box.appendChild(el("span", null, "Make it Radiant: plant a flower next to it (rarer flowers, better crop)"));
+    const sel = document.createElement("select");
+    sel.setAttribute("aria-label", "Flower stem");
+    list.forEach(function (x) { const o = document.createElement("option"); o.value = x.name; o.textContent = x.name + " (" + STEM_GRADE[x.g] + ", " + x.n + ")"; sel.appendChild(o); });
+    box.appendChild(sel);
+    const ok = el("button", "btn small", "Planted");
+    ok.type = "button"; ok.title = "Takes one stem off My stems";
+    ok.addEventListener("click", function () { setFlower(fl.id, tiles, sel.value); });
+    box.appendChild(ok);
+    return box;
+  }
+  // The cards under a field: pairs to put together, 2×2s merging, Dreamcrowns to make Radiant.
+  function dreamCards(fl, dw) {
+    const wrap = el("div", "dc-cards");
+    dw.pairs.forEach(function (w) {
+      if (w.anchor.fl.id !== fl.id) return;
+      const c = w.c, mk = function (x) { return MARK[x.fl.tiles[x.i].m]; };
+      const card = el("div", "dc-card");
+      card.appendChild(el("strong", null, "Dreamcrown " + c));
+      let txt;
+      if (!w.spot) txt = "Your " + mk(w.anchor) + " " + c + " (" + where(w.anchor.fl, w.anchor.i) + ") and " + mk(w.mover) + " " + c + " (" + where(w.mover.fl, w.mover.i) + ") need a 2×2 of " + c + ": plant " + c + " around one of them, then move the other in.";
+      else if (!w.spot.move) txt = "Your " + mk(w.anchor) + " and " + mk(w.mover) + " " + c + " are together in a 2×2 of " + c + " (dashed outline): water it a few days without harvesting.";
+      else txt = "Move the " + mk(w.mover) + " " + c + " (" + where(w.mover.fl, w.mover.i) + ") into the dashed 2×2, next to the " + mk(w.anchor) + " " + c +
+        (w.spot.swap ? " (the " + c + " there goes to its spot)" : "") + ", then water it a few days without harvesting.";
+      card.appendChild(el("span", null, txt));
+      if (w.spot) {
+        const b = el("button", "btn small", w.spot.move ? "Moved" : "Start");
+        b.type = "button";
+        b.addEventListener("click", function () { startMerge(w); });
+        card.appendChild(b);
+      }
+      wrap.appendChild(card);
+    });
+    const one = function (tiles, merging) {
+      const t = fl.tiles[tiles[0]], c = t.c;
+      const marked = tiles.map(function (i) { return fl.tiles[i].m; }).filter(function (m) { return m === "dream" || m === "radiant"; })[0];
+      const card = el("div", "dc-card");
+      if (!marked) {
+        card.appendChild(el("strong", null, "Dreamcrown " + c + " on the way"));
+        card.appendChild(el("span", null, "Water this 2×2 every day for a few days, don't harvest. Mark it Dreamcrown (Mark tool) once the four have merged."));
+        const x = el("button", "btn small light", "Not merging");
+        x.type = "button";
+        x.addEventListener("click", function () { stopMerge(fl.id, t.dc); });
+        card.appendChild(x);
+      } else {
+        card.appendChild(el("strong", null, (marked === "radiant" ? "Radiant Dreamcrown " : "Dreamcrown ") + c));
+        card.appendChild(el("span", null, merging ? "Harvested picks the 2×2 as one crop." : "Harvested picks it."));
+        if (marked === "dream" && lv() >= MARK_LV.radiant) card.appendChild(radiantBox(fl, tiles, t));
+      }
+      wrap.appendChild(card);
+    };
+    dw.groups.forEach(function (g) { if (g.fl.id === fl.id) one(g.tiles, true); });
+    dw.lone.forEach(function (g) { if (g.fl.id === fl.id && lv() >= MARK_LV.radiant && g.fl.tiles[g.tiles[0]].m === "dream") one(g.tiles, false); });
+    return wrap.children.length ? wrap : null;
+  }
+  function outline2(x, y, dashed) {
+    const o = el("div", "bed-outline dream" + (dashed ? " dashed" : ""));
+    o.style.gridColumn = (x + 1) + " / span 2";
+    o.style.gridRow = (y + 1) + " / span 2";
+    return o;
+  }
+
   function renderFields(f) {
     const box = $("fields");
     box.replaceChildren();
     const day = today();
+    const dw = dreamWork(f);
+    dcPick = {};
+    dw.pairs.forEach(function (w) { dcPick[w.anchor.fl.id + ":" + w.anchor.i] = true; dcPick[w.mover.fl.id + ":" + w.mover.i] = true; });
     f.fields.forEach(function (fl) {
       const card = el("div", "fieldcard");
       const head = el("div", "field-head");
@@ -618,16 +946,20 @@
         grid.appendChild(cell);
       }
       detectBeds(fl).beds.forEach(function (b) { grid.appendChild(outline(b.kind, b.x, b.y, false)); });
+      dw.groups.forEach(function (g) { if (g.fl.id === fl.id) { const m = Math.min.apply(null, g.tiles); grid.appendChild(outline2(m % fl.w, Math.floor(m / fl.w), false)); } });
+      dw.pairs.forEach(function (w) { if (w.spot && w.anchor.fl.id === fl.id) grid.appendChild(outline2(w.spot.x, w.spot.y, true)); });
       if (preview) preview.beds.forEach(function (b) { if (b.f === fl.id) grid.appendChild(outline(b.kind, b.i % fl.w, Math.floor(b.i / fl.w), true)); });
       grid.dataset.fid = fl.id;
       wirePainting(grid, fl.id);
       scroller.appendChild(grid);
       card.appendChild(scroller);
+      const dc = dreamCards(fl, dw);
+      if (dc) card.appendChild(dc);
 
       const foot = el("div", "field-foot");
       const free = freeCells(fl).length;
       let ready = 0;
-      Object.keys(fl.tiles).forEach(function (i) { if (stage(fl.tiles[i], day) !== "growing") ready++; });
+      Object.keys(fl.tiles).forEach(function (i) { const t = fl.tiles[i]; if (stage(t, day) !== "growing" || (t.dc && (t.m === "dream" || t.m === "radiant"))) ready++; });   // a 2×2 marked Dreamcrown can be picked
       foot.appendChild(el("span", "hint", fl.plots.length + " plots · " + free + " free" + (ready ? " · " + ready + " to pick or clear" : "")));
       const hv = el("button", "btn small", "Harvested");
       hv.type = "button"; hv.disabled = !ready;
@@ -698,6 +1030,8 @@
         const t = field.tiles[i];
         if (eraseMark == null) eraseMark = t.m === markKind;
         t.m = eraseMark ? null : markKind;
+        // A merging 2×2 is one crop: Dreamcrown / Radiant goes on all four
+        if (t.dc && (markKind === "dream" || markKind === "radiant")) Object.keys(field.tiles).forEach(function (j) { const u = field.tiles[j]; if (u && u.dc === t.dc) u.m = t.m; });
       }
       paintCell(cell, field, i, day);
       liveReplan(draft);
@@ -746,7 +1080,7 @@
   }
   function planSig(f) {
     const M = S.marketModel ? S.marketModel() : null;
-    return JSON.stringify([today(), f.back, f.perType, f.second, A.settings.farming, f.have, M && [M.week, M.best, M.drop],
+    return JSON.stringify([today(), f.back, f.perType, f.second, A.settings.farming, f.have, M && [M.week, M.best, M.drop], goalOf(f), ticks(),
       f.fields.map(function (fl) { return [fl.id, fl.w, fl.h, fl.plots || null]; })]);
   }
   function keepsPlan(f, occ) {
@@ -768,7 +1102,7 @@
     let p;
     if (keepsPlan(f, occ)) {
       // Same plan; drop the suggestions that are now fully planted.
-      p = { list: kept.p.list.filter(function (x) { return x.cells.some(function (c) { return !occ[c.f + ":" + c.i]; }); }), emptyLeft: kept.p.emptyLeft };
+      p = { list: kept.p.list.filter(function (x) { return x.cells.some(function (c) { return !occ[c.f + ":" + c.i]; }); }), emptyLeft: kept.p.emptyLeft, goal: kept.p.goal };
     } else p = plan(f);
     const allCells = {};
     p.list.forEach(function (x) { x.cells.forEach(function (c) { allCells[c.f + ":" + c.i] = c; }); });
@@ -810,7 +1144,7 @@
         t.appendChild(el("span", "sale-name", s0.parts.map(function (x) { return counts[x[0].name] + " " + x[0].name; }).join(" + ")));
         const how = g.bed === "plain" ? "Plain plots" :
           g.bed === "plump" ? (n > 1 ? n + " Plump beds (3×3)" : "Plump bed: " + s0.parts[0][2]) :
-          (n > 1 ? n + " Strange beds: " : "Strange bed: ") + s0.parts.map(function (x) { return x[0].name + " in the " + x[2]; }).join(", ");
+          (n > 1 ? n + " Strange beds: " : "Strange bed: ") + s0.parts.map(function (x) { return x[0].name + " " + x[2]; }).join(", ");
         t.appendChild(el("span", "sale-line", how));
         head.appendChild(t);
         let total = 0;
@@ -830,6 +1164,14 @@
         notes.appendChild(el("span", "fact", "First harvest " + (sd === 1 ? "tomorrow" : "in " + sd + " days") + (sd !== s0.days ? " with FastGro" : "") +
           (c0.harvests > 1 ? " · " + c0.harvests + " harvests over " + (sd + s0.days * (c0.harvests - 1)) + " days" : "")));
         notes.appendChild(el("span", "fact " + (sd <= back ? "home" : "away"), sd <= back ? "Ready when you're back" : "Not ready when you're back"));
+        const gets = [];
+        g.items.forEach(function (s) { (s.gets || []).forEach(function (e) { if (gets.indexOf(e) < 0) gets.push(e); }); });
+        if (gets.length) notes.appendChild(el("span", "fact new", (p.goal === "new" ? "New for your Omnidex: " : "Missing from your Omnidex: ") + gets.join(", ")));
+        if (g.items.some(function (s) { return s.pair; })) {
+          const dc = s0.parts[0][0].name;
+          notes.appendChild(el("span", "fact gold", (p.goal === "radiant" ? "Radiant Dreamcrown" : "Dreamcrown") + ": once they've turned, move a Plump and a Strange " + dc + " together in a 2×2 of " + dc +
+            (p.goal === "radiant" ? ", put a coloured tree or flowers next to it (rarer flowers, better crop)" : "") + ", then water it a few days without harvesting"));
+        }
         if (s0.parts.some(function (x) { return x[0].week; })) notes.appendChild(el("span", "fact gold", "Greenmarket buys it this week"));
         notes.appendChild(el("span", "fact" + (fz ? " fz-" + fzKey(fz) : ""), fz ? "Fertilizer: " + fz : "No fertilizer yet (Farming Lv. 2)"));
         s0.parts.forEach(function (x) { notes.appendChild(el("span", "fact", x[0].name + ": best to " + bestUse(x[0].name))); });
@@ -854,6 +1196,8 @@
       $("plant-all").onclick = function () { plantPlan(p.list, true); };
     }
     const notes = [];
+    if (p.goal === "new" && !p.list.some(function (s) { return s.gets && s.gets.length; }) && p.list.length)
+      notes.push(missingList().length ? "None of the crops you can plant today is missing from your Omnidex: this plan makes Dough." : "Every crop and grade you can aim for is in your Omnidex: this plan makes Dough.");
     const pr = purpleRate(f, "plump"), sr = purpleRate(f, "strange");
     if (p.list.some(function (s) { return s.bed !== "plain"; }))
       notes.push(pr.n || sr.n ? "Beds use your harvests: Plump beds " + Math.round(pr.r * 100) + "% purple (" + pr.n + " crops), Strange beds " + Math.round(sr.r * 100) + "% (" + sr.n + ")." :
@@ -934,8 +1278,9 @@
   }
 
   function render() {
-    if (!A || !S || $("grow-view").hidden) return;
+    if (!A || !S || $("grow-view").hidden || $("view-breed").hidden) return;
     const f = farm();
+    renderGoal(f);
     renderSeeds(f);
     renderTools();
     renderPlan(f);          // first: the preview it builds is drawn on the grids
@@ -948,7 +1293,9 @@
   function start() {
     A = window.PPApp; S = window.PPSale;
     lastBy = snapBy(A.settings.farm && A.settings.farm.fields);
-    A.onChange(function () { lastBy = snapBy(A.settings.farm && A.settings.farm.fields); });   // Drive sync or restore
+    A.onChange(function () { lastBy = snapBy(A.settings.farm && A.settings.farm.fields); render(); });   // Drive sync or restore
+    document.querySelectorAll("#grow-goal button").forEach(function (b) { b.addEventListener("click", function () { setGoal(b.dataset.goal); }); });
+    document.querySelectorAll("#grow-gtype button").forEach(function (b) { b.addEventListener("click", function () { setGoal(null, b.dataset.gtype); }); });
     document.querySelectorAll("#grow-tools button").forEach(function (b) {
       b.addEventListener("click", function () { tool = b.dataset.tool; renderTools(); });
     });
@@ -971,6 +1318,7 @@
   }
   // For the Itinerary: crops ready to pick, free plots, and today's planting suggestion (crop -> seeds).
   window.PPGrow = {
+    render: function () { render(); },
     summary: function () {
       if (!A || !S) return null;
       const f = farm(), c = counts(f), seeds = {};

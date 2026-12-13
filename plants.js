@@ -10,7 +10,7 @@
     { key: "wild", title: "Wild plants", short: "Wild", ico: "pl-wild" },
     { key: "mushrooms", title: "Mushrooms", ico: "pl-mushrooms" }
   ];
-  const GRADE = ["grey", "blue", "purple", "gold"];
+  const GRADE = ["grey", "blue", "purple", "gold", "rainbow"];
   let A = null, P = null, tab = "crops";
   const $ = function (id) { return document.getElementById(id); };
 
@@ -64,13 +64,15 @@
     if (it.crop && window.ppCropIcon) return window.ppCropIcon(it.crop);
     return A.icon(tab === "fruit" ? "ing-fruit" : tab === "flowers" ? "flower" : tab === "wild" ? "tree" : tab === "mushrooms" ? "mushroom" : "plants");
   }
+  // Radiant Dreamcrown (rainbow) keeps its name hidden as ??? until you tick it.
+  function label(it, on) { return it.grade === 4 && !on ? "???" : shown(it.name); }
   function card(it) {
     const on = has(it.name);
     const b = A.el("button", "plant" + (on ? " on" : ""));
     b.type = "button";
     b.setAttribute("aria-pressed", on ? "true" : "false");
-    b.title = shown(it.name);
-    b.setAttribute("aria-label", shown(it.name) + (it.grade != null ? " (" + GRADE[it.grade] + ")" : "") + (on ? ": registered" : ": not yet"));
+    b.title = label(it, on);
+    b.setAttribute("aria-label", label(it, on) + (it.grade != null ? " (" + GRADE[it.grade] + ")" : "") + (on ? ": registered" : ": not yet"));
     const pod = A.el("span", "ppod g-" + (it.grade == null ? "none" : GRADE[it.grade]));
     if (it.pic) {
       const img = A.el("img");
@@ -81,7 +83,7 @@
     } else pod.appendChild(fallback(it));
     if (on) pod.appendChild(A.el("span", "ptick", "✓"));
     b.appendChild(pod);
-    b.appendChild(A.el("span", "plant-name", shown(it.name)));
+    b.appendChild(A.el("span", "plant-name", label(it, on)));
     b.addEventListener("click", function () { toggle(it.name); });
     return b;
   }
@@ -114,7 +116,7 @@
       host.appendChild(box);
     });
     $("plant-note").textContent = tab === "crops"
-      ? "Each crop comes in 5 grades: Stunted, Normal, Strange, Plump and Dreamcrown. Logging a harvest in What to grow ticks the crops you picked."
+      ? "Each crop comes in 6 grades: Stunted, Normal, Strange, Plump, Dreamcrown and Radiant Dreamcrown (??? until you find it). Logging a harvest in Planting › Crops ticks the crops you picked."
       : tab === "fruit" ? "Fruit you pick from trees and plants. They only come in the grey grade."
       : tab === "flowers" ? "Colours as the Omnidex groups them. Pod colour = how rare the colour is (from what it sells for)."
       : tab === "wild" ? "Trees, bushes and other plants you can find growing. They have no grades."

@@ -49,7 +49,7 @@
       ["#cook-switch", "Most strength finds the best dish for a buff."]
     ],
     dough: [
-      ["#dough-switch", "Pick how you want to make money: best dish to sell, item to craft, crop to grow."],
+      ["#dough-switch", "Pick how you want to make money: best dish to sell or item to craft."],
       ["#sale-market", "Type today's Greenmarket prices here for better advice.", { optional: true }],
       ["#sale-log summary", "Log your sales to check and improve accuracy.", { optional: true }]
     ],
@@ -65,7 +65,7 @@
       ["#grow-title", "Suggestions show here and faded on your fields: tap Plant this once planted."]
     ],
     breed: [
-      ["#br-root .seg", "Breed plans your beds, Dye finds hair colours, save your beds in My beds to track new hybrids."],
+      ["#br-root .seg", "Crops plans your fields, Breed flowers plans your flower beds (save them in My beds to track new hybrids), Dyes finds hair colours."],
       [".plant-tabs, .br-tree", "Pick a flower to see which colours cross into which.", { optional: true }],
       [".br-stock summary", "Enter how many stems you have.", { optional: true }]
     ],
@@ -98,7 +98,8 @@
   function current() {
     const v = document.documentElement.dataset.view || "home";
     if (v === "collection") return [A && A.cat && A.cat() === "recipes" ? "recipes" : "collection"];
-    if (v === "dough") return shown("grow-view") ? ["dough", "grow"] : shown("craft-view") ? ["dough", "toolbox"] : ["dough"];
+    if (v === "dough") return shown("craft-view") ? ["dough", "toolbox"] : ["dough"];
+    if (v === "breed") return shown("grow-view") ? ["breed", "grow"] : ["breed"];
     if (v === "craft") return ["toolbox", "craft"];
     if (v === "furniture") { const m = document.querySelector("#furn-mode .active"); return [m && m.dataset.mode === "cards" ? "cards" : "furniture"]; }
     return [v];
@@ -165,12 +166,12 @@
   }
   function later(key) { setTimeout(function () { startTour(key); }, 450); }
 
-  // Pages: the app tells us which page opened; What to grow is a part of the Dough page.
+  // Pages: the app tells us which page opened; Crops (What to grow) is a part of the Planting page.
   document.addEventListener("ppview", function (e) {
     if (tour) endTour();
     later(current());
   });
-  // Sub-tabs that change the tips without changing the page: Dough › What to grow / Best craft, Omnidex categories.
+  // Sub-tabs that change the tips without changing the page: Planting › Crops, Dough › Best craft, Omnidex categories.
   function watchGrow() {
     ["grow-view", "craft-view"].forEach(function (id) {
       const g = document.getElementById(id);

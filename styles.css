@@ -589,6 +589,7 @@ select:focus, input:focus { outline: none; border-color: var(--gold); }
 .fact.warn { background: var(--warn); color: var(--warn-text); }
 .fact.ing { background: var(--green-soft); color: var(--green-deep); }
 .fact.gold { color: var(--gold-deep); }
+.fact.new { background: var(--green-soft); color: var(--green-deep); }
 .fact.locked { color: var(--muted); }
 .stars { color: var(--gold); letter-spacing: 1px; }
 
@@ -1042,6 +1043,8 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .daychips button.active, .markchips button.active { background: var(--pill); color: var(--pill-text); }
 .markchips { margin-top: 8px; }
 .markchips button { font-size: 0.85rem; padding: 7px 12px; }
+#grow-gtype { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+#grow-goal { margin-top: 4px; }
 .markchips .badge { position: static; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; }
 .badge.plump { background: var(--mk-plump); }
 .badge.strange { background: var(--mk-strange); }
@@ -1062,6 +1065,16 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .bed-outline.plump { border-color: var(--mk-plump); }
 .bed-outline.strange { border-color: var(--mk-strange); }
 .bed-outline.dashed { border-style: dashed; opacity: 0.8; }
+.bed-outline.dream { border-color: var(--mk-dream); }
+.cell.dc-pick { box-shadow: inset 0 0 0 3px var(--mk-dream); }
+/* Dreamcrown / Radiant cards under a field (grow.js) */
+.dc-cards { display: grid; gap: 8px; margin-top: 10px; }
+.dc-card { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; background: var(--panel-2); border-radius: 12px; padding: 9px 12px; font-size: 0.88rem; }
+.dc-card strong { flex-basis: 100%; color: var(--mk-dream); }
+.dc-card > span { flex: 1 1 220px; }
+.dc-radiant { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-top: 6px; border-top: 1px dashed var(--line, rgba(255,255,255,0.15)); }
+.dc-radiant span { flex: 1 1 200px; }
+.dc-radiant select { font: inherit; border-radius: 999px; padding: 5px 10px; max-width: 100%; }
 .foot-btns { display: flex; gap: 6px; flex: none; }.cell .badge.plump { background: var(--mk-plump); }
 .cell .badge.strange { background: var(--mk-strange); }
 .cell .badge.dream { background: var(--mk-dream); }
@@ -1107,7 +1120,9 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
   border-bottom: 2px dotted var(--border); padding-bottom: 6px; }
 .plant-group-head .count { color: var(--muted); }
 .plant-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px 4px; }
-.plant { font: inherit; color: var(--text); background: none; border: 0; padding: 0; display: grid; justify-items: center; gap: 3px; cursor: pointer; }
+.plant { font: inherit; color: var(--text); background: none; border: 0; padding: 0; display: grid; justify-items: center; gap: 3px; cursor: pointer; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+/* a name wider than its column (Dreamcrown) spills evenly on both sides, so the pods stay evenly spaced */
+.plant-grid .plant-name { justify-self: center; width: max-content; max-width: calc(100% + 12px); }
 .ppod { position: relative; width: 54px; height: 48px; border-radius: 50% / 46%; display: grid; place-items: center;
   background: linear-gradient(180deg, #fbf8ec 0%, #f5f1e1 50%, var(--pod-base) 100%); box-shadow: inset 0 -2px 0 rgba(107,74,46,.08); }
 .ppod img { width: 50px; height: 40px; object-fit: contain; }
@@ -1118,6 +1133,8 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .ppod.g-purple { --pod-base: #cdb9f0; }
 .ppod.g-gold { --pod-base: #f1cd6a; }
 .ppod.g-none { --pod-base: #e8e2d2; }
+/* Radiant Dreamcrown crops: a still pastel rainbow under the cream top (peach-pink, lavender, light blue, a touch of aqua) */
+.ppod.g-rainbow { background: linear-gradient(170deg, #fbf8ec 0%, #f8efdc 30%, #f6cfc4 52%, #e2bfe6 66%, #bfc3f2 78%, #a9d3f2 90%, #a6e6e0 100%); }
 .plant:not(.on) .ppod img, .plant:not(.on) .ppod .crop-ico { opacity: 0.38; filter: grayscale(0.6); }
 .plant.on .ppod { box-shadow: 0 0 0 2px var(--green-deep); }
 .ptick { position: absolute; right: -3px; top: -3px; width: 18px; height: 18px; border-radius: 50%; background: var(--green-deep);

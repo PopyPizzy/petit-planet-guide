@@ -10,9 +10,9 @@
   const $ = function (id) { return document.getElementById(id); };
   let st = { mode: "flower", kind: null, want: null, p1: null, p2: null, open: null, more: false };
   try { Object.assign(st, JSON.parse(localStorage.getItem(STORE)) || {}); } catch (e) { /* first time */ }
-  // "I want…" and "Parents" are gone: Breed keeps Tree and My beds; Dye is the other top tab (dye.js).
+  // Planting: Crops (grow.js) | Breed flowers (Tree and My beds) | Dyes (dye.js).
   if (st.mode !== "beds") st.mode = "flower";
-  if (st.top !== "dye") st.top = "breed";
+  if (st.top !== "dye" && st.top !== "breed") st.top = "crops";
   function keep() { try { localStorage.setItem(STORE, JSON.stringify(st)); } catch (e) { /* full */ } }
 
   // ---------- data ----------
@@ -978,13 +978,21 @@
     root.replaceChildren();
     redraws = [];
     const top = A.el("div", "seg br-top");
-    [["breed", "Breed"], ["dye", "Dye"]].forEach(function (m) {
+    [["crops", "Crops"], ["breed", "Breed flowers"], ["dye", "Dyes"]].forEach(function (m) {
       const b = A.el("button", st.top === m[0] ? "active" : null, m[1]);
       b.type = "button"; b.setAttribute("aria-pressed", st.top === m[0] ? "true" : "false");
       b.addEventListener("click", function () { st.top = m[0]; keep(); render(); });
       top.appendChild(b);
     });
     root.appendChild(top);
+    // Crops is What to grow: its page sits in the Planting view under these tabs.
+    const crops = st.top === "crops";
+    $("grow-view").hidden = !crops;
+    $("br-credit").hidden = st.top !== "breed";
+    if (crops) {
+      if (window.PPGrow && window.PPGrow.render) window.PPGrow.render();
+      return;
+    }
     if (st.top === "dye") {
       if (window.PPDye) root.appendChild(window.PPDye.view());
       return;
@@ -1038,7 +1046,9 @@
     setTimeout(function () { const c = document.querySelector(".br-bmode"); if (c) window.scrollTo({ top: c.getBoundingClientRect().top + window.scrollY - 90, behavior: "smooth" }); }, 60);
   }
   function setTop(t) { st.top = t; keep(); }
-  window.PPBreed = { render: render, open: open, openTree: openTree, openOrder: openOrder, setTop: setTop, stock: function () { return stock(); }, hasPairs: function (kind) { if (!KINDS.length && A) build(); return KINDS.some(function (k) { return k.kind === kind; }); },
+  // Planting › Crops (What to grow), from Plan my day, Home and the Farming level card.
+  function openCrops() { st.top = "crops"; keep(); if (A) { A.showView("breed"); render(); } window.scrollTo(0, 0); }
+  window.PPBreed = { render: render, open: open, openCrops: openCrops, openTree: openTree, openOrder: openOrder, setTop: setTop, stock: function () { return stock(); }, hasPairs: function (kind) { if (!KINDS.length && A) build(); return KINDS.some(function (k) { return k.kind === kind; }); },
     beds: function () { return A ? beds().map(function (b, i) { return { n: i + 1, id: b.id, kind: b.kind, day: dayOf(b) }; }) : []; },
     openBeds: function () { st.mode = "beds"; keep(); open(); }, next: function () { if (!KINDS.length && A) build(); return next().map(function (x) { return { kind: x.K.kind, r: x.p.r, a: x.p.a, b: x.p.b, grade: x.g }; }); } };
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);

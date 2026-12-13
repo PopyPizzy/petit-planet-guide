@@ -16,7 +16,7 @@
   }
 
   // ---------- saved state ----------
-  // settings.nb = { archiboos, people: { slug: { met, lives, bond, keep, j: { gifts, requests, chats, islet, own } } } }
+  // settings.nb = { archiboos, quirky (Winter Quirky Archiboos), people: { slug: { met, lives, bond, keep, j: { gifts, requests, chats, islet, own } } } }
   function st() {
     const s = A.settings;
     if (!s.nb || typeof s.nb !== "object") {
@@ -24,6 +24,7 @@
     }
     if (!s.nb.people) s.nb.people = {};
     if (typeof s.nb.archiboos !== "number") s.nb.archiboos = 0;
+    if (typeof s.nb.quirky !== "number") s.nb.quirky = 0;
     return s.nb;
   }
   function P(slug) {
@@ -35,14 +36,25 @@
     if (typeof x.keep !== "number") x.keep = 0;
     return x;
   }
+  // Keepsake step i+1 is paid in Archiboos, except a seasonal Neighbor's first step: Winter Quirky Archiboos.
+  function costKind(n, i) { return i === 1 && seasonOf(n) ? "quirky" : "archiboo"; }
+  function wallet(kind) { return kind === "quirky" ? "quirky" : "archiboos"; }
+  function canPay(n, i) { const c = n.cost && n.cost[i]; return !!c && st()[wallet(costKind(n, i))] >= c; }
+  function costTag(n, i) {
+    const c = n.cost && n.cost[i], k = costKind(n, i), t = el("span", "nb-cost");
+    t.appendChild(document.createTextNode(c ? String(c) : "?"));
+    t.appendChild(cur(k));
+    if (c && k === "quirky") t.title = c + " Winter Quirky Archiboos";
+    return t;
+  }
   function save() { A.saveSettings(); renderAll(); if (window.PPHome && window.PPHome.renderSeason) window.PPHome.renderSeason(); }
   const residents = function () { return N.list.filter(function (n) { return P(n.slug).lives; }); };
   const metList = function () { return N.list.filter(function (n) { return P(n.slug).met; }); };
   function spaces() { const l = A.settings.luca || 0; return 5 + [17, 24, 28, 31].filter(function (x) { return x <= l; }).length; }
 
   // ---------- small pieces ----------
-  const CUR = { flower: "icons/cur-flower.png", sprout: "icons/cur-sprout.png", coin: "icons/cur-coin.png", archiboo: "icons/cur-archiboo.png" };
-  const CUR_NAME = { flower: "", sprout: "Lucasprouts", coin: "coins", archiboo: "Archiboos" };
+  const CUR = { flower: "icons/cur-flower.png", sprout: "icons/cur-sprout.png", coin: "icons/cur-coin.png", archiboo: "icons/cur-archiboo.png", quirky: "icons/cur-quirky-winter.png" };
+  const CUR_NAME = { flower: "", sprout: "Lucasprouts", coin: "coins", archiboo: "Archiboos", quirky: "Winter Quirky Archiboos" };
   function cur(kind) {
     const i = el("img", "nb-cur"); i.src = CUR[kind]; i.alt = CUR_NAME[kind] || ""; return i;
   }
@@ -144,7 +156,7 @@
     const k = N.keepsakes[i];
     if (k[0] === "item") return el("span", null, "Their own furniture piece");
     if (k[0] === "reaction") return el("span", null, "A Reaction");
-    if (k[0] === "luca") return el("span", null, n.luca ? "Luca effect: " + n.luca[0] : "Their Luca effect");
+    if (k[0] === "luca") return el("span", null, n.luca && n.luca[0] ? "Luca effect: " + n.luca[0] : "Their Luca effect");
     return amount(k[0], k[1] === "coin0" ? "" : k[1]);
   }
 
@@ -177,20 +189,25 @@
 
     // Archiboos and the head count
     const top = el("div", "panel nb-top");
-    const ar = el("div", "nb-arch");
-    ar.appendChild(cur("archiboo"));
-    ar.appendChild(el("span", "nb-arch-label", "Archiboos"));
-    const inp = el("input", "nb-arch-in");
-    inp.type = "number"; inp.min = "0"; inp.inputMode = "numeric"; inp.value = s.archiboos;
-    inp.setAttribute("aria-label", "Archiboos you have");
-    inp.addEventListener("change", function () { s.archiboos = Math.max(0, parseInt(inp.value, 10) || 0); save(); });
-    const w = el("span", "nb-step");
-    w.appendChild(btn(null, "−", "One Archiboo less", function () { s.archiboos = Math.max(0, s.archiboos - 1); save(); }));
-    w.appendChild(inp);
-    w.appendChild(btn(null, "+", "One Archiboo more", function () { s.archiboos += 1; save(); }));
-    ar.appendChild(w);
-    top.appendChild(ar);
-    top.appendChild(el("p", "hint", "Archiboos pay for Keepsakes. Steps you can afford light up."));
+    const counter = function (kind, one) {
+      const key = wallet(kind), ar = el("div", "nb-arch");
+      ar.appendChild(cur(kind));
+      ar.appendChild(el("span", "nb-arch-label", CUR_NAME[kind]));
+      const inp = el("input", "nb-arch-in");
+      inp.type = "number"; inp.min = "0"; inp.inputMode = "numeric"; inp.value = s[key];
+      inp.setAttribute("aria-label", CUR_NAME[kind] + " you have");
+      inp.addEventListener("change", function () { s[key] = Math.max(0, parseInt(inp.value, 10) || 0); save(); });
+      const w = el("span", "nb-step");
+      w.appendChild(btn(null, "−", "One " + one + " less", function () { s[key] = Math.max(0, s[key] - 1); save(); }));
+      w.appendChild(inp);
+      w.appendChild(btn(null, "+", "One " + one + " more", function () { s[key] += 1; save(); }));
+      ar.appendChild(w);
+      top.appendChild(ar);
+    };
+    counter("archiboo", "Archiboo");
+    const seasonal = N.list.some(function (n) { return seasonOf(n); });
+    if (seasonal) counter("quirky", "Winter Quirky Archiboo");
+    top.appendChild(el("p", "hint", "Archiboos pay for Keepsakes" + (seasonal ? "; a seasonal Neighbor's first step takes Winter Quirky Archiboos" : "") + ". Steps you can afford light up."));
     top.appendChild(el("p", "nb-counts", "Residents " + residents().length + "/" + spaces() + " · Met " + metList().length + "/" + N.list.length));
     root.appendChild(top);
 
@@ -230,8 +247,7 @@
     id.appendChild(el("span", "nb-sub", sub.join(" · ")));
     head.appendChild(id);
     // the next Keepsake you can afford is worth a nudge even when the card is closed
-    const cost = n.cost && n.cost[p.keep];
-    if (p.met && p.keep < 11 && cost && s.archiboos >= cost) head.appendChild(el("span", "nb-badge", "Keepsake ✓"));
+    if (p.met && p.keep < 11 && canPay(n, p.keep)) head.appendChild(el("span", "nb-badge", "Keepsake ✓"));
     head.appendChild(el("span", "nb-chev", isOpen ? "▴" : "▾"));
     c.appendChild(head);
     // their own wardrobe: the shirt-on-hanger icon, top right; labelled when open
@@ -308,28 +324,25 @@
     kh.appendChild(el("span", "nb-title", p.keep + "/11"));
     ks.appendChild(kh);
     if (p.keep < 11) {
-      const cost = n.cost && n.cost[p.keep];
-      const can = !!cost && s.archiboos >= cost;
+      const cost = n.cost && n.cost[p.keep], key = wallet(costKind(n, p.keep));
+      const can = canPay(n, p.keep);
       const nx = el("div", "nb-keep" + (can ? " can" : ""));
       const t = el("span", "nb-kt");
       t.appendChild(el("b", null, "Step " + (p.keep + 1) + ": "));
       t.appendChild(keepReward(n, p.keep));
       nx.appendChild(t);
-      const c2 = el("span", "nb-cost");
-      c2.appendChild(document.createTextNode(cost ? String(cost) : "?"));
-      c2.appendChild(cur("archiboo"));
-      nx.appendChild(c2);
+      nx.appendChild(costTag(n, p.keep));
       nx.appendChild(btn("btn small", "Claimed", "Mark step " + (p.keep + 1) + " as claimed", function () {
-        if (cost) s.archiboos = Math.max(0, s.archiboos - cost);
+        if (cost) s[key] = Math.max(0, s[key] - cost);
         p.keep += 1; save();
       }));
       ks.appendChild(nx);
-      if (can) ks.appendChild(el("p", "nb-next", "You have enough Archiboos for this one."));
+      if (can) ks.appendChild(el("p", "nb-next", "You have enough " + CUR_NAME[costKind(n, p.keep)] + " for this one."));
     } else ks.appendChild(el("p", "nb-next", "All Keepsakes claimed ✦"));
     if (p.keep > 1) ks.appendChild(btn("linkish", "Undo last step", "Undo the last Keepsake step", function () {
       p.keep -= 1;
       const back = n.cost && n.cost[p.keep];
-      if (back) s.archiboos += back;
+      if (back) s[wallet(costKind(n, p.keep))] += back;
       save();
     }));
     const ka = el("details", "nb-all");
@@ -339,13 +352,12 @@
       const li = el("li", i < p.keep ? "done" : null);
       li.appendChild(el("span", null, (i < p.keep ? "✓ " : "") + (i + 1) + ". "));
       li.appendChild(keepReward(n, i));
-      const cst = n.cost && n.cost[i];
-      if (i > 0) { const c3 = el("span", "nb-cost"); c3.appendChild(document.createTextNode(cst ? String(cst) : "?")); c3.appendChild(cur("archiboo")); li.appendChild(c3); }
+      if (i > 0) li.appendChild(costTag(n, i));
       kl.appendChild(li);
     });
     ka.appendChild(kl);
     ks.appendChild(ka);
-    if (n.luca) ks.appendChild(el("p", "hint", "Step 11 — " + n.luca[0] + ": " + n.luca[1]));
+    if (n.luca) ks.appendChild(el("p", "hint", "Step 11 — " + (n.luca[0] ? n.luca[0] + ": " : "") + n.luca[1]));
     body.appendChild(ks);
 
     // Talents: how good they are at each islet job (Expert, Enthusiast, Struggles); no mention = not listed

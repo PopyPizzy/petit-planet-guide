@@ -681,8 +681,7 @@
   const SKILL = {
     luca: { kind: "planet", name: "Planet" },
     chef: { kind: "chef", name: "Cooking", go: ["Cook › I have", function () { A.openCook("have"); }] },
-    farming: { kind: "farming", name: "Farming", go: ["What to grow", function () {
-      A.showView("dough"); const b = document.querySelector('#dough-switch [data-dmode="grow"]'); if (b) b.click(); }] },
+    farming: { kind: "farming", name: "Farming", go: ["Planting › Crops", function () { if (window.PPBreed) window.PPBreed.openCrops(); }] },
     deco: { kind: "deco", name: "Decorating", go: ["Vignettes", function () { if (window.PPVignettes) window.PPVignettes.open(); }] },
     delivery: { kind: "delivery", name: "Delivery", go: ["Cook › I want", function () { A.openCook("want"); }] }
   };
