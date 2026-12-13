@@ -71,7 +71,8 @@
     return {
       fields: f.fields || [], perType: f.perType || null, second: !!f.second, bag: f.bag || {}, seeds: f.seeds || {}, have: f.have || {},
       back: f.back || 1, log: f.log || [],
-      goal: f.goal === "new" || f.goal === "type" ? f.goal : "dough", gtype: f.gtype in MARK ? f.gtype : "plump"
+      goal: f.goal === "new" || f.goal === "type" ? f.goal : "dough", gtype: f.gtype in MARK ? f.gtype : "plump",
+      fz: f.fz || {}   // fertilizer you have: { quality, yield, fast } (missing = not counted)
     };
   }
   // Undo, one per field: each save that changes a field keeps that field as it was (while the app is open).
@@ -500,16 +501,30 @@
 
   // Growing time with FastGro (1 day off) once it's unlocked; 1-day crops don't use it.
   function fastDays(d) { return d > 1 && lv() >= FERT_LV.FastGro ? d - 1 : d; }
-  function fertilizer(s) {
-    const L = lv();
-    const ok = function (n) { return L >= FERT_LV[n]; };
-    // Growing for a grade or new entries: quality first on the beds.
-    if (s.goal && s.goal !== "dough" && s.bed !== "plain" && ok("QualityPro")) return "QualityPro";
-    if (s.days > 1 && ok("FastGro")) return "FastGro";
-    if (s.bed !== "plain" && ok("QualityPro")) return "QualityPro";
-    if (ok("YieldBoost")) return "YieldBoost";
-    return null;
+  // The fertilizers worth putting on a suggestion, best first (the ones your Farming level has unlocked).
+  function fertPrefs(s) {
+    const L = lv(), o = [];
+    const add = function (n) { if (L >= FERT_LV[n] && o.indexOf(n) < 0 && !(n === "FastGro" && s.days <= 1)) o.push(n); };
+    if (s.goal && s.goal !== "dough" && s.bed !== "plain") add("QualityPro");   // growing for a grade or new entries: quality first on the beds
+    if (s.days > 1) add("FastGro");
+    if (s.bed !== "plain") add("QualityPro");
+    add("YieldBoost"); add("QualityPro"); add("FastGro");
+    return o;
   }
+  function fertilizer(s) { return "fz" in s ? s.fz : (fertPrefs(s)[0] || null); }
+  // Share out the fertilizer you have: best-paying suggestions first, each gets the best one you have enough of for its
+  // plots still to plant (a fertilizer you haven't counted is never short).
+  function assignFert(f, list, occ) {
+    const left = Object.assign({}, f.fz);
+    list.map(function (s, k) { return k; }).sort(function (a, b) { return (list[b].total || 0) - (list[a].total || 0); }).forEach(function (k) {
+      const s = list[k], plots = s.cells.filter(function (c) { return !occ[c.f + ":" + c.i]; }).length;
+      const prefs = fertPrefs(s);
+      const pick = prefs.find(function (n) { const fk = fzKeyOf(n); return left[fk] == null || left[fk] >= plots; }) || null;
+      if (pick && left[fzKeyOf(pick)] != null) left[fzKeyOf(pick)] -= plots;
+      s.fz = pick; s.fzShort = !pick && prefs.length > 0;
+    });
+  }
+  function fzKeyOf(name) { return Object.keys(FERT).filter(function (k) { return FERT[k] === name; })[0] || null; }
 
   // ---------- rendering ----------
   function el(tag, cls, text) { return S.el(tag, cls, text); }
@@ -660,10 +675,33 @@
     });
     const fertOk = function (k) { return FERT_LV[FERT[k]] <= lv(); };
     if (!fertOk(fertKind)) fertKind = Object.keys(FERT).find(fertOk) || fertKind;
+    const have = fm.fz;
     document.querySelectorAll("#fert-opts button").forEach(function (b) {
       b.hidden = !fertOk(b.dataset.fert);
       b.classList.toggle("active", b.dataset.fert === fertKind);
+      let n = b.querySelector(".fz-n");
+      if (!n) { n = el("span", "fz-n"); b.appendChild(n); }
+      const v = have[b.dataset.fert];
+      n.textContent = v == null ? "" : String(v);
+      n.hidden = v == null;
     });
+    // How many of the picked fertilizer you have (blank = not counted)
+    let hv = $("fert-have");
+    if (!hv) {
+      const lab = el("label", "fert-have", "I have ");
+      hv = document.createElement("input");
+      hv.type = "number"; hv.min = "0"; hv.inputMode = "numeric"; hv.id = "fert-have"; hv.placeholder = "–";
+      hv.addEventListener("change", function () {
+        const g = farm(), v = parseInt(hv.value, 10);
+        g.fz = Object.assign({}, g.fz);
+        if (isNaN(v) || v < 0) delete g.fz[fertKind]; else g.fz[fertKind] = v;
+        saveFarm(g); render();
+      });
+      lab.appendChild(hv);
+      $("fert-opts").appendChild(lab);
+    }
+    hv.setAttribute("aria-label", FERT[fertKind] + " you have");
+    if (document.activeElement !== hv) hv.value = have[fertKind] == null ? "" : String(have[fertKind]);
     const fertBtn = document.querySelector('#grow-tools [data-tool="fert"]');
     fertBtn.hidden = !Object.keys(FERT).some(fertOk);
     if (fertBtn.hidden && tool === "fert") { tool = "plant"; return renderTools(); }
@@ -705,7 +743,8 @@
     if (pv) {
       cell.classList.add("preview");
       cell.appendChild(window.ppCropIcon(pv.c));
-      cell.title = "Suggested: " + pv.c;
+      if (pv.fz) cell.appendChild(el("span", "fert " + pv.fz));
+      cell.title = "Suggested: " + pv.c + (pv.fz ? " · " + FERT[pv.fz] : "");
     }
   }
   function outline(kind, x, y, dashed) {
@@ -1015,7 +1054,14 @@
         const t = field.tiles[i];
         if (!t || t.w) return;
         if (eraseMark == null) eraseMark = t.f === fertKind;           // first tile decides: add or remove
+        const had = t.f;
         if (eraseMark) delete t.f; else t.f = fertKind;
+        // Your counts: putting one on uses it, taking it off gives it back
+        if (had !== t.f) {
+          draft.fz = Object.assign({}, draft.fz);
+          if (had && draft.fz[had] != null) draft.fz[had]++;
+          if (t.f && draft.fz[t.f] != null) draft.fz[t.f] = Math.max(0, draft.fz[t.f] - 1);
+        }
         // FastGro takes 1 day off the growing time (t.fd remembers it, so taking it off puts the day back)
         if (t.f === "fast" && !t.fd) { t.n -= 1; t.fd = 1; }
         else if (t.f !== "fast" && t.fd) { t.n += 1; delete t.fd; }
@@ -1121,6 +1167,9 @@
     // Grouped by field, then merged: the same crop(s), bed type and fertilizer in one field make one row.
     const fzKey = function (name) { return Object.keys(FERT).filter(function (k) { return FERT[k] === name; })[0] || null; };
     const groups = [];
+    assignFert(f, p.list, occ);
+    // The faded suggestion tiles show the fertilizer picked for them
+    p.list.forEach(function (s) { const fk = s.fz ? fzKeyOf(s.fz) : null; s.cells.forEach(function (x) { x.fz = fk; }); });
     p.list.forEach(function (s) {
       const fid = s.cells[0].f, fz = fertilizer(s);
       const key = fid + "|" + s.bed + "|" + (fz || "") + "|" + s.parts.map(function (x) { return x[0].name; }).join("+");
@@ -1173,7 +1222,7 @@
             (p.goal === "radiant" ? ", put a coloured tree or flowers next to it (rarer flowers, better crop)" : "") + ", then water it a few days without harvesting"));
         }
         if (s0.parts.some(function (x) { return x[0].week; })) notes.appendChild(el("span", "fact gold", "Greenmarket buys it this week"));
-        notes.appendChild(el("span", "fact" + (fz ? " fz-" + fzKey(fz) : ""), fz ? "Fertilizer: " + fz : "No fertilizer yet (Farming Lv. 2)"));
+        notes.appendChild(el("span", "fact" + (fz ? " fz-" + fzKey(fz) : ""), fz ? "Fertilizer: " + fz : g.items.some(function (s) { return s.fzShort; }) ? "No fertilizer left for this one" : "No fertilizer yet (Farming Lv. 2)"));
         s0.parts.forEach(function (x) { notes.appendChild(el("span", "fact", x[0].name + ": best to " + bestUse(x[0].name))); });
         const btns = el("span", "grow-go");
         if (fz) {
@@ -1209,6 +1258,7 @@
   // Plant what was suggested, like you would in the game: the crops, and (withFert) the suggested fertilizer on each tile.
   function plantPlan(items, withFert) {
     const f = farm();
+    f.fz = Object.assign({}, f.fz);
     const day = today();
     items.forEach(function (s) {
       const fz = withFert ? fertilizer(s) : null;
@@ -1221,6 +1271,7 @@
             const t = fl.tiles[x.i];
             t.f = fk;
             if (fk === "fast" && !t.fd) { t.n -= 1; t.fd = 1; }
+            if (f.fz[fk] != null) f.fz[fk] = Math.max(0, f.fz[fk] - 1);   // used up
           }
           if (INFO[x.c][2] === "bag" && f.bag[x.c]) { f.bag = Object.assign({}, f.bag); f.bag[x.c]--; }   // seeds leave the bag
         }
@@ -1313,6 +1364,14 @@
     $("farm-second").addEventListener("change", function () { const g = farm(); g.second = this.checked; saveFarm(g); render(); });
     $("grow-back").addEventListener("change", function () { const g = farm(); g.back = parseInt(this.value, 10) || 1; saveFarm(g); render(); });
     $("hl-copy").addEventListener("click", copyStats);
+    // Greenmarket: Dough › Best dish › Today's Greenmarket prices, unfolded (the back arrow comes back here)
+    $("grow-gm").addEventListener("click", function () {
+      A.showView("dough");
+      if (S.setMode) S.setMode("sale");
+      const m = $("sale-market");
+      m.open = true;
+      setTimeout(function () { window.scrollTo({ top: m.getBoundingClientRect().top + window.scrollY - 120, behavior: "smooth" }); }, 60);
+    });
     S.onChange(render);
     render();
   }

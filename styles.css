@@ -613,6 +613,9 @@ select:focus, input:focus { outline: none; border-color: var(--gold); }
   gap: 6px;
 }
 .panel h2 .ico { width: 16px; height: 16px; color: var(--ink); }
+/* Planting › Crops: Greenmarket prices button, right of "My fields" */
+.panel h2 .gm-go { margin-left: auto; background: var(--green); color: #fff; box-shadow: 0 2px 0 var(--green-deep); padding: 5px 12px; font-size: 0.82rem; }
+.panel h2 .gm-go .ico { width: 14px; height: 14px; color: #fff; }
 .field { display: grid; gap: 4px; font-size: 0.85rem; color: var(--muted); margin-top: 10px; }
 .inline { display: flex; gap: 8px; margin-top: 6px; }
 .inline input { flex: 1; min-width: 0; }
@@ -2668,3 +2671,8 @@ button.lv-pic { cursor: pointer; }
 .acc.open .acc-head:has(+ .acc-tick) { border-bottom: 0; }
 .acc-tickall { margin-left: auto; font: inherit; font-size: 0.9rem; font-weight: 900; border: 0; border-radius: 999px; padding: 7px 16px; background: var(--pill); color: var(--gold); cursor: pointer; box-shadow: var(--shadow); }
 .acc .rows { padding: 6px 8px 10px; }
+
+/* Planting › Crops: fertilizer you have, on the Fertiliser chips (grow.js) */
+#fert-opts .fz-n { min-width: 1.4em; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, currentColor 18%, transparent); font-size: 0.78rem; text-align: center; }
+#fert-opts .fert-have { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 800; color: var(--muted); }
+#fert-opts .fert-have input { width: 4.5em; font: inherit; border-radius: 999px; padding: 5px 10px; border: 0; background: var(--panel-2); color: var(--text); }
