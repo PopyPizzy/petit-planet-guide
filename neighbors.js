@@ -25,6 +25,12 @@
     if (!s.nb.people) s.nb.people = {};
     if (typeof s.nb.archiboos !== "number") s.nb.archiboos = 0;
     if (typeof s.nb.quirky !== "number") s.nb.quirky = 0;
+    // v230: a seasonal Neighbor's step 1 costs Winter Quirky Archiboos, so meeting them no longer ticks it.
+    // Undo that old automatic tick once (a step 1 claimed by hand looks the same; it's one tap to claim again).
+    if (!s.nb.q1) {
+      s.nb.q1 = true;
+      N.list.forEach(function (n) { const x = s.nb.people[n.slug]; if (x && x.keep === 1 && A.seasonOf("neighbor", n.slug)) x.keep = 0; });
+    }
     return s.nb;
   }
   function P(slug) {
@@ -36,8 +42,10 @@
     if (typeof x.keep !== "number") x.keep = 0;
     return x;
   }
-  // Keepsake step i+1 is paid in Archiboos, except a seasonal Neighbor's first step: Winter Quirky Archiboos.
-  function costKind(n, i) { return i === 1 && seasonOf(n) ? "quirky" : "archiboo"; }
+  // Keepsake step i+1 is paid in Archiboos, except a seasonal Neighbor's step 1: Winter Quirky Archiboos.
+  // A regular Neighbor's step 1 comes free when you meet them; a seasonal one's has to be bought.
+  function costKind(n, i) { return i === 0 && seasonOf(n) ? "quirky" : "archiboo"; }
+  function freeSteps(n) { return seasonOf(n) ? 0 : 1; }
   function wallet(kind) { return kind === "quirky" ? "quirky" : "archiboos"; }
   function canPay(n, i) { const c = n.cost && n.cost[i]; return !!c && st()[wallet(costKind(n, i))] >= c; }
   function costTag(n, i) {
@@ -144,7 +152,7 @@
     row.appendChild(el("span", null, "Met in the Starsea"));
     row.appendChild(stepper("Met in the Starsea", Math.min(2, p.sea || 0), 0, 2, function (d) {
       p.sea = Math.max(0, Math.min(2, (p.sea || 0) + d));
-      if (p.sea && !p.met) { p.met = true; if (!p.keep) p.keep = 1; }
+      if (p.sea && !p.met) { p.met = true; if (!p.keep) p.keep = freeSteps(n); }
       save();
     }));
     sec.appendChild(row);
@@ -272,7 +280,7 @@
     // Met / lives here
     const ticks = el("div", "nb-ticks");
     ticks.appendChild(tick("Met", p.met, function () {
-      p.met = !p.met; if (!p.met) p.lives = false; if (p.met && !p.keep) p.keep = 1; save();
+      p.met = !p.met; if (!p.met) p.lives = false; if (p.met && !p.keep) p.keep = freeSteps(n); save();
     }));
     const full = !p.lives && residents().length >= spaces();
     ticks.appendChild(tick("Lives on my planet", p.lives, function () { p.lives = !p.lives; if (p.lives) p.met = true; save(); }, full));
@@ -339,7 +347,7 @@
       ks.appendChild(nx);
       if (can) ks.appendChild(el("p", "nb-next", "You have enough " + CUR_NAME[costKind(n, p.keep)] + " for this one."));
     } else ks.appendChild(el("p", "nb-next", "All Keepsakes claimed ✦"));
-    if (p.keep > 1) ks.appendChild(btn("linkish", "Undo last step", "Undo the last Keepsake step", function () {
+    if (p.keep > freeSteps(n)) ks.appendChild(btn("linkish", "Undo last step", "Undo the last Keepsake step", function () {
       p.keep -= 1;
       const back = n.cost && n.cost[p.keep];
       if (back) s[wallet(costKind(n, p.keep))] += back;
@@ -352,7 +360,7 @@
       const li = el("li", i < p.keep ? "done" : null);
       li.appendChild(el("span", null, (i < p.keep ? "✓ " : "") + (i + 1) + ". "));
       li.appendChild(keepReward(n, i));
-      if (i > 0) li.appendChild(costTag(n, i));
+      if (i >= freeSteps(n)) li.appendChild(costTag(n, i));
       kl.appendChild(li);
     });
     ka.appendChild(kl);

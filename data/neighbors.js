@@ -18,8 +18,8 @@ window.PP_NEIGHBORS = {
     { key: "chats", label: "Chats", task: "Start {n} chats with {name}", titles: ["Instant Connection", "Share Everything", "Heartfelt Talks", "Heart-to-Heart", "Kindred Spirits"], steps: [[10, 100, "flower"], [30, 200, "flower"], [50, 200, "flower"], [100, 400, "flower"], [150, 10, "sprout"]] },
     { key: "islet", label: "Land on an Islet together", task: "Land on an Islet with {name} {n} times", titles: ["Side by Side", "Step by Step", "Together as One"], steps: [[3], [20, 300, "flower"], [50, 10, "sprout"]] }
   ],
-  // cost[i] = Archiboos for step i+1. Seasonal Neighbors (data/seasons.js) pay their first step (cost[1]) in
-  // Winter Quirky Archiboos instead; their later costs are not known yet.
+  // cost[i] = Archiboos for step i+1. Step 1 comes free when you meet a regular Neighbor; seasonal Neighbors
+  // (data/seasons.js) buy it (cost[0]) with Winter Quirky Archiboos instead. Their later costs are not known yet.
   // Keepsakes: 11 steps, each needs the one before. Item steps are the Neighbor's own pieces.
   keepsakes: [[200, "coin0"], ["item"], [10, "sprout"], ["reaction"], [10, "sprout"], [400, "coin"], ["item"],
     [400, "coin"], [10, "sprout"], [10, "sprout"], ["luca"]],
@@ -46,15 +46,15 @@ window.PP_NEIGHBORS = {
     { slug: "tika", name: "Tika", galaxy: "taffeh", own: null,
       luca: null, cost: [0, 32, 16, 48], birthday: "08-16", loved: ["Avocado","Chic Black Cat-Eye Sunglasses","Fruit Fiesta Donut","Avocuddle Experimental Planter Box"], liked: ["Yarn","Wood","Green","Tree Fruit","Farm Decor"], disliked: ["Study Supplies"], talents: {"fishing":"A","bugs":"A","beach":"E","harvest":"E"} },
     { slug: "heyu", name: "Heyu", galaxy: "hexia", own: null,
-      luca: [null, "Turns your planet's clouds into cranes."], cost: [0, 6], birthday: "02-15", loved: ["Crane of Longevity Calligraphy Set","Di San Xian","Leisurely Pause Tea Stove","Welcoming Pine Seed"], liked: ["White","Black","Dessert","Bathtub","Water Feature"], disliked: ["Meat Dish"], talents: {"mining":"A","wood":"A","fishing":"S","bugs":"S","beach":"S","harvest":"E"} },
+      luca: [null, "Turns your planet's clouds into cranes."], cost: [6], birthday: "02-15", loved: ["Crane of Longevity Calligraphy Set","Di San Xian","Leisurely Pause Tea Stove","Welcoming Pine Seed"], liked: ["White","Black","Dessert","Bathtub","Water Feature"], disliked: ["Meat Dish"], talents: {"mining":"A","wood":"A","fishing":"S","bugs":"S","beach":"S","harvest":"E"} },
     { slug: "dorjelang", name: "Dorjelang", galaxy: "hexia", own: null,
       luca: [null, "Turns your planet's cliffs rosy pink."], cost: [0, 32, 16, 48], birthday: "05-02", loved: ["Caterpillar Fungus Herbal Remedy","Cloudherder's Hatmaking Chest"], liked: ["Red","Orange","Romantic","Natural Fiber","Grilled Dish","Headwear"], disliked: ["Beetle","Metal"], talents: {"wood":"E","fishing":"A","bugs":"S","beach":"E"}, bff: "Yakgenuity BFF Outfit" },
     { slug: "msafiri", name: "Msafiri", galaxy: "taffeh", own: null,
       luca: null, cost: [0, 32, 16, 48], birthday: "08-08", loved: ["Grainharvester's Haystacks","Yellowbloom Potted Cactus","Handmade Tabby Cat Plushie","Sunny Orange Sneakers","Golden Savanna Tumbleweed"], liked: ["Grilled Dish","Brown","Natural Fiber"], disliked: ["Bathtub","Drink"], talents: {"mining":"A","wood":"E","fishing":"E","bugs":"A"}, bff: "Sandfarer BFF Outfit" },
     { slug: "medowlyn", name: "Medowlyn", galaxy: "norvan", own: null,
-      luca: [null, "Sheep-shaped clouds over your planet."], cost: [0, 6], birthday: "07-05", loved: ["Wildgrass","Sleepymoon Nightgown","Cloudlet Cookies","Fluffy Clouds Plushie"], liked: ["Plushie","Blue","White","Dress","Flower"], disliked: ["Metal","Shore-Dweller"], talents: {"wood":"A","bugs":"A","harvest":"E"}, bff: "Cotton Clouds BFF Outfit" },
+      luca: [null, "Sheep-shaped clouds over your planet."], cost: [6], birthday: "07-05", loved: ["Wildgrass","Sleepymoon Nightgown","Cloudlet Cookies","Fluffy Clouds Plushie"], liked: ["Plushie","Blue","White","Dress","Flower"], disliked: ["Metal","Shore-Dweller"], talents: {"wood":"A","bugs":"A","harvest":"E"}, bff: "Cotton Clouds BFF Outfit" },
     { slug: "rebella", name: "Rebella", galaxy: "norvan", own: null,
-      luca: [null, "Gray cliffs set with gemstones."], cost: [0, 6], birthday: "02-09", loved: ["Goldflux Ore","BBQ Meatshrooms"], liked: ["Green","Stone","Teal","Meat Dish","Fridge"], disliked: ["Vegetarian Dish","Classic","Plastic"], talents: {"mining":"E","fishing":"A","beach":"A","harvest":"S"}, bff: "Ripped by Design BFF Outfit" }
+      luca: [null, "Gray cliffs set with gemstones."], cost: [6], birthday: "02-09", loved: ["Goldflux Ore","BBQ Meatshrooms"], liked: ["Green","Stone","Teal","Meat Dish","Fridge"], disliked: ["Vegetarian Dish","Classic","Plastic"], talents: {"mining":"E","fishing":"A","beach":"A","harvest":"S"}, bff: "Ripped by Design BFF Outfit" }
   ],
   // Where the owner stood on 9 Dec 2026. Older versions put this on every new install; it's kept only so
   // the one-time Home question (app.js seedPrompt) can spot an untouched copy of it and offer to clear it.
