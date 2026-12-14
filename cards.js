@@ -600,10 +600,13 @@
     }
     return null;
   }
+  // Crafting Tables (DIY Bench, Cooking Counter, trading racks...) can't be gifted in the game.
+  function giftable(c) { return c.sub !== "Crafting Tables"; }
   function craftGiftIdeas(n) {
     if (!haveAny()) return [];
     const loved = n.loved || [], liked = n.liked || [], out = [];
     knownCards().forEach(function (c) {
+      if (!giftable(c)) return;
       if (allocC([{ slug: c.slug, c: 1 }]).rows[0].short.length) return;
       if (loved.indexOf(c.name) !== -1) out.push({ name: c.name, love: true, c: c });
       else { const k = likedCat(c, liked); if (k) out.push({ name: c.name, love: false, cat: k, c: c }); }
@@ -616,7 +619,7 @@
     const now = craftGiftIdeas(n).map(function (o) { o.ready = true; return o; });
     const loved = n.loved || [], liked = n.liked || [], later = [];
     knownCards().forEach(function (c) {
-      if (!c.mats.length || now.some(function (o) { return o.c.slug === c.slug; })) return;
+      if (!c.mats.length || !giftable(c) || now.some(function (o) { return o.c.slug === c.slug; })) return;
       if (loved.indexOf(c.name) !== -1) later.push({ name: c.name, love: true, c: c, info: "not in your toolbox yet" });
       else { const k = likedCat(c, liked); if (k) later.push({ name: c.name, love: false, cat: k, c: c, info: "not in your toolbox yet" }); }
     });
