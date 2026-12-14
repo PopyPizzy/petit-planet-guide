@@ -858,6 +858,13 @@
       // missing just one material (a one-material piece only when you have some of it)
       else if (any && res.short.length === 1 && (c.mats.length > 1 || haveOf(res.short[0][0]) != null)) almost.push({ c: c, res: res });
     });
+    // Search box over the two lists: piece name or one of its materials
+    const q = $("xcan-q") ? $("xcan-q").value.trim().toLowerCase() : "";
+    if (q) {
+      const hit = function (x) { return x.c.name.toLowerCase().indexOf(q) !== -1 || x.c.mats.some(function (m) { return m[0].toLowerCase().indexOf(q) !== -1; }); };
+      for (let i = can.length - 1; i >= 0; i--) if (!hit(can[i])) can.splice(i, 1);
+      for (let i = almost.length - 1; i >= 0; i--) if (!hit(almost[i])) almost.splice(i, 1);
+    }
     can.sort(function (a, b) { return bySell(a.c, b.c); });
     almost.sort(function (a, b) { return bySell(a.c, b.c); });
     const list = $("xcan");
@@ -867,6 +874,7 @@
     }));
     $("xcan-empty").hidden = can.length > 0;
     $("xcan-empty").textContent = !knownCards().length ? "No learned cards yet. In Omnidex → Furniture → Inspo Cards, tick the cards you have."
+      : q && any ? "No piece you can craft matches \u201C" + $("xcan-q").value.trim() + "\u201D."
       : any ? "Nothing to craft with these materials yet." : "Tick some materials to see what you can craft.";
     const al = $("xalmost");
     al.replaceChildren.apply(al, almost.map(function (x) {
@@ -983,6 +991,7 @@
       b.addEventListener("click", function () { bcSrc = b.dataset.src === "item" ? "item" : "toolbox"; keep("pp.bcsrc.v1", bcSrc); renderBest(); });
     });
     if ($("xw-search")) $("xw-search").addEventListener("input", renderXWant);
+    if ($("xcan-q")) $("xcan-q").addEventListener("input", renderXHave);
     A.onChange(function () { if (craftVisible()) renderCraft(); });
   }
 

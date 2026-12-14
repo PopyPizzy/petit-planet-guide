@@ -937,6 +937,7 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 /* ---------- Best sale ---------- */
 .cook-seg { margin-top: 2px; }
 .sale-search { margin: 4px 0 4px; }
+.list-search { margin: 0 0 10px; min-height: 42px; }
 #sale-q { margin-top: 10px; }
 .sale-count { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-weight: 800; font-size: 0.9rem; color: var(--muted); }
 .stepper { display: flex; align-items: center; gap: 6px; }
