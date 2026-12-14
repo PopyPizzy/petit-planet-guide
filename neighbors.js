@@ -460,7 +460,7 @@
     // Furniture you own that has no craft recipe
     const F = window.PPFurniture;
     if (F && F.pieces) F.pieces().forEach(function (p) {
-      if (p.craft || !F.owned(p.slug)) return;
+      if (p.craft || !F.owned(p.slug) || p.sub === "Crafting Tables") return; // those can't be gifted
       if (loved.indexOf(p.name) !== -1) { add(p.name, true, null, "furniture you own"); return; }
       const k = Object.keys(FURN_TYPE).filter(function (x) { return liked.indexOf(x) !== -1 && FURN_TYPE[x].test(p.name + " " + (p.sub || "")); })[0];
       if (k && dis.indexOf(k) === -1) add(p.name, false, k, "furniture you own");
