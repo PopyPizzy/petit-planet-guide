@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Petit Planet Guide</title>
   <meta name="description" content="A personal guide and collection tracker for Petit Planet.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Petit Planet Guide">
+  <meta property="og:description" content="A personal guide and collection tracker for Petit Planet.">
+  <meta property="og:url" content="https://popypizzy.github.io/petit-planet-guide/">
+  <meta property="og:image" content="https://popypizzy.github.io/petit-planet-guide/icons/icon-512.png">
+  <meta name="twitter:card" content="summary">
   <meta name="theme-color" id="theme-light" content="#b3c98a" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0b1636" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="manifest.webmanifest">
@@ -246,7 +252,8 @@
 
     <!-- Catch now -->
     <section id="view-now" class="view" data-title="Catch now" hidden>
-      <div class="panel">
+      <details class="panel now-filters" id="now-filters">
+        <summary class="now-sum"><span data-ico="filter"></span><span id="now-sum-text"></span><span class="now-sum-edit" aria-hidden="true"></span></summary>
         <fieldset class="chips">
           <legend>What</legend>
           <label><input type="radio" name="ncat" value="all"><span data-ico="sparkle"></span>All</label>
@@ -282,7 +289,7 @@
           <label class="switch"><span>Only what I haven't caught</span><input type="checkbox" id="now-missing" role="switch" checked></label>
           <label class="switch"><span>Collections first</span><input type="checkbox" id="now-sets" role="switch"></label>
         </div>
-      </div>
+      </details>
       <h2 class="section-title"><span data-ico="sparkle"></span><span id="now-title">Out there now</span></h2>
       <ul class="rows" id="now-list"></ul>
       <p class="empty" id="now-empty" hidden>Nothing new to catch right now.</p>
@@ -297,7 +304,7 @@
       <div id="strength-view" hidden>
         <div class="panel">
           <h2><span data-ico="sparkle"></span>Most Strength for your Dough</h2>
-          <p class="hint">Your learned dishes, ranked by Strength per Dough: each dish's Strength divided by what it would sell for, made with the cheapest ingredients that fit (the same prices as Best sale). Eating a dish means not selling it.</p>
+          <p class="hint">Your learned recipes, ranked by Strength per Dough: each dish's Strength divided by what it would sell for, made with the cheapest ingredients that fit (the same prices as Best sale). Eating a dish means not selling it.</p>
           <label class="searchbox sale-search"><span data-ico="search"></span>
             <input type="search" id="str-item" list="sale-items" autocomplete="off" placeholder="An ingredient you have (optional)" aria-label="Ingredient you have">
           </label>
@@ -658,8 +665,10 @@
           <img id="avatar-img" src="img/avatar/character.jpg" alt="">
         </button>
         <div class="who">
-          <input type="text" id="set-name" class="name-input" maxlength="24" autocomplete="off" placeholder="Traveler" aria-label="Your name">
-          <input type="text" id="set-planet" class="name-input planet-input" maxlength="24" autocomplete="off" placeholder="Planet name" aria-label="Your planet's name">
+          <label class="who-field"><span class="who-label">Name</span>
+            <input type="text" id="set-name" class="name-input" maxlength="24" autocomplete="off" placeholder="Traveler"></label>
+          <label class="who-field"><span class="who-label">Planet</span>
+            <input type="text" id="set-planet" class="name-input planet-input" maxlength="24" autocomplete="off" placeholder="Planet name"></label>
           <div class="seg galaxy-seg" id="set-galaxy" role="group" aria-label="Galaxy">
             <button type="button" data-galaxy="hexia" class="g-hexia"><span class="gsym" aria-hidden="true"></span>Hexia</button>
             <button type="button" data-galaxy="taffeh" class="g-taffeh"><span class="gsym" aria-hidden="true"></span>Taffeh</button>
@@ -725,7 +734,7 @@
         <div class="stat"><b id="stat-sets"></b><span>collections complete</span></div>
         <div class="stat"><b id="stat-entries"></b><span>entries in my Omnidex</span></div>
         <div class="stat"><b id="stat-radiant"></b><span>Radiant found</span></div>
-        <div class="stat"><b id="stat-perfect"></b><span>dishes perfected</span></div>
+        <div class="stat"><b id="stat-perfect"></b><span>recipes perfected</span></div>
       </div>
 
       <h2 class="section-title"><span data-ico="sparkle"></span>Luca effects from Neighbors</h2>
@@ -787,7 +796,7 @@
   <nav class="tabbar" aria-label="Sections">
     <button type="button" data-view="home" class="active"><span class="ring"><img class="nav-img" src="icons/nav-home.png" alt=""></span>Home</button>
     <button type="button" data-view="collection"><span class="ring"><img class="nav-img" src="icons/nav-omnidex.png" alt=""></span>Omnidex</button>
-    <button type="button" data-view="tools" aria-label="Tools: Catch now, Cook, Dough maker"><span class="ring"><img class="nav-img" src="icons/nav-tools.png" alt=""></span>Tools</button>
+    <button type="button" data-view="tools" aria-label="Tools: Catch, Cook, Dough, Planting, Craft, Starsea"><span class="ring"><img class="nav-img" src="icons/nav-tools.png" alt=""></span>Tools</button>
     <button type="button" data-view="neighbors"><span class="ring"><img class="nav-img" src="icons/nav-neighbors.png" alt=""></span>Neighbors</button>
     <button type="button" data-view="settings"><span class="ring"><img class="nav-img nav-planet" src="icons/nav-planet.png" alt=""></span>Profile</button>
   </nav>

@@ -99,6 +99,7 @@
     });
     const t = TABS.find(function (x) { return x.key === tab; });
     $("plant-count").textContent = t.title + " " + count(all) + "/" + all.length;
+    if (A.refreshPill) A.refreshPill();
     const done = gs.filter(function (g) { return count(g.items) === g.items.length; }).length;
     $("plant-sets").textContent = gs.length > 1 ? "Complete groups " + done + "/" + gs.length : "";
     $("plant-breed").hidden = tab !== "flowers";

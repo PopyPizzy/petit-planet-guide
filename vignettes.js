@@ -209,6 +209,7 @@
     document.querySelectorAll("#vg-stars button").forEach(function (b) { const on = Number(b.dataset.stars) === stars; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
     $("vg-sort").value = sort;
     $("vg-count").textContent = "Set up " + count() + "/" + LIST.length;
+    if (A.refreshPill) A.refreshPill();
     levelLine();
     const host = $("vg-list");
     host.replaceChildren();
@@ -217,6 +218,31 @@
     if (!L.length) host.appendChild(A.el("p", "empty", "Nothing matches."));
   }
 
+  // Home › My Omnidex tile, like the Wardrobe and Furniture ones.
+  function tile() {
+    const host = document.getElementById("home-tiles");
+    if (!host || !A || !V) return;
+    const n = count(), total = LIST.length, pct = total ? Math.round(n / total * 100) : 0;
+    const t = A.el("button", "tile");
+    t.type = "button";
+    t.dataset.cat = "vignettes";
+    const ic = A.el("span", "tile-icon");
+    ic.appendChild(A.icon("vignettes"));
+    t.appendChild(ic);
+    t.appendChild(A.el("span", "tile-name", "Vignettes"));
+    const pill = A.el("span", "ppill");
+    pill.appendChild(document.createTextNode(pct + "%"));
+    pill.appendChild(A.el("span", "sep"));
+    pill.appendChild(document.createTextNode(n + "/" + total));
+    t.appendChild(pill);
+    const bar = A.el("span", "bar"), fill = A.el("span");
+    fill.style.width = pct + "%";
+    bar.appendChild(fill);
+    t.appendChild(bar);
+    t.setAttribute("aria-label", "Vignettes: " + n + " of " + total + " set up");
+    t.addEventListener("click", function () { open(); });
+    host.appendChild(t);
+  }
   function open(slug) {
     if (slug) { openSlug = slug; show = "all"; stars = 0; q = ""; $("vg-search").value = ""; }
     render();
@@ -266,6 +292,6 @@
     render();
     A.renderHome();
   }
-  window.PPVignettes = { open: open, bringer: bringer, count: count, render: render, levels: function () { return V && V.levels; }, need: function () { return V && V.need; } };
+  window.PPVignettes = { open: open, bringer: bringer, tile: tile, count: count, total: function () { return LIST.length; }, render: render, levels: function () { return V && V.levels; }, need: function () { return V && V.need; } };
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);
 })();

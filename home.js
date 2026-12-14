@@ -1015,6 +1015,7 @@
     renderPlantsTile();
     if (window.PPWardrobe) window.PPWardrobe.tile();
     if (window.PPFurniture) window.PPFurniture.tile();
+    if (window.PPVignettes) window.PPVignettes.tile();
     if (window.PPNeighbors) window.PPNeighbors.render();
   }
 
@@ -1042,6 +1043,11 @@
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && lvOpen) closeLevels(); });
     // The day can turn over while the app stays open.
     setInterval(function () { if (A.settings.daily && A.settings.daily.day !== dayKey()) { renderDaily(); renderSeason(); } }, 60000);
+    // Profile › Daily tasks on Home: shows and sets the same switch as Edit › Hide the whole list.
+    const dailySwitch = $("set-daily");
+    if (dailySwitch) dailySwitch.addEventListener("change", function () { daily().off = !dailySwitch.checked; saveDaily(); });
+    document.addEventListener("ppview", function (e) { if (e.detail === "settings") syncDailySetting(); });
+    syncDailySetting();
     render();
   }
   // "Plan my day": a card tucked behind Daily tasks, its top edge showing like a folder tab.

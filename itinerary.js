@@ -119,7 +119,7 @@
     const kb = bestFx(families, fromBasket()), b = kb || bestFx(families), u = bestFx(families, unlearned());
     const better = u && (!b || fxScore(u) > fxScore(b));
     if (b) return { id: id, fx: families, why: why, dish: b.r.name, t: "Cook " + b.r.name, d: fxText(b) + " — " + why + (kb ? " · from your basket" : ""), note: better ? betterNote(b, u) : null, go: "cook" };
-    if (better) return { id: id, t: "Learn " + u.r.name + " (cook it once)", d: fxText(u) + " — " + why + ". You haven't learned a dish with this effect yet.", go: "recipes" };
+    if (better) return { id: id, t: "Learn " + u.r.name + " (cook it once)", d: fxText(u) + " — " + why + ". You haven't learned a recipe with this effect yet.", go: "recipes" };
     return null;
   }
   // What's in the Cook basket, and the dish from it that sells best.
@@ -218,7 +218,7 @@
     if (top) out.push({ id: "d-dish", dish: top.r.name, t: "Cook and sell " + top.r.name, go: "sale",
       d: "Sells for " + price(top) + " Dough — " + (kb ? "the best from your basket" : "your best-selling dish"),
       note: u && u.v > top.v ? "★ Better once learned: " + u.r.name + " (sells for " + price(u) + ")" : null });
-    else if (u) out.push({ id: "d-dish", t: "Learn " + u.r.name + " (cook it once)", d: "Sells for " + price(u) + " Dough. You haven't learned a dish to sell yet.", go: "recipes" });
+    else if (u) out.push({ id: "d-dish", t: "Learn " + u.r.name + " (cook it once)", d: "Sells for " + price(u) + " Dough. You haven't learned a recipe to sell yet.", go: "recipes" });
     // The best-selling piece your toolbox can craft now.
     // else your best-selling known piece, like the dish above.
     const IC = window.PPInspo, pc = IC && IC.craftableNow ? IC.craftableNow()[0] : null;
@@ -311,7 +311,7 @@
       const learn = (n.loved || []).filter(function (g) { return could[g]; });
       const note = learn.length ? "★ Also loved, once learned: " + learn.join(", ") : null;
       if (can.length) out.push({ id: "s-gift-" + n.slug, dish: can[0], gift: n.slug, t: "Cook " + can.join(" or ") + " for " + n.name, d: n.name + " loves " + (can.length > 1 ? "them" : "it"), note: note, go: "cook" });
-      else if (learn.length) out.push({ id: "s-gift-" + n.slug, t: "Learn " + learn.join(" or ") + " for " + n.name + " (cook it once)", d: n.name + " loves " + (learn.length > 1 ? "them" : "it") + ". You haven't learned a dish they love yet.", go: "recipes" });
+      else if (learn.length) out.push({ id: "s-gift-" + n.slug, t: "Learn " + learn.join(" or ") + " for " + n.name + " (cook it once)", d: n.name + " loves " + (learn.length > 1 ? "them" : "it") + ". You haven't learned the recipe of a dish they love yet.", go: "recipes" });
     });
     if (NB && NB.birthdays) NB.birthdays().forEach(function (txt, i) { out.push({ id: "s-bday-" + i, t: "🎂 " + txt, d: "Have a gift ready.", go: "nb" }); });
     const reqAt = out.length, reqFor = [];
@@ -656,6 +656,7 @@
     window.PPHome.drawTasks(ml, mi, { desc: desc, after: homeAfter });
     const mDone = mi.filter(function (t) { return window.PPHome.isDone(t.id); }).length;
     const ms = el("summary", "section-title", "Must-do");
+    ms.insertBefore(A.icon("sparkle"), ms.firstChild);
     ms.appendChild(el("span", "td-count", " " + mDone + "/" + ml.children.length));
     md.appendChild(ms);
     md.appendChild(ml);
