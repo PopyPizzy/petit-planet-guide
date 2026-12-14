@@ -490,21 +490,28 @@
       ["dish", "Dish", A.dishGiftIdeas ? A.dishGiftIdeas(n) : [], "No dish you've learned that " + n.name + " loves or likes yet.",
         function (it) { if (A.wantDish) A.wantDish(it.name); }, "Add to Cook › I want",
         function (it) { return A.wantedDishes ? A.wantedDishes().indexOf(it.name) !== -1 : false; },
-        function (it) { const m = A.madeNames ? A.madeNames() : {}; return m[it.name] ? { kind: "dish", key: it.name } : null; }],
+        function (it) { const m = A.madeNames ? A.madeNames() : {}; return m[it.name] ? { kind: "dish", key: it.name } : it.ready ? { kind: "cook", key: it.name } : false; }],
       ["craft", "Craft", IC && IC.pieceGiftIdeas ? IC.pieceGiftIdeas(n) : [], "No Inspo Card you own makes something " + n.name + " loves or likes yet.",
         function (it) { if (IC.wantPiece) IC.wantPiece(it.c.slug); }, "Add to Craft › I want",
         function (it) { return IC.wantedPieces ? IC.wantedPieces().indexOf(it.c.slug) !== -1 : false; },
-        function (it) { const sh = IC.shelf ? IC.shelf() : {}; return sh[it.c.slug] > 0 ? { kind: "piece", key: it.c.slug } : null; }],
+        function (it) { const sh = IC.shelf ? IC.shelf() : {}; return sh[it.c.slug] > 0 ? { kind: "piece", key: it.c.slug } : it.ready ? { kind: "craft", key: it.c.slug } : false; }],
       ["item", "Item", itemGiftIdeas(n), "Nothing in your Omnidex, wardrobe or furniture that " + n.name + " loves or likes yet.", null, null, null,
         function (it) { return A.basketHas && A.basketHas(it.name) ? { kind: "basket", key: it.name } : null; }]
     ];
-    const done = gifted(n.slug);
-    if (done) box.appendChild(el("p", "nb-idea-done", "✓ Gift given today" + ". Tap the gift again to undo."));
+    // One gift a day: once given, only the idea you gave stays ticked (tap it to undo); the others wait for tomorrow.
+    const done = gifted(n.slug), dd = today(), given = done && dd.idea ? dd.idea[n.slug] : null;
+    if (done) {
+      const msg = el("p", "nb-idea-done", "✓ Gift given today" + (given ? ": " + given.slice(given.indexOf(":") + 1) : "") + ". One gift a day. ");
+      if (!given) msg.appendChild(btn("linkish", "Undo", "Undo today's gift to " + n.name, function () { setGift(n.slug, false); }));
+      box.appendChild(msg);
+    }
     lines.forEach(function (L) {
       const key = "card-" + L[0] + ":" + n.slug, all = L[2];
       let skip = gx.x[key] || 0;
       if (skip >= all.length) skip = 0;
-      const it = all[skip];
+      let it = all[skip];
+      // the idea you gave today stays on its line
+      if (given && given.indexOf(L[0] + ":") === 0) all.forEach(function (x) { if (L[0] + ":" + x.name === given) it = x; });
       const row = el("div", "nb-idea" + (it && it.ready ? " ready" : ""));
       row.appendChild(el("span", "nb-idea-k", L[1]));
       const t = el("span", "gift-t");
@@ -518,11 +525,17 @@
         ab.disabled = on;
         row.appendChild(ab);
       }
-      // Gift: ticks today's gift for this Neighbor (counts in their Journey) and takes it out of your inventory if it's there
-      const gb = btn("nb-giftbtn" + (done ? " on" : ""), null, done ? "Undo today's gift to " + n.name : "Give " + it.name + " to " + n.name, function () {
-        if (done) setGift(n.slug, false); else setGift(n.slug, true, L[7](it));
+      // Gift: ticks today's gift for this Neighbor (counts in their Journey). A dish or piece already made is taken
+      // out; otherwise it's cooked or crafted now, taking the ingredients or materials (undo puts them back).
+      const id = L[0] + ":" + it.name, mine = done && given === id, take = L[7](it);
+      const gb = btn("nb-giftbtn" + (mine ? " on" : ""), null, mine ? "Undo today's gift to " + n.name : "Give " + it.name + " to " + n.name, function () {
+        if (mine) setGift(n.slug, false); else if (!done && take !== false) setGift(n.slug, true, take, id);
       });
-      gb.setAttribute("aria-pressed", done ? "true" : "false");
+      gb.setAttribute("aria-pressed", mine ? "true" : "false");
+      if ((done && !mine) || (!done && take === false)) {
+        gb.disabled = true;
+        gb.title = done ? "One gift a day: already given today" : L[0] === "dish" ? "Not enough in your basket to cook it" : "Not enough in your toolbox to craft it";
+      }
       gb.innerHTML = GIFT_SVG;
       row.appendChild(gb);
       if (all.length > 1) row.appendChild(btn("gift-x", "✕", "Show the next " + L[1].toLowerCase() + " for " + n.name, function () {
@@ -770,6 +783,9 @@
   function takeGift(it) {
     const IC = window.PPInspo;
     if (it.kind === "dish") return { kind: "dish", rec: A.takeMade(it.key) };
+    // From a card's gift ideas: cook or craft it now (takes the ingredients or materials), then give it
+    if (it.kind === "cook") { A.cookDish(it.key); return { kind: "cooked", rec: A.takeMade(it.key) }; }
+    if (it.kind === "craft") { IC.craftedOne(it.key); IC.takeShelf(it.key); return { kind: "crafted", key: it.key }; }
     if (it.kind === "piece") { IC.takeShelf(it.key); return { kind: "piece", key: it.key }; }
     if (it.kind === "basket") return { kind: "basket", rec: A.basketTake(it.key) };
     if (it.kind === "mat") { const h = IC.haveOf(it.key); if (h != null && h !== Infinity) { IC.changeHave(it.key, -1); return { kind: "mat", key: it.key }; } }
@@ -779,17 +795,20 @@
     const IC = window.PPInspo;
     if (!g) return;
     if (g.kind === "dish") A.putMade(g.rec);
+    else if (g.kind === "cooked") { if (g.rec) { A.putMade(g.rec); A.undoMade(g.rec.n); } }
+    else if (g.kind === "crafted") { IC.putShelf(g.key); IC.undoCraft(g.key); }
     else if (g.kind === "piece") IC.putShelf(g.key);
     else if (g.kind === "basket") A.basketPut(g.rec);
     else if (g.kind === "mat") IC.changeHave(g.key, 1);
   }
   function gifted(slug) { return today().gift.indexOf(slug) !== -1; }
   // Tick or untick a neighbour's gift. Ticking asks what you gave when you have more than one thing they'd like.
-  function setGift(slug, on, it) {
+  function setGift(slug, on, it, idea) {
     const d = today(), p = P(slug);
     if (!d.gave) d.gave = {};
-    if (on && !gifted(slug)) { d.gift.push(slug); p.j.gifts = (p.j.gifts || 0) + 1; if (it) d.gave[slug] = takeGift(it); }
-    if (!on && gifted(slug)) { d.gift = d.gift.filter(function (x) { return x !== slug; }); p.j.gifts = Math.max(0, (p.j.gifts || 0) - 1); giveBack(d.gave[slug]); delete d.gave[slug]; }
+    if (!d.idea) d.idea = {};
+    if (on && !gifted(slug)) { d.gift.push(slug); p.j.gifts = (p.j.gifts || 0) + 1; if (it) d.gave[slug] = takeGift(it); if (idea) d.idea[slug] = idea; }
+    if (!on && gifted(slug)) { d.gift = d.gift.filter(function (x) { return x !== slug; }); p.j.gifts = Math.max(0, (p.j.gifts || 0) - 1); giveBack(d.gave[slug]); delete d.gave[slug]; delete d.idea[slug]; }
     A.saveSettings();
     renderPage();
   }

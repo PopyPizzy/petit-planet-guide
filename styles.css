@@ -2692,3 +2692,5 @@ button.lv-pic { cursor: pointer; }
 .nb-giftbtn:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
 .nb-idea .btn.small[disabled] { opacity: .75; }
 .nb-idea-done { margin: 0; font-size: .8rem; font-weight: 800; color: var(--gb); }
+.nb-giftbtn[disabled] { opacity: .35; cursor: default; }
+.nb-idea-done .linkish { font-size: inherit; }

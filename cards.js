@@ -1023,7 +1023,7 @@
     wantPiece: function (slug) { const L = bag("craft"); if (!L[slug]) { L[slug] = 1; save(); } }, wantedPieces: function () { return wantSlugs(); },
     matKind: function (n) { return KINDS[matKind(n)]; }, haveOf: haveOf, changeHave: function (n, d) { changeHave(n, d); save(); },
     shelf: function () { return Object.assign({}, A.settings.crafted || {}); },
-    takeShelf: function (s) { takeShelf(s); save(); }, putShelf: function (s) { const sh = bag("crafted"); sh[s] = (sh[s] || 0) + 1; save(); }, learned: learned, crafted: crafted, matInfo: matInfo, marker: marker, openDetail: openDetail,
+    takeShelf: function (s) { takeShelf(s); save(); }, undoCraft: function (s) { undoCraft(s); }, putShelf: function (s) { const sh = bag("crafted"); sh[s] = (sh[s] || 0) + 1; save(); }, learned: learned, crafted: crafted, matInfo: matInfo, marker: marker, openDetail: openDetail,
     detailLines: function (slug) { const c = BYC[slug]; return c ? { mats: matsLine(c), source: sourceText(c) } : null; } };
   function ready2() { if (window.PPApp && window.PPFurniture && window.PPFurniture.pieces) start(); }
   if (window.PPApp) setTimeout(ready2, 0); else document.addEventListener("ppapp-ready", function () { setTimeout(ready2, 0); });

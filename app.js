@@ -2573,6 +2573,7 @@
     // Dishes made and basket items, for neighbour gifts
     madeNames: function () { const o = {}; made.forEach(function (m) { o[m.n] = (o[m.n] || 0) + 1; }); return o; },
     takeMade: function (n) { const m = takeMade(n); renderCookIngredients(); renderCook(); return m; },
+    undoMade: function (n) { undoMade(n); },
     putMade: function (m) { if (m) { made.push(m); saveMade(); renderCookIngredients(); renderCook(); } },
     basketHas: function (k) { return pantry.has(k); },
     basketTake: function (k) {
