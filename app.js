@@ -1226,7 +1226,7 @@
     inp.value = k;
     inp.checked = pantry.has(k);
     inp.addEventListener("change", function () { setPantry(k, inp.checked); });
-    // Already in the basket: tapping it opens its counts (remove it from the basket chip above, or with Remove).
+    // Already in the basket: tapping it opens its counts (remove it with Remove from basket).
     lab.addEventListener("click", function (e) {
       if (!pantry.has(k)) return;
       e.preventDefault();
@@ -1257,13 +1257,11 @@
     items.forEach(function (k) {
       const b = el("button", "basket-chip" + (k === editK ? " on" : ""));
       b.type = "button";
-      b.setAttribute("aria-label", "Remove " + k + " from the basket");
-      b.title = "Tap to remove from the basket";
+      b.setAttribute("aria-label", "Set how many " + k);
       b.appendChild(document.createTextNode(k));
       const a = pantryQty[k];
       if (a) a.forEach(function (n, t) { if (n) { b.appendChild(qDot(t, "●")); b.appendChild(el("span", "bq-n", String(n))); } });
-      b.appendChild(el("span", "bq-x", "✕"));
-      b.addEventListener("click", function () { setPantry(k, false); });
+      b.addEventListener("click", function () { editK = editK === k ? null : k; renderCookIngredients(); });
       bi.appendChild(b);
     });
   }
@@ -1720,13 +1718,13 @@
     });
     $("shop-empty").hidden = rows.length > 0;
     $("shop-empty").textContent = wanted.length ? "No ingredients known for these dishes yet." : "Add the dishes you want: what they need shows here.";
-    // Add dishes: shown only once you type. Learned recipes first, then the ones not learned yet (lighter).
+    // Add dishes: shown only once you type. Learned recipes only (like Craft's Add pieces).
     const q = ($("want-search").value || "").trim().toLowerCase();
     const add = $("want-add");
     add.replaceChildren();
     const names = new Set(wanted.map(function (w) { return w.n; }));
-    const pool = !q ? [] : available("recipes").filter(function (r) { return !names.has(r.name) && !r.mystery && !r.feast && r.name.toLowerCase().indexOf(q) !== -1; })
-      .sort(function (a, b) { const la = caught.recipes.has(a.name) ? 0 : 1, lb = caught.recipes.has(b.name) ? 0 : 1; return la - lb || a.name.localeCompare(b.name); });
+    const pool = !q ? [] : learnedRecipes().filter(function (r) { return !names.has(r.name) && !r.mystery && !r.feast && r.name.toLowerCase().indexOf(q) !== -1; })
+      .sort(function (a, b) { return a.name.localeCompare(b.name); });
     pool.forEach(function (r) {
       const known = caught.recipes.has(r.name);
       const li = el("li", "want-add-row" + (known ? "" : " unlearned"));

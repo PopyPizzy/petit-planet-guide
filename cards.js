@@ -719,6 +719,7 @@
       bi.appendChild(b);
     });
     A.uncWarn(bi, items.filter(function (m) { return haveOf(m) === Infinity; }));
+    $("tb-clear").hidden = !items.length;
     // editor
     const ed = $("tb-edit");
     ed.replaceChildren();
@@ -893,6 +894,12 @@
       return cardRow(x.c, { state: "short", info: sellText(x.c), status: craftStatus(x.res), onX: function () { hideCard(x.c); }, onCooked: function () { craftedOne(x.c.slug); } });
     }));
     $("xalmost-title").hidden = !almost.length;
+    const jump = $("xcan-jump");
+    jump.hidden = !any;
+    jump.textContent = can.length
+      ? "See the " + can.length + (can.length === 1 ? " piece" : " pieces") + " I can craft ↓"
+      : almost.length ? "See " + almost.length + " almost there ↓" : "Nothing to craft yet — add more";
+    jump.disabled = !can.length && !almost.length;
     renderHiddenC($("xhidden"));
   }
   function wantSlugs() { return Object.keys(list()).filter(function (s) { return BYC[s] && list()[s] > 0; }); }
@@ -1004,6 +1011,15 @@
     });
     if ($("xw-search")) $("xw-search").addEventListener("input", renderXWant);
     if ($("xcan-q")) $("xcan-q").addEventListener("input", renderXHave);
+    // Clear all: everything in the toolbox, picked flowers (shared with Dye) and crops (shared with the Cook basket) too.
+    $("tb-clear").addEventListener("click", function () {
+      allMats().forEach(function (m) { if (haveOf(m) != null) removeHave(m); });
+      tbEdit = null; save();
+    });
+    $("xcan-jump").addEventListener("click", function () {
+      const target = $("xcan").children.length ? $("xcan").previousElementSibling.previousElementSibling : $("xalmost-title");
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
     A.onChange(function () { if (craftVisible()) renderCraft(); });
   }
 

@@ -318,7 +318,7 @@
       <div id="basket-home">
       <div class="panel" id="basket-panel">
         <h2><span data-ico="sparkle"></span>My ingredients</h2>
-        <p class="hint">Tick what you have; tap a ticked one again to set how many and their colour. Tap an item in the basket to remove it.</p>
+        <p class="hint">Tick what you have, then tap an item in the basket to set how many and their colour, or to remove it.</p>
         <div class="basket" id="cook-basket">
           <div class="basket-head"><span class="basket-title">In my basket</span>
             <button type="button" class="btn small light" id="cook-clear">Clear all</button></div>
@@ -386,13 +386,15 @@
             <h2><span data-ico="furniture"></span>My materials</h2>
             <p class="hint">Tick what you have, then tap an item in the toolbox to set how many. Flowers are picked flowers (shared with Dye, not the stems in My beds) and crops with the Cook basket.</p>
             <div class="basket" id="tb-box">
-              <div class="basket-head"><span class="basket-title">In my toolbox</span></div>
+              <div class="basket-head"><span class="basket-title">In my toolbox</span>
+                <button type="button" class="btn small light" id="tb-clear">Clear all</button></div>
               <div class="basket-items" id="tb-items"></div>
               <div class="basket-edit" id="tb-edit" hidden></div>
               <div class="made" id="tb-made" hidden></div>
             </div>
             <div class="ing-tabs" id="tb-tabs" role="tablist" aria-label="Material group"></div>
             <div id="tb-mats"></div>
+            <button type="button" class="btn jump" id="xcan-jump"></button>
           </div>
         </div>
         <h2 class="section-title"><span data-ico="sparkle"></span>You can craft</h2>
