@@ -1837,10 +1837,17 @@
       for (let i = can.length - 1; i >= 0; i--) if (!hasFx(can[i])) can.splice(i, 1);
       for (let i = almost.length - 1; i >= 0; i--) if (!hasFx(almost[i].r)) almost.splice(i, 1);
     }
-    // Search box over the two lists: dish name
+    // Search box over the two lists: dish name or one of its ingredients.
+    // A specific ingredient also finds the general slots it fills ("apple" finds Fruit dishes).
     const cq = $("cook-q") ? $("cook-q").value.trim().toLowerCase() : "";
     if (cq) {
-      const hit = function (r) { return r.name.toLowerCase().indexOf(cq) !== -1; };
+      const fills = new Set();
+      Object.keys(PARENTS).forEach(function (k) { if (k.toLowerCase().indexOf(cq) !== -1) PARENTS[k].forEach(function (p) { fills.add(p); }); });
+      const hit = function (r) {
+        return r.name.toLowerCase().indexOf(cq) !== -1 || r.ingredients.some(function (s) {
+          return s.toLowerCase().indexOf(cq) !== -1 || parseSlot(s).options && parseSlot(s).options.some(function (o) { return fills.has(o); });
+        });
+      };
       for (let i = can.length - 1; i >= 0; i--) if (!hit(can[i])) can.splice(i, 1);
       for (let i = almost.length - 1; i >= 0; i--) if (!hit(almost[i].r)) almost.splice(i, 1);
     }
