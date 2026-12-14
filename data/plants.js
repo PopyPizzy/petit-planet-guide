@@ -57,4 +57,4 @@ window.PP_DATA.plants = {
   ["Enoki Mushroom","enoki-mushroom"]]};
 
 // Fruit (from the owner's in-game Omnidex, Dec 2026): all grey grade. Pictures cut from the owner's inventory screenshots.
-window.PP_DATA.plants.fruit = [["Apple", "fruit-apple"], ["Avocado", null], ["Bamboo Shoot", "fruit-bamboo-shoot"], ["Cactus Fruit", "fruit-cactus-fruit"], ["Mango", "fruit-mango"], ["Plum", "fruit-plum"]];
+window.PP_DATA.plants.fruit = [["Apple", "fruit-apple"], ["Avocado", "fruit-avocado"], ["Bamboo Shoot", "fruit-bamboo-shoot"], ["Cactus Fruit", "fruit-cactus-fruit"], ["Mango", "fruit-mango"], ["Plum", "fruit-plum"]];
