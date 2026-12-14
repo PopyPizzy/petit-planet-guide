@@ -478,19 +478,28 @@
     });
     return out.sort(function (a, b) { return (b.love ? 1 : 0) - (a.love ? 1 : 0); });
   }
+  const GIFT_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 10.2h7.1v10.3H6.2A2.2 2.2 0 0 1 4 18.3Zm8.9 0H20v8.1a2.2 2.2 0 0 1-2.2 2.2h-4.9ZM3 7.6A1.6 1.6 0 0 1 4.6 6h14.8A1.6 1.6 0 0 1 21 7.6v.9a.9.9 0 0 1-.9.9H3.9a.9.9 0 0 1-.9-.9ZM12 6c-1.3-2.6-3.4-3.6-4.8-3a1.8 1.8 0 0 0-.2 3Zm0 0c1.3-2.6 3.4-3.6 4.8-3a1.8 1.8 0 0 1 .2 3Z"/></svg>';
   function giftIdeas(n) {
-    const box = el("div", "nb-ideas");
+    const box = el("div", "nb-ideas" + (n.galaxy ? " g-" + n.galaxy : ""));
     const day = window.PPHome && window.PPHome.dayKey ? window.PPHome.dayKey() : "";
     let gx = A.settings.giftX;
     if (!gx || gx.day !== day) gx = A.settings.giftX = { day: day, x: {} };
     const IC = window.PPInspo;
+    // [key, label, ideas, empty text, add (or null), add label, already on the list?, what Gift takes out of your inventory]
     const lines = [
       ["dish", "Dish", A.dishGiftIdeas ? A.dishGiftIdeas(n) : [], "No dish you've learned that " + n.name + " loves or likes yet.",
-        function (it) { if (A.wantDish) A.wantDish(it.name); }, "Add to Cook › I want"],
+        function (it) { if (A.wantDish) A.wantDish(it.name); }, "Add to Cook › I want",
+        function (it) { return A.wantedDishes ? A.wantedDishes().indexOf(it.name) !== -1 : false; },
+        function (it) { const m = A.madeNames ? A.madeNames() : {}; return m[it.name] ? { kind: "dish", key: it.name } : null; }],
       ["craft", "Craft", IC && IC.pieceGiftIdeas ? IC.pieceGiftIdeas(n) : [], "No Inspo Card you own makes something " + n.name + " loves or likes yet.",
-        function (it) { if (IC.wantPiece) IC.wantPiece(it.c.slug); }, "Add to Craft › I want"],
-      ["item", "Item", itemGiftIdeas(n), "Nothing in your Omnidex, wardrobe or furniture that " + n.name + " loves or likes yet.", null, null]
+        function (it) { if (IC.wantPiece) IC.wantPiece(it.c.slug); }, "Add to Craft › I want",
+        function (it) { return IC.wantedPieces ? IC.wantedPieces().indexOf(it.c.slug) !== -1 : false; },
+        function (it) { const sh = IC.shelf ? IC.shelf() : {}; return sh[it.c.slug] > 0 ? { kind: "piece", key: it.c.slug } : null; }],
+      ["item", "Item", itemGiftIdeas(n), "Nothing in your Omnidex, wardrobe or furniture that " + n.name + " loves or likes yet.", null, null, null,
+        function (it) { return A.basketHas && A.basketHas(it.name) ? { kind: "basket", key: it.name } : null; }]
     ];
+    const done = gifted(n.slug);
+    if (done) box.appendChild(el("p", "nb-idea-done", "✓ Gift given today" + ". Tap the gift again to undo."));
     lines.forEach(function (L) {
       const key = "card-" + L[0] + ":" + n.slug, all = L[2];
       let skip = gx.x[key] || 0;
@@ -503,7 +512,19 @@
       t.appendChild(el("b", null, it.name));
       t.appendChild(el("span", "gift-why", (it.love ? "♥ Loves it" : "Likes " + it.cat) + (it.info ? " · " + it.info : "")));
       row.appendChild(t);
-      if (L[4]) row.appendChild(btn("btn small", "+ Add", L[5] + ": " + it.name, function () { L[4](it); A.saveSettings(); }));
+      if (L[4]) {
+        const on = L[6](it);
+        const ab = btn("btn small" + (on ? " light" : ""), on ? "Added ✓" : "+ Add", L[5] + ": " + it.name, function () { L[4](it); A.saveSettings(); box.replaceWith(giftIdeas(n)); });
+        ab.disabled = on;
+        row.appendChild(ab);
+      }
+      // Gift: ticks today's gift for this Neighbor (counts in their Journey) and takes it out of your inventory if it's there
+      const gb = btn("nb-giftbtn" + (done ? " on" : ""), null, done ? "Undo today's gift to " + n.name : "Give " + it.name + " to " + n.name, function () {
+        if (done) setGift(n.slug, false); else setGift(n.slug, true, L[7](it));
+      });
+      gb.setAttribute("aria-pressed", done ? "true" : "false");
+      gb.innerHTML = GIFT_SVG;
+      row.appendChild(gb);
       if (all.length > 1) row.appendChild(btn("gift-x", "✕", "Show the next " + L[1].toLowerCase() + " for " + n.name, function () {
         gx.x[key] = (skip + 1) % all.length; A.saveSettings(); box.replaceWith(giftIdeas(n));
       }));

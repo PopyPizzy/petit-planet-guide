@@ -2681,3 +2681,14 @@ button.lv-pic { cursor: pointer; }
 .nb-idea { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 14px; background: var(--panel-2); }
 .nb-idea.ready { box-shadow: inset 3px 0 0 var(--green-deep); }
 .nb-idea-k { flex: none; width: 3.4em; font-size: .72rem; font-weight: 900; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+/* v233: Gift button on each idea: a gift box on a round button in the galaxy's colour (the Neighbor's galaxy, else yours) */
+.nb-ideas { --gb: var(--green-deep); }
+.nb-ideas.g-hexia { --gb: var(--hexia-deep); }
+.nb-ideas.g-taffeh { --gb: var(--taffeh-deep); }
+.nb-giftbtn { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center;
+  background: var(--gb); color: #fff7e2; cursor: pointer; box-shadow: inset 0 -2px 0 rgba(0,0,0,.18); }
+.nb-giftbtn svg { width: 22px; height: 22px; }
+.nb-giftbtn.on { background: var(--panel); color: var(--gb); box-shadow: inset 0 0 0 2px var(--gb); }
+.nb-giftbtn:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+.nb-idea .btn.small[disabled] { opacity: .75; }
+.nb-idea-done { margin: 0; font-size: .8rem; font-weight: 800; color: var(--gb); }
