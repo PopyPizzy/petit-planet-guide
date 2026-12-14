@@ -228,9 +228,7 @@
     order.forEach(function (n) {
       const p = P(n.slug), g = p.lives ? 0 : p.met ? 1 : 2;
       if (g !== lastGroup) {
-        const gt = el("h2", "section-title nb-group", ["Living on my planet", "Met", "Not met yet"][g]);
-        gt.insertBefore(A.icon("sparkle"), gt.firstChild);
-        root.appendChild(gt);
+        root.appendChild(el("h2", "section-title nb-group", ["Living on my planet", "Met", "Not met yet"][g]));
         lastGroup = g;
       }
       root.appendChild(card(n));
