@@ -392,10 +392,9 @@
       p2.appendChild(el("b", null, "Loves: "));
       n.loved.forEach(function (name, i) {
         if (i) p2.appendChild(document.createTextNode(", "));
-        p2.appendChild(el("span", haveIt(name) ? "have" : null, name));
+        p2.appendChild(document.createTextNode(name));
       });
       gf.appendChild(p2);
-      gf.appendChild(el("p", "hint", "Underlined: you can make or already have it."));
     }
     // Likes and dislikes are kinds of things (colours, styles, dish types), shown as chips
     [["Likes", n.liked, ""], ["Dislikes", n.disliked || [], " no"]].forEach(function (g) {
@@ -693,14 +692,6 @@
   }
   function fmtDay(md) { const m = /^(\d\d)-(\d\d)$/.exec(md); return m ? +m[2] + " " + MONTHS[+m[1] - 1] : md; }
   // Something you can make (a learned recipe) or have caught / grown.
-  function haveIt(name) {
-    try {
-      if (A.learnedRecipes().indexOf(name) !== -1) return true;
-      if (A.isDone && A.isDone(name)) return true;
-    } catch (e) { /* ignore */ }
-    return false;
-  }
-
   // ---------- Home panel ----------
   function renderHome() {
     const box = $("home-nb");

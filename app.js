@@ -1837,6 +1837,13 @@
       for (let i = can.length - 1; i >= 0; i--) if (!hasFx(can[i])) can.splice(i, 1);
       for (let i = almost.length - 1; i >= 0; i--) if (!hasFx(almost[i].r)) almost.splice(i, 1);
     }
+    // Search box over the two lists: dish name
+    const cq = $("cook-q") ? $("cook-q").value.trim().toLowerCase() : "";
+    if (cq) {
+      const hit = function (r) { return r.name.toLowerCase().indexOf(cq) !== -1; };
+      for (let i = can.length - 1; i >= 0; i--) if (!hit(can[i])) can.splice(i, 1);
+      for (let i = almost.length - 1; i >= 0; i--) if (!hit(almost[i].r)) almost.splice(i, 1);
+    }
     const byStr = function (a, b) { const x = strengthOf(a), y = strengthOf(b); return (y == null ? -1 : y) - (x == null ? -1 : x) || a.name.localeCompare(b.name); };
     can.sort(byStr);
     almost.sort(function (a, b) { return byStr(a.r, b.r); });
@@ -1848,6 +1855,7 @@
     }));
     $("cook-can-empty").textContent = !learned.length
       ? "No learned recipes yet. In Omnidex → Recipes, tick a recipe once you've cooked it: what you can cook shows here."
+      : cq && pantry.size ? "No dish you can cook matches \u201C" + $("cook-q").value.trim() + "\u201D."
       : pantry.size ? "Nothing yet with these ingredients." : "Tick some ingredients to see what you can cook.";
     fillList($("cook-almost"), null, almost.map(function (a) {
       let st;
@@ -2414,6 +2422,7 @@
       Object.keys(D.fxInfo || {}).forEach(function (k) { const o = el("option", null, k); o.value = k; sel.appendChild(o); });
       sel.addEventListener("change", renderCook);
     })();
+    if ($("cook-q")) $("cook-q").addEventListener("input", renderCook);
     $("cook-clear").addEventListener("click", function () {
       pantry.clear(); save(STORE_COOK, []);
       Object.keys(pantryQty).forEach(function (k) { delete pantryQty[k]; }); save(STORE_COOK_QTY, pantryQty);

@@ -937,6 +937,7 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 /* ---------- Best sale ---------- */
 .cook-seg { margin-top: 2px; }
 .sale-search { margin: 4px 0 4px; }
+.list-search { margin: 0 0 10px; min-height: 42px; }
 #sale-q { margin-top: 10px; }
 .sale-count { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-weight: 800; font-size: 0.9rem; color: var(--muted); }
 .stepper { display: flex; align-items: center; gap: 6px; }
@@ -1465,7 +1466,6 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .nb-kt { flex: 1; }
 .nb-cost { font-weight: 900; white-space: nowrap; }
 .nb-gifts { margin: 0; font-size: .88rem; }
-.nb-gifts .have { text-decoration: underline; text-decoration-color: var(--green-deep); text-decoration-thickness: 2px; }
 .nb-luca { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .nb-luca li { display: flex; gap: 10px; align-items: center; }
 .nb-luca li:not(.got) b { color: var(--muted); }
