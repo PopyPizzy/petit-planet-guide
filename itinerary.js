@@ -656,6 +656,7 @@
     window.PPHome.drawTasks(ml, mi, { desc: desc, after: homeAfter });
     const mDone = mi.filter(function (t) { return window.PPHome.isDone(t.id); }).length;
     const ms = el("summary", "section-title", "Must-do");
+    ms.insertBefore(A.icon("sparkle"), ms.firstChild);
     ms.appendChild(el("span", "td-count", " " + mDone + "/" + ml.children.length));
     md.appendChild(ms);
     md.appendChild(ml);
