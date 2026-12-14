@@ -156,6 +156,7 @@
     document.querySelectorAll("#furn-show button").forEach(function (b) { b.classList.toggle("active", b.dataset.show === show); });
     const pr = progress(), sd = setsDone();
     $("furn-count").textContent = "Pieces " + pr.n + "/" + pr.total;
+    if (A.refreshPill) A.refreshPill();
     $("furn-sets").textContent = "Complete sets " + sd.n + "/" + sd.total;
     if (window.PPInspo) { const c = window.PPInspo.counts(); $("furn-cards").textContent = "Inspo Cards owned " + c.learned + "/" + c.total; }
     const host = $("furn-groups");

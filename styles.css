@@ -698,6 +698,8 @@ select:focus, input:focus { outline: none; border-color: var(--gold); }
   background: var(--pill); color: var(--pill-text);
 }
 .who { display: grid; gap: 8px; min-width: 0; }
+.who-field { display: grid; gap: 0; min-width: 0; }
+.who-label { font-size: 0.75rem; font-weight: 800; color: var(--muted); letter-spacing: .02em; }
 .profile .name-input {
   font: inherit; font-size: 1.35rem; font-weight: 900;
   color: var(--text);
@@ -1126,7 +1128,8 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .plant-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px 4px; }
 .plant { font: inherit; color: var(--text); background: none; border: 0; padding: 0; display: grid; justify-items: center; gap: 3px; cursor: pointer; min-width: 0; grid-template-columns: minmax(0, 1fr); }
 /* a name wider than its column (Dreamcrown) spills evenly on both sides, so the pods stay evenly spaced */
-.plant-grid .plant-name { justify-self: center; width: max-content; max-width: calc(100% + 12px); }
+.plant-grid:not(.wgrid) .plant-name { justify-self: center; width: max-content; max-width: calc(100% + 12px); }
+.wgrid .plant-name { max-width: 100%; overflow-wrap: anywhere; }
 .ppod { position: relative; width: 54px; height: 48px; border-radius: 50% / 46%; display: grid; place-items: center;
   background: linear-gradient(180deg, #fbf8ec 0%, #f5f1e1 50%, var(--pod-base) 100%); box-shadow: inset 0 -2px 0 rgba(107,74,46,.08); }
 .ppod img { width: 50px; height: 40px; object-fit: contain; }
@@ -2694,3 +2697,9 @@ button.lv-pic { cursor: pointer; }
 .nb-idea-done { margin: 0; font-size: .8rem; font-weight: 800; color: var(--gb); }
 .nb-giftbtn[disabled] { opacity: .35; cursor: default; }
 .nb-idea-done .linkish { font-size: inherit; }
+
+/* v240: full-screen layers follow the visible screen (svh), with vh kept for older browsers */
+body { min-height: 100svh; }
+.craft-sheet { max-height: 82svh; }
+.ob-card { max-height: 92svh; }
+@media (prefers-color-scheme: dark) { body::before { height: 100svh; } }

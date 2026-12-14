@@ -838,7 +838,7 @@
     const next = m.steps.find(function (s) { return pts < s; });
     const head = el("div", "ms-head");
     head.appendChild(withIcon("span", "ms-title", "sparkle", "Collection progress"));
-    head.appendChild(el("span", "ppill", pts + " / " + (next || last)));
+    head.appendChild(el("span", "ppill", next ? "Next reward at " + next : "All rewards earned"));   // the header pill has the caught/total
     const track = el("div", "ms-track");
     const fill = el("span", "ms-fill");
     fill.style.width = Math.min(100, (pts / last) * 100) + "%";
@@ -1069,9 +1069,20 @@
     $("col-empty").hidden = items.length > 0;
     renderMilestones();
 
-    const p = progressOf(currentCat);
+    refreshPill();
+  }
+  // The % pill in the top bar, on every Omnidex page (Fish, Bugs, Shore, Recipes, Plants, Wardrobe, Furniture, Vignettes).
+  function refreshPill() {
+    const v = currentView;
+    let p = null;
+    if (v === "collection") p = progressOf(currentCat);
+    else if (v === "plants" && window.PPPlants) p = window.PPPlants.progress();
+    else if (v === "wardrobe" && window.PPWardrobe) p = window.PPWardrobe.progress();
+    else if (v === "furniture" && window.PPFurniture) p = window.PPFurniture.progress();
+    else if (v === "vignettes" && window.PPVignettes) { const n = window.PPVignettes.count(), t = window.PPVignettes.total(); p = { n: n, total: t, pct: t ? Math.round(n / t * 100) : 0 }; }
     const pill = $("progress");
-    pill.replaceChildren.apply(pill, Array.from(ppill(p).childNodes));
+    pill.hidden = !p;
+    if (p) pill.replaceChildren.apply(pill, Array.from(ppill(p).childNodes));
   }
 
   function addSecret() {
@@ -1924,7 +1935,7 @@
       const x = a.est && a.est.total, y = b.est && b.est.total;
       return (y == null ? -1 : y) - (x == null ? -1 : x) || a.r.name.localeCompare(b.r.name);
     });
-    $("bb-title").textContent = pantry.size ? "Best dishes from my basket" : "Your best known dishes";
+    $("bb-title").textContent = pantry.size ? "Best dishes from my basket" : "Best dishes from my learned recipes";
     fillList(list, empty, rows.slice(0, pantry.size ? 50 : 10).map(function (x) {
       const price = x.est && x.est.total != null ? "Sells for " + (x.est.est ? "about " : "") + fmt(x.est.total) : "Price not known yet";
       return dishRow(x.r, { state: x.d ? "ok" : "", info: x.d ? price + " · " + timesText(timesCan(x.r)) : price,
@@ -1998,7 +2009,7 @@
     if (better) nodes.unshift(el("li", "better-learn", "★ Better once learned: " + better.r.name + " — " +
       (better.ratio === Infinity ? "free" : (Math.round(better.ratio * 100) / 100) + " Strength per Dough") + " (Strength +" + better.str + ")"));
     fillList(list, empty, nodes);
-    empty.textContent = it ? "None of your learned dishes" + (fxPick ? " with this effect" : "") + " uses " + it.name + (qs.length ? " at this quality." : ".") : strPick.item ? "Nothing by that name." : learnedRecipes().length ? "No learned dish with this effect." : "No learned recipes yet. In Omnidex → Recipes, tick a recipe once you've cooked it.";
+    empty.textContent = it ? "None of your learned recipes" + (fxPick ? " with this effect" : "") + " uses " + it.name + (qs.length ? " at this quality." : ".") : strPick.item ? "Nothing by that name." : learnedRecipes().length ? "No learned recipe with this effect." : "No learned recipes yet. In Omnidex → Recipes, tick a recipe once you've cooked it.";
   }
   const STORE_STR = "pp.strength.v1";
   const strPick = Object.assign({ item: "", q: 1 }, load(STORE_STR, {}));
@@ -2170,7 +2181,7 @@
     if (name === "dough") { renderBasketBest(); if (window.PPInspo && window.PPInspo.renderBest) window.PPInspo.renderBest(); }
     if (name === "craft" && window.PPInspo && window.PPInspo.renderCraft) window.PPInspo.renderCraft();
     if (name === "cook" && cookMode === "strength") renderStrength();
-    $("progress").hidden = name !== "collection";
+    refreshPill();
     shownCat = name === "collection" ? currentCat : shownCat;
     $("nav-back").hidden = !navStack.length;
     window.scrollTo(0, 0);
@@ -2537,7 +2548,7 @@
     serverOffset: SERVER_UTC_OFFSET,
     icon: icon,
     // for home.js and plants.js
-    el: el, showView: showView, avatarSrc: avatarSrc, setOf: setOf, setState: setState, isDone: isDone,
+    el: el, showView: showView, refreshPill: refreshPill, avatarSrc: avatarSrc, setOf: setOf, setState: setState, isDone: isDone,
     tradeButton: tradeButton, tradeUrl: TRADE_URL,
     isIslet: isIslet, isletName: isletName, isletsFor: isletsFor, isletType: isletType, zoneLabel: ZONE_LABEL,
     seasons: SEASONS, seasonNow: seasonNow, seasonById: seasonById, seasonOf: seasonOf, seasonBadge: seasonBadge, seasonPill: seasonPill, qualityMarks: qualityMarks,

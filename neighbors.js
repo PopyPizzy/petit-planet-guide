@@ -486,7 +486,7 @@
     const IC = window.PPInspo;
     // [key, label, ideas, empty text, add (or null), add label, already on the list?, what Gift takes out of your inventory]
     const lines = [
-      ["dish", "Dish", A.dishGiftIdeas ? A.dishGiftIdeas(n) : [], "No dish you've learned that " + n.name + " loves or likes yet.",
+      ["dish", "Dish", A.dishGiftIdeas ? A.dishGiftIdeas(n) : [], "No recipe you've learned makes a dish " + n.name + " loves or likes yet.",
         function (it) { if (A.wantDish) A.wantDish(it.name); }, "Add to Cook › I want",
         function (it) { return A.wantedDishes ? A.wantedDishes().indexOf(it.name) !== -1 : false; },
         function (it) { const m = A.madeNames ? A.madeNames() : {}; return m[it.name] ? { kind: "dish", key: it.name } : it.ready ? { kind: "cook", key: it.name } : false; }],
@@ -699,7 +699,7 @@
     box.replaceChildren();
     const head = el("div", "hd-head");
     head.appendChild(el("h2", null, "Neighbors"));
-    head.appendChild(el("span", "count", "Met " + metList().length + "/" + N.list.length + " · Residents " + residents().length + "/" + spaces()));
+    head.appendChild(el("span", "count", "Residents " + residents().length + "/" + spaces() + " · Met " + metList().length + "/" + N.list.length));
     box.appendChild(head);
     const row = btn("nb-faces", null, "Open Neighbors", function () { A.showView("neighbors"); });
     residents().forEach(function (n) {

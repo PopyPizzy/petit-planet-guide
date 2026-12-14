@@ -151,6 +151,7 @@
     document.querySelectorAll("#ward-show button").forEach(function (b) { b.classList.toggle("active", b.dataset.show === show); });
     const pr = progress(), sd = setsDone();
     $("ward-count").textContent = (nb ? nb.name + "'s pieces " : "Pieces ") + pr.n + "/" + pr.total;
+    if (A.refreshPill) A.refreshPill();
     $("ward-sets").textContent = nb ? "" : "Complete sets " + sd.n + "/" + sd.total;
     const host = $("ward-groups");
     host.replaceChildren();
