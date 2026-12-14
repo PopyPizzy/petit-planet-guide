@@ -385,16 +385,16 @@
     // Gifts
     const gf = el("div", "nb-sec");
     gf.appendChild(el("h3", null, "Gifts"));
+    if (n.loved.length || n.liked.length) gf.appendChild(giftIdeas(n));
     if (!n.loved.length && !n.liked.length) gf.appendChild(el("p", "hint", "Gift lists are on their way from NiaDB."));
     if (n.loved.length) {
       const p2 = el("p", "nb-gifts");
       p2.appendChild(el("b", null, "Loves: "));
       n.loved.forEach(function (name, i) {
         if (i) p2.appendChild(document.createTextNode(", "));
-        p2.appendChild(el("span", haveIt(name) ? "have" : null, name));
+        p2.appendChild(document.createTextNode(name));
       });
       gf.appendChild(p2);
-      gf.appendChild(el("p", "hint", "Underlined: you can make or already have it."));
     }
     // Likes and dislikes are kinds of things (colours, styles, dish types), shown as chips
     [["Likes", n.liked, ""], ["Dislikes", n.disliked || [], " no"]].forEach(function (g) {
@@ -409,6 +409,140 @@
 
     c.appendChild(body);
     return c;
+  }
+  // ---------- gift ideas on the card: one dish, one craft, one item as it is ----------
+  // Each line: the best idea first (something they love, else something they like; what you can make now first).
+  // ✕ shows the next one; skips are kept for the day in settings.giftX, like Cook › I want.
+  const COLOURS = ["Black", "White", "Red", "Orange", "Yellow", "Green", "Teal", "Blue", "Purple", "Pink", "Brown", "Grey", "Gold"];
+  const ITEM_TYPE = {
+    "Dress": function (p) { return p.type === "onepiece" && /Dress|Gown|Nightgown|Robe|Qipao|Hanfu/.test(p.name); },
+    "Headwear": function (p) { return /Hat|Cap\b|Beret|Hood|Crown|Headband|Helmet|Beanie|Bonnet|Hairpin|Hair Clip|Tiara|Headdress|Bandana/.test(p.name); },
+    "Glasses": function (p) { return /Glasses|Spectacles|Goggles|Monocle/.test(p.name); }
+  };
+  const FURN_TYPE = { "Bathtub": /Bathtub|Bath Tub/, "Fridge": /Fridge|Refrigerator/, "Plushie": /Plush/, "Water Feature": /Fountain|Pond|Waterfall|Aquarium/,
+    "Farm Decor": /Scarecrow|Haystack|Hay Bale|Windmill|Wheelbarrow|Farm/, "Street Decor": /Streetlamp|Street Lamp|Signpost|Mailbox|Street/ };
+  function colourLike(text, liked, disliked) {
+    const words = COLOURS.filter(function (c) { return new RegExp("\\b" + c + "\\b").test(text); });
+    if (words.some(function (c) { return disliked.indexOf(c) !== -1; })) return false;
+    if (words.length > 1 && liked.indexOf("Multicolor") !== -1) return "Multicolor";
+    return words.filter(function (c) { return liked.indexOf(c) !== -1; })[0] || null;
+  }
+  // Things you give as they are: Omnidex creatures and plants you've registered, clothes you own, furniture you own that isn't crafted.
+  function itemGiftIdeas(n) {
+    const loved = n.loved || [], liked = n.liked || [], dis = n.disliked || [], out = [], seen = {};
+    const add = function (name, love, cat, from) { if (seen[name]) return; seen[name] = 1; out.push({ name: name, love: love, cat: cat, info: from }); };
+    // Plants (crops, fruit, flowers, wild plants, mushrooms) registered in the Omnidex
+    const reg = A.settings.plants || {}, PL = window.PP_DATA.plants || {};
+    const fruit = (PL.fruit || []).map(function (e) { return e[0]; });
+    const flowers = []; (PL.flowers || []).forEach(function (g) { g[1].forEach(function (e) { flowers.push(e[1]); }); });
+    Object.keys(reg).forEach(function (name) {
+      if (!reg[name] || /^\?\?\?/.test(name)) return;
+      if (loved.indexOf(name) !== -1) { add(name, true, null, "in your Omnidex"); return; }
+      if (fruit.indexOf(name) !== -1 && liked.indexOf("Tree Fruit") !== -1 && !/Bamboo|Cactus/.test(name)) add(name, false, "Tree Fruit", "fruit in your Omnidex");
+      else if (/Bamboo/.test(name) && liked.indexOf("Bamboo") !== -1) add(name, false, "Bamboo", "in your Omnidex");
+      else if (flowers.indexOf(name) !== -1) {
+        const c = colourLike(name, liked, dis);
+        if (liked.indexOf("Flower") !== -1 && c !== false) add(name, false, "Flower", "flower in your Omnidex");
+        else if (c) add(name, false, c, "flower in your Omnidex");
+      }
+    });
+    // Creatures caught
+    const D = A.data, C = A.caught;
+    [["fish", "Aquatic Creature"], ["bugs", null], ["shore", "Shore-Dweller"]].forEach(function (k) {
+      if (!D[k[0]] || !C[k[0]] || (k[1] && dis.indexOf(k[1]) !== -1)) return;
+      D[k[0]].forEach(function (it) {
+        if (!C[k[0]].has(it.name)) return;
+        if (loved.indexOf(it.name) !== -1) add(it.name, true, null, "caught");
+        else if (k[1] && liked.indexOf(k[1]) !== -1) add(it.name, false, k[1], "caught");
+        else if (k[0] === "bugs" && liked.indexOf("Beetle") !== -1 && /Beetle|Kabuto/.test(it.name)) add(it.name, false, "Beetle", "caught");
+      });
+    });
+    // Furniture you own that has no craft recipe
+    const F = window.PPFurniture;
+    if (F && F.pieces) F.pieces().forEach(function (p) {
+      if (p.craft || !F.owned(p.slug)) return;
+      if (loved.indexOf(p.name) !== -1) { add(p.name, true, null, "furniture you own"); return; }
+      const k = Object.keys(FURN_TYPE).filter(function (x) { return liked.indexOf(x) !== -1 && FURN_TYPE[x].test(p.name + " " + (p.sub || "")); })[0];
+      if (k && dis.indexOf(k) === -1) add(p.name, false, k, "furniture you own");
+    });
+    // Clothes you own (not your starting outfit's basics: those count as owned for everyone)
+    const W = window.PPWardrobe;
+    if (W && W.pieces) W.pieces().forEach(function (p) {
+      if (!A.settings.wardrobe || !A.settings.wardrobe[p.slug]) return;
+      if (loved.indexOf(p.name) !== -1) { add(p.name, true, null, "clothes you own"); return; }
+      const c = colourLike(p.color || "", liked, dis);
+      if (c === false) return;
+      const k = Object.keys(ITEM_TYPE).filter(function (x) { return liked.indexOf(x) !== -1 && ITEM_TYPE[x](p); })[0];
+      if (k || c) add(p.name, false, k || c, "clothes you own");
+    });
+    return out.sort(function (a, b) { return (b.love ? 1 : 0) - (a.love ? 1 : 0); });
+  }
+  const GIFT_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 10.2h7.1v10.3H6.2A2.2 2.2 0 0 1 4 18.3Zm8.9 0H20v8.1a2.2 2.2 0 0 1-2.2 2.2h-4.9ZM3 7.6A1.6 1.6 0 0 1 4.6 6h14.8A1.6 1.6 0 0 1 21 7.6v.9a.9.9 0 0 1-.9.9H3.9a.9.9 0 0 1-.9-.9ZM12 6c-1.3-2.6-3.4-3.6-4.8-3a1.8 1.8 0 0 0-.2 3Zm0 0c1.3-2.6 3.4-3.6 4.8-3a1.8 1.8 0 0 1 .2 3Z"/></svg>';
+  function giftIdeas(n) {
+    const box = el("div", "nb-ideas" + (n.galaxy ? " g-" + n.galaxy : ""));
+    const day = window.PPHome && window.PPHome.dayKey ? window.PPHome.dayKey() : "";
+    let gx = A.settings.giftX;
+    if (!gx || gx.day !== day) gx = A.settings.giftX = { day: day, x: {} };
+    const IC = window.PPInspo;
+    // [key, label, ideas, empty text, add (or null), add label, already on the list?, what Gift takes out of your inventory]
+    const lines = [
+      ["dish", "Dish", A.dishGiftIdeas ? A.dishGiftIdeas(n) : [], "No dish you've learned that " + n.name + " loves or likes yet.",
+        function (it) { if (A.wantDish) A.wantDish(it.name); }, "Add to Cook › I want",
+        function (it) { return A.wantedDishes ? A.wantedDishes().indexOf(it.name) !== -1 : false; },
+        function (it) { const m = A.madeNames ? A.madeNames() : {}; return m[it.name] ? { kind: "dish", key: it.name } : it.ready ? { kind: "cook", key: it.name } : false; }],
+      ["craft", "Craft", IC && IC.pieceGiftIdeas ? IC.pieceGiftIdeas(n) : [], "No Inspo Card you own makes something " + n.name + " loves or likes yet.",
+        function (it) { if (IC.wantPiece) IC.wantPiece(it.c.slug); }, "Add to Craft › I want",
+        function (it) { return IC.wantedPieces ? IC.wantedPieces().indexOf(it.c.slug) !== -1 : false; },
+        function (it) { const sh = IC.shelf ? IC.shelf() : {}; return sh[it.c.slug] > 0 ? { kind: "piece", key: it.c.slug } : it.ready ? { kind: "craft", key: it.c.slug } : false; }],
+      ["item", "Item", itemGiftIdeas(n), "Nothing in your Omnidex, wardrobe or furniture that " + n.name + " loves or likes yet.", null, null, null,
+        function (it) { return A.basketHas && A.basketHas(it.name) ? { kind: "basket", key: it.name } : null; }]
+    ];
+    // One gift a day: once given, only the idea you gave stays ticked (tap it to undo); the others wait for tomorrow.
+    const done = gifted(n.slug), dd = today(), given = done && dd.idea ? dd.idea[n.slug] : null;
+    if (done) {
+      const msg = el("p", "nb-idea-done", "✓ Gift given today" + (given ? ": " + given.slice(given.indexOf(":") + 1) : "") + ". One gift a day. ");
+      if (!given) msg.appendChild(btn("linkish", "Undo", "Undo today's gift to " + n.name, function () { setGift(n.slug, false); }));
+      box.appendChild(msg);
+    }
+    lines.forEach(function (L) {
+      const key = "card-" + L[0] + ":" + n.slug, all = L[2];
+      let skip = gx.x[key] || 0;
+      if (skip >= all.length) skip = 0;
+      let it = all[skip];
+      // the idea you gave today stays on its line
+      if (given && given.indexOf(L[0] + ":") === 0) all.forEach(function (x) { if (L[0] + ":" + x.name === given) it = x; });
+      const row = el("div", "nb-idea" + (it && it.ready ? " ready" : ""));
+      row.appendChild(el("span", "nb-idea-k", L[1]));
+      const t = el("span", "gift-t");
+      if (!it) { t.appendChild(el("span", "gift-why", L[3])); row.appendChild(t); box.appendChild(row); return; }
+      t.appendChild(el("b", null, it.name));
+      t.appendChild(el("span", "gift-why", (it.love ? "♥ Loves it" : "Likes " + it.cat) + (it.info ? " · " + it.info : "")));
+      row.appendChild(t);
+      if (L[4]) {
+        const on = L[6](it);
+        const ab = btn("btn small" + (on ? " light" : ""), on ? "Added ✓" : "+ Add", L[5] + ": " + it.name, function () { L[4](it); A.saveSettings(); box.replaceWith(giftIdeas(n)); });
+        ab.disabled = on;
+        row.appendChild(ab);
+      }
+      // Gift: ticks today's gift for this Neighbor (counts in their Journey). A dish or piece already made is taken
+      // out; otherwise it's cooked or crafted now, taking the ingredients or materials (undo puts them back).
+      const id = L[0] + ":" + it.name, mine = done && given === id, take = L[7](it);
+      const gb = btn("nb-giftbtn" + (mine ? " on" : ""), null, mine ? "Undo today's gift to " + n.name : "Give " + it.name + " to " + n.name, function () {
+        if (mine) setGift(n.slug, false); else if (!done && take !== false) setGift(n.slug, true, take, id);
+      });
+      gb.setAttribute("aria-pressed", mine ? "true" : "false");
+      if ((done && !mine) || (!done && take === false)) {
+        gb.disabled = true;
+        gb.title = done ? "One gift a day: already given today" : L[0] === "dish" ? "Not enough in your basket to cook it" : "Not enough in your toolbox to craft it";
+      }
+      gb.innerHTML = GIFT_SVG;
+      row.appendChild(gb);
+      if (all.length > 1) row.appendChild(btn("gift-x", "✕", "Show the next " + L[1].toLowerCase() + " for " + n.name, function () {
+        gx.x[key] = (skip + 1) % all.length; A.saveSettings(); box.replaceWith(giftIdeas(n));
+      }));
+      box.appendChild(row);
+    });
+    return box;
   }
   const TALENT_ORDER = ["mining", "wood", "fishing", "bugs", "beach", "harvest"];
   const TALENT_NAME = { mining: "Mining", wood: "Woodcutting", fishing: "Fishing", bugs: "Bug catching", beach: "Beachcombing", harvest: "Harvesting" };
@@ -558,14 +692,6 @@
   }
   function fmtDay(md) { const m = /^(\d\d)-(\d\d)$/.exec(md); return m ? +m[2] + " " + MONTHS[+m[1] - 1] : md; }
   // Something you can make (a learned recipe) or have caught / grown.
-  function haveIt(name) {
-    try {
-      if (A.learnedRecipes().indexOf(name) !== -1) return true;
-      if (A.isDone && A.isDone(name)) return true;
-    } catch (e) { /* ignore */ }
-    return false;
-  }
-
   // ---------- Home panel ----------
   function renderHome() {
     const box = $("home-nb");
@@ -648,6 +774,9 @@
   function takeGift(it) {
     const IC = window.PPInspo;
     if (it.kind === "dish") return { kind: "dish", rec: A.takeMade(it.key) };
+    // From a card's gift ideas: cook or craft it now (takes the ingredients or materials), then give it
+    if (it.kind === "cook") { A.cookDish(it.key); return { kind: "cooked", rec: A.takeMade(it.key) }; }
+    if (it.kind === "craft") { IC.craftedOne(it.key); IC.takeShelf(it.key); return { kind: "crafted", key: it.key }; }
     if (it.kind === "piece") { IC.takeShelf(it.key); return { kind: "piece", key: it.key }; }
     if (it.kind === "basket") return { kind: "basket", rec: A.basketTake(it.key) };
     if (it.kind === "mat") { const h = IC.haveOf(it.key); if (h != null && h !== Infinity) { IC.changeHave(it.key, -1); return { kind: "mat", key: it.key }; } }
@@ -657,17 +786,20 @@
     const IC = window.PPInspo;
     if (!g) return;
     if (g.kind === "dish") A.putMade(g.rec);
+    else if (g.kind === "cooked") { if (g.rec) { A.putMade(g.rec); A.undoMade(g.rec.n); } }
+    else if (g.kind === "crafted") { IC.putShelf(g.key); IC.undoCraft(g.key); }
     else if (g.kind === "piece") IC.putShelf(g.key);
     else if (g.kind === "basket") A.basketPut(g.rec);
     else if (g.kind === "mat") IC.changeHave(g.key, 1);
   }
   function gifted(slug) { return today().gift.indexOf(slug) !== -1; }
   // Tick or untick a neighbour's gift. Ticking asks what you gave when you have more than one thing they'd like.
-  function setGift(slug, on, it) {
+  function setGift(slug, on, it, idea) {
     const d = today(), p = P(slug);
     if (!d.gave) d.gave = {};
-    if (on && !gifted(slug)) { d.gift.push(slug); p.j.gifts = (p.j.gifts || 0) + 1; if (it) d.gave[slug] = takeGift(it); }
-    if (!on && gifted(slug)) { d.gift = d.gift.filter(function (x) { return x !== slug; }); p.j.gifts = Math.max(0, (p.j.gifts || 0) - 1); giveBack(d.gave[slug]); delete d.gave[slug]; }
+    if (!d.idea) d.idea = {};
+    if (on && !gifted(slug)) { d.gift.push(slug); p.j.gifts = (p.j.gifts || 0) + 1; if (it) d.gave[slug] = takeGift(it); if (idea) d.idea[slug] = idea; }
+    if (!on && gifted(slug)) { d.gift = d.gift.filter(function (x) { return x !== slug; }); p.j.gifts = Math.max(0, (p.j.gifts || 0) - 1); giveBack(d.gave[slug]); delete d.gave[slug]; delete d.idea[slug]; }
     A.saveSettings();
     renderPage();
   }

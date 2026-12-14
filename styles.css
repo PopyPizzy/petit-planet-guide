@@ -1466,7 +1466,6 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .nb-kt { flex: 1; }
 .nb-cost { font-weight: 900; white-space: nowrap; }
 .nb-gifts { margin: 0; font-size: .88rem; }
-.nb-gifts .have { text-decoration: underline; text-decoration-color: var(--green-deep); text-decoration-thickness: 2px; }
 .nb-luca { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .nb-luca li { display: flex; gap: 10px; align-items: center; }
 .nb-luca li:not(.got) b { color: var(--muted); }
@@ -2677,3 +2676,21 @@ button.lv-pic { cursor: pointer; }
 #fert-opts .fz-n { min-width: 1.4em; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, currentColor 18%, transparent); font-size: 0.78rem; text-align: center; }
 #fert-opts .fert-have { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 800; color: var(--muted); }
 #fert-opts .fert-have input { width: 4.5em; font: inherit; border-radius: 999px; padding: 5px 10px; border: 0; background: var(--panel-2); color: var(--text); }
+/* v232: gift ideas on a Neighbor's card: one dish, one craft, one item */
+.nb-ideas { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 10px; }
+.nb-idea { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 14px; background: var(--panel-2); }
+.nb-idea.ready { box-shadow: inset 3px 0 0 var(--green-deep); }
+.nb-idea-k { flex: none; width: 3.4em; font-size: .72rem; font-weight: 900; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+/* v233: Gift button on each idea: a gift box on a round button in the galaxy's colour (the Neighbor's galaxy, else yours) */
+.nb-ideas { --gb: var(--green-deep); }
+.nb-ideas.g-hexia { --gb: var(--hexia-deep); }
+.nb-ideas.g-taffeh { --gb: var(--taffeh-deep); }
+.nb-giftbtn { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center;
+  background: var(--gb); color: #fff7e2; cursor: pointer; box-shadow: inset 0 -2px 0 rgba(0,0,0,.18); }
+.nb-giftbtn svg { width: 22px; height: 22px; }
+.nb-giftbtn.on { background: var(--panel); color: var(--gb); box-shadow: inset 0 0 0 2px var(--gb); }
+.nb-giftbtn:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+.nb-idea .btn.small[disabled] { opacity: .75; }
+.nb-idea-done { margin: 0; font-size: .8rem; font-weight: 800; color: var(--gb); }
+.nb-giftbtn[disabled] { opacity: .35; cursor: default; }
+.nb-idea-done .linkish { font-size: inherit; }
