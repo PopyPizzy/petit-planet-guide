@@ -1790,6 +1790,18 @@
     out.forEach(function (o) { o.times = cookTimes(o.r); o.info = o.times >= 20 ? "plenty with your basket" : "×" + o.times + " with your basket"; });
     return out.sort(function (a, b) { return (b.love - a.love) || (b.times - a.times) || a.name.localeCompare(b.name); });
   }
+  // For a Neighbor's card: dishes you can cook for them now (best first), then learned ones your basket doesn't cover yet.
+  function dishGiftIdeas(n) {
+    const now = cookGiftIdeas(n).map(function (o) { o.ready = true; return o; });
+    const K = dishKind, loved = n.loved || [], liked = n.liked || [], later = [];
+    learnedRecipes().forEach(function (r) {
+      if (r.feast || r.mystery || isHidden(r) || now.some(function (o) { return o.name === r.name; })) return;
+      if (loved.indexOf(r.name) !== -1) later.push({ name: r.name, love: true, r: r, info: "not in your basket yet" });
+      else if (K[r.name] && liked.indexOf(K[r.name]) !== -1) later.push({ name: r.name, love: false, cat: K[r.name], r: r, info: "not in your basket yet" });
+    });
+    later.sort(function (a, b) { return (b.love - a.love) || a.name.localeCompare(b.name); });
+    return now.concat(later);
+  }
   const STORE_CSUB = "pp.cooksub.v1";
   let cookSub = load(STORE_CSUB, "have") === "want" ? "want" : "have";
   function setCookSub(m) {
@@ -2538,7 +2550,7 @@
     // Open Cook → What can I cook? on "have" or "want".
     renderBasketBest: renderBasketBest, cookDish: cookDish, batchCount: batchCount, cookMany: cookMany,
     // For Plan, the bubbles, suggestions and gifts
-    basketSize: function () { return pantry.size; }, giftPanel: giftPanel,
+    basketSize: function () { return pantry.size; }, giftPanel: giftPanel, dishGiftIdeas: dishGiftIdeas,
     refreshGifts: function () { if (cookSub === "want") renderWant(); },
     canCook: function (r) { const m = missingSlots(r); return m !== null && m.length === 0 && !allocate([{ n: r.name, c: 1 }]).dishes[0].short.length; },
     cookableNow: function () {

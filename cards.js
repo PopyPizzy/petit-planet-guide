@@ -611,6 +611,18 @@
     out.forEach(function (o) { o.times = timesCraft(o.c); o.info = timesText(o.times); });
     return out.sort(function (a, b) { return (b.love - a.love) || (b.times - a.times) || a.name.localeCompare(b.name); });
   }
+  // For a Neighbor's card: pieces you can craft for them now (best first), then known cards your toolbox doesn't cover yet.
+  function pieceGiftIdeas(n) {
+    const now = craftGiftIdeas(n).map(function (o) { o.ready = true; return o; });
+    const loved = n.loved || [], liked = n.liked || [], later = [];
+    knownCards().forEach(function (c) {
+      if (!c.mats.length || now.some(function (o) { return o.c.slug === c.slug; })) return;
+      if (loved.indexOf(c.name) !== -1) later.push({ name: c.name, love: true, c: c, info: "not in your toolbox yet" });
+      else { const k = likedCat(c, liked); if (k) later.push({ name: c.name, love: false, cat: k, c: c, info: "not in your toolbox yet" }); }
+    });
+    later.sort(function (a, b) { return (b.love - a.love) || a.name.localeCompare(b.name); });
+    return now.concat(later);
+  }
   function timesText(n) { return n >= 30 ? "plenty with your toolbox" : "×" + n + " with your toolbox"; }
   function craftStatus(res) {
     const st = A.el("span");
@@ -1006,7 +1018,7 @@
     renderBest: renderBest, renderBar: renderBar, renderCraft: renderCraft, openCraft: openCraft,
     craftableNow: craftableNow, craftRows: craftRows, craftedOne: craftedOne, hideCard: function (slug) { if (BYC[slug]) hideCard(BYC[slug]); },
     isHiddenCard: function (slug) { return !!BYC[slug] && hiddenC(BYC[slug]); }, canCraft: function (slug) { return haveAny() && !!BYC[slug] && !allocC([{ slug: slug, c: 1 }]).rows[0].short.length; },
-    known: function () { return knownCards(); }, card: function (slug) { return BYC[slug] || null; }, sellOf: function (c) { return sellOf(c); },
+    known: function () { return knownCards(); }, pieceGiftIdeas: pieceGiftIdeas, card: function (slug) { return BYC[slug] || null; }, sellOf: function (c) { return sellOf(c); },
     cardNamed: function (n) { return CARDS.filter(function (c) { return c.name === n; })[0] || null; },
     wantPiece: function (slug) { const L = bag("craft"); if (!L[slug]) { L[slug] = 1; save(); } }, wantedPieces: function () { return wantSlugs(); },
     matKind: function (n) { return KINDS[matKind(n)]; }, haveOf: haveOf, changeHave: function (n, d) { changeHave(n, d); save(); },

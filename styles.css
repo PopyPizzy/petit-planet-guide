@@ -2676,3 +2676,8 @@ button.lv-pic { cursor: pointer; }
 #fert-opts .fz-n { min-width: 1.4em; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, currentColor 18%, transparent); font-size: 0.78rem; text-align: center; }
 #fert-opts .fert-have { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 800; color: var(--muted); }
 #fert-opts .fert-have input { width: 4.5em; font: inherit; border-radius: 999px; padding: 5px 10px; border: 0; background: var(--panel-2); color: var(--text); }
+/* v232: gift ideas on a Neighbor's card: one dish, one craft, one item */
+.nb-ideas { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 10px; }
+.nb-idea { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 14px; background: var(--panel-2); }
+.nb-idea.ready { box-shadow: inset 3px 0 0 var(--green-deep); }
+.nb-idea-k { flex: none; width: 3.4em; font-size: .72rem; font-weight: 900; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
