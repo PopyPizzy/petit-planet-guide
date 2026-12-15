@@ -252,7 +252,8 @@
 
     <!-- Catch now -->
     <section id="view-now" class="view" data-title="Catch now" hidden>
-      <div class="panel">
+      <details class="panel now-filters" id="now-filters">
+        <summary class="now-sum"><span data-ico="filter"></span><span id="now-sum-text"></span><span class="now-sum-edit" aria-hidden="true"></span></summary>
         <fieldset class="chips">
           <legend>What</legend>
           <label><input type="radio" name="ncat" value="all"><span data-ico="sparkle"></span>All</label>
@@ -288,7 +289,7 @@
           <label class="switch"><span>Only what I haven't caught</span><input type="checkbox" id="now-missing" role="switch" checked></label>
           <label class="switch"><span>Collections first</span><input type="checkbox" id="now-sets" role="switch"></label>
         </div>
-      </div>
+      </details>
       <h2 class="section-title"><span data-ico="sparkle"></span><span id="now-title">Out there now</span></h2>
       <ul class="rows" id="now-list"></ul>
       <p class="empty" id="now-empty" hidden>Nothing new to catch right now.</p>

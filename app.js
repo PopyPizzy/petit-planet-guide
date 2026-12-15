@@ -1113,6 +1113,14 @@
       " (" + autoTime() + ")";
   }
 
+  // Catch now: the filters fold into one line ("Winter · Night · Clear · My planet · Not caught"), results first.
+  function nowSummary(cat, season, time, weather, homeOnly, missingOnly) {
+    const label = function (name, v) { const i = document.querySelector('input[name="' + name + '"][value="' + v + '"]'); return i ? i.parentElement.textContent.trim() : ""; };
+    const t = time === "auto" ? (autoTime() === "night" ? "Night" : "Day") + " (now)" : label("time", time);
+    const parts = [cat === "all" ? "" : label("ncat", cat), season ? label("season", season) : "", t, label("weather", weather),
+      homeOnly ? "My planet" : "", missingOnly ? "Not caught" : ""].filter(Boolean);
+    $("now-sum-text").textContent = parts.join(" · ");
+  }
   function renderNow() {
     const cat = radioValue("ncat") || "all";
     const season = radioValue("season");
@@ -1123,6 +1131,7 @@
     const setsFirst = $("now-sets").checked;
     save(STORE_NOW, { cat: cat, season: season, time: time, weather: weather, home: homeOnly, missing: missingOnly,
       sets: setsFirst });
+    nowSummary(cat, season, time, weather, homeOnly, missingOnly);
     if (time === "auto") time = autoTime();
 
     const cats = cat === "all" ? ["fish", "bugs", "shore"] : [cat];
@@ -2114,13 +2123,12 @@
       const y = window.scrollY, toRow = H.big - H.row + 24, toMini = toRow + 140, backRow = toMini - (H.row - H.mini) - 30;
       let want = m;
       if (m === "big") want = y > toMini + (H.big - H.row) ? "mini" : y > toRow ? "row" : "big";
-      else if (m === "row") want = y < 6 ? "big" : y > toMini ? "mini" : "row";
-      else want = y < 6 ? "big" : y < backRow ? "row" : "mini";
+      else if (m === "row") want = y > toMini ? "mini" : "row";   // v241: one row at the top (no more two-row grid)
+      else want = y < backRow ? "row" : "mini";
       set(want);
     }
     window.addEventListener("scroll", update, { passive: true });
-    ts.classList.add("expanded");
-    window.PPToolsBar = { reset: function () { ts.classList.add("expanded"); ts.classList.remove("mini"); if (bar0) bar0.classList.remove("mini"); requestAnimationFrame(function () { setH(); update(); }); } };
+    window.PPToolsBar = { reset: function () { ts.classList.remove("expanded"); ts.classList.remove("mini"); if (bar0) bar0.classList.remove("mini"); requestAnimationFrame(function () { setH(); update(); }); } };
   })();
   // Back: every page you open is remembered, so the ‹ button in the top bar (and the phone's own back
   // button or gesture, through the browser history) returns to the page before, Omnidex category included.
