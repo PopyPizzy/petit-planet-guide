@@ -49,7 +49,7 @@
       if (c.seasons.indexOf("all") === -1 && c.seasons.indexOf(season) === -1) return false;
       if (!A.isIslet(c) && !((c.time === "all" || c.time === time) && (c.weather === "any" || c.weather === weather))) return false;
       // Hexia / Taffeh: everywhere-creatures plus that galaxy's own; Both: the two galaxies.
-      // Started voyage adds the islets: that galaxy's islets (H83 Hexia, T31 Taffeh) and the shared ones (seasonal…).
+      // Starsea voyage adds the islets: that galaxy's islets (H83 Hexia, T31 Taffeh) and the shared ones (seasonal…).
       const g = st.where;
       if (A.isIslet(c)) {
         if (!st.voyage) return false;
@@ -165,11 +165,11 @@
     sh.appendChild(chipRow("What", [["all", "All", "sparkle"], ["fish", "Fish", "fish"], ["bugs", "Bugs", "bugs"], ["shore", "Shore", "shore"]], st.cat, function (v) { st.spot = ""; setSt("cat", v); }));
     if (["hexia", "taffeh", "both"].indexOf(st.where) === -1) st.where = A.settings.galaxy === "taffeh" ? "taffeh" : "hexia";
     const wrow = chipRow("Where", [["hexia", "Hexia", null, "g-hexia"], ["taffeh", "Taffeh", null, "g-taffeh"], ["both", "Both"]], st.where, function (v) { st.spot = ""; setSt("where", v); });
-    // Started voyage: an on/off switch with the anchor, adds the islets' creatures.
+    // Starsea voyage: an on/off switch with the anchor, adds the islets' creatures.
     const vy = A.el("button", "catch-chip catch-voyage" + (st.voyage ? " on" : "")); vy.type = "button";
     vy.setAttribute("role", "switch"); vy.setAttribute("aria-checked", st.voyage ? "true" : "false");
     const an = A.el("img"); an.src = "icons/cur-anchor.webp"; an.alt = ""; vy.appendChild(an);
-    vy.appendChild(document.createTextNode("Started voyage"));
+    vy.appendChild(document.createTextNode("Starsea voyage"));
     vy.appendChild(A.el("span", "catch-sw"));
     vy.addEventListener("click", function () { st.spot = ""; setSt("voyage", !st.voyage); });
     sh.appendChild(wrow);
