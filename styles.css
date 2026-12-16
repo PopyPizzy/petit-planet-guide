@@ -2814,3 +2814,4 @@ body { min-height: 100svh; }
   box-shadow: 0 -6px 18px rgba(var(--shadow-rgb), .22); border-radius: 18px 18px 0 0; display: grid; gap: 8px; justify-items: center; }
 .catch-q-t { font-weight: 900; }
 .catch-q .qpick-row { width: 100%; }
+.catch-pic.spot > .ico { width: 46%; height: 46%; }

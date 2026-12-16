@@ -173,7 +173,9 @@
       const b = A.el("button", "sdex-pod catch-pod done"); b.type = "button"; b.dataset.key = key;
       b.setAttribute("aria-label", "Caught a " + c.name + (isNew ? " (new)" : "") + (n ? ", " + n + " today" : ""));
       const pic = A.el("span", "sdex-pic catch-pic r" + Math.max(1, Math.min(4, c.rarity || 1)));
-      const art = A.artUrl(c);
+      // Not caught yet: the habitat's icon instead of the picture (no spoilers), like the Omnidex.
+      const art = isNew && window.PP_ICONS[c.location] ? null : A.artUrl(c);
+      if (!art) pic.classList.add("spot");
       if (art) { const im = A.el("img"); im.src = art; im.alt = ""; im.loading = "lazy"; im.decoding = "async"; pic.appendChild(im); }
       else pic.appendChild(A.icon(window.PP_ICONS[c.location] ? c.location : c.cat));
       if (isNew) pic.appendChild(A.el("span", "catch-new", "NEW"));
