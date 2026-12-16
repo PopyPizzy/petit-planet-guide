@@ -2677,7 +2677,7 @@
     onChange: function (f) { changeListeners.push(f); },
     count: function () { let n = 0; CATS.forEach(function (k) { n += caught[k].size; }); return n; },
     data: DATA,
-    available: available,
+    available: available, listed: listed,
     learnedRecipes: learnedRecipes,
     qualityOf: qualityOf,
     parseSlot: parseSlot,

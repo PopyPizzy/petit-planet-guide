@@ -43,13 +43,15 @@
   function list() {
     const season = A.realSeason(), time = A.autoTime(), weather = A.nowWeather();
     let items = [];
-    ["fish", "bugs", "shore"].forEach(function (k) { if (st.cat === "all" || st.cat === k) items = items.concat(A.available(k)); });
+    ["fish", "bugs", "shore"].forEach(function (k) { if (st.cat === "all" || st.cat === k) items = items.concat(A.listed(k)); });
     return items.filter(function (c) {
       if (c.unknown) return false;
       if (c.seasons.indexOf("all") === -1 && c.seasons.indexOf(season) === -1) return false;
       if (!A.isIslet(c) && !((c.time === "all" || c.time === time) && (c.weather === "any" || c.weather === weather))) return false;
-      if (st.where === "home" && !A.isHome(c)) return false;
-      if (st.where === "islets" && !A.isIslet(c)) return false;
+      // Hexia / Taffeh: everywhere-creatures plus that galaxy's own; Both: the two galaxies; Islets: islets only.
+      if (st.where === "islets") return A.isIslet(c);
+      if (A.isIslet(c)) return false;
+      if (st.where === "hexia" || st.where === "taffeh") return c.where === "all" || c.where === st.where;
       return true;
     });
   }
@@ -130,6 +132,7 @@
       const b = A.el("button", "catch-chip" + (o[0] === cur ? " on" : "")); b.type = "button";
       b.setAttribute("aria-pressed", o[0] === cur ? "true" : "false");
       if (o[2]) b.appendChild(A.icon(o[2]));
+      if (o[3]) b.appendChild(A.el("span", "gsym " + o[3]));
       b.appendChild(document.createTextNode(o[1]));
       b.addEventListener("click", function () { onPick(o[0]); });
       row.appendChild(b);
@@ -154,7 +157,8 @@
       ". Tap what you caught: +1 in your basket. Hold it to pick its quality (diamonds or Radiant)."));
 
     sh.appendChild(chipRow("What", [["all", "All", "sparkle"], ["fish", "Fish", "fish"], ["bugs", "Bugs", "bugs"], ["shore", "Shore", "shore"]], st.cat, function (v) { st.spot = ""; setSt("cat", v); }));
-    sh.appendChild(chipRow("Where", [["home", "My planet", "home"], ["islets", "Islets", "boat"], ["all", "Everywhere", "rocket"]], st.where, function (v) { st.spot = ""; setSt("where", v); }));
+    if (["hexia", "taffeh", "both", "islets"].indexOf(st.where) === -1) st.where = A.settings.galaxy === "taffeh" ? "taffeh" : "hexia";
+    sh.appendChild(chipRow("Where", [["hexia", "Hexia", null, "g-hexia"], ["taffeh", "Taffeh", null, "g-taffeh"], ["both", "Both"], ["islets", "Islets", "boat"]], st.where, function (v) { st.spot = ""; setSt("where", v); }));
     const all = list();
     const spots = [];
     all.forEach(function (c) { if (spots.indexOf(c.location) === -1) spots.push(c.location); });

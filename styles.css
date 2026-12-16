@@ -2815,3 +2815,4 @@ body { min-height: 100svh; }
 .catch-q-t { font-weight: 900; }
 .catch-q .qpick-row { width: 100%; }
 .catch-pic.spot > .ico { width: 46%; height: 46%; }
+.catch-chip .gsym { position: static; display: inline-block; width: 14px; height: 14px; }
