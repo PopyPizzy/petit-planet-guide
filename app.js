@@ -438,6 +438,59 @@
     if (text != null) e.textContent = text;
     return e;
   }
+  // ---------- Feedback: every add or tick gets a buzz, a pop and a line at the bottom (with Undo) ----------
+  // Android buzzes with navigator.vibrate; iPhone (iOS 18+) only gives a tick when a switch input is toggled,
+  // so a hidden one is flipped instead.
+  let hapticEl = null;
+  function buzz(strong) {
+    try {
+      if (navigator.vibrate) { navigator.vibrate(strong ? [10, 40, 10] : 12); return; }
+      if (!hapticEl) {
+        hapticEl = document.createElement("label");
+        hapticEl.className = "pp-haptic"; hapticEl.setAttribute("aria-hidden", "true");
+        const sw = document.createElement("input"); sw.type = "checkbox"; sw.setAttribute("switch", ""); sw.tabIndex = -1;
+        hapticEl.appendChild(sw); document.body.appendChild(hapticEl);
+      }
+      hapticEl.click();
+    } catch (e) { /* no haptics here */ }
+  }
+  function pop(node) {
+    if (!node) return;
+    node.classList.remove("pp-pop"); void node.offsetWidth; node.classList.add("pp-pop");
+  }
+  let toastTimer = null;
+  // feedback({ text, undo, node, strong }): undo is a function; node pops.
+  function feedback(o) {
+    buzz(o.strong);
+    pop(o.node);
+    let t = $("pp-toast");
+    if (!t) { t = el("div", "pp-toast"); t.id = "pp-toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+    const hide = function () { t.classList.remove("on"); };
+    t.replaceChildren(el("span", "pp-toast-t", o.text));
+    if (o.undo) {
+      const u = el("button", "pp-toast-undo", "Undo"); u.type = "button";
+      u.addEventListener("click", function () { hide(); clearTimeout(toastTimer); o.undo(); buzz(); });
+      t.appendChild(u);
+    }
+    t.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hide, o.undo ? 5000 : 2200);
+  }
+  // Hold (~0.45 s) on a node: onHold runs, and the tap that follows the hold is swallowed.
+  function onHold(node, fn) {
+    let timer = null, x = 0, y = 0, fired = false;
+    const stop = function () { clearTimeout(timer); timer = null; };
+    node.addEventListener("pointerdown", function (e) {
+      if (e.button) return;
+      fired = false; x = e.clientX; y = e.clientY; stop();
+      timer = setTimeout(function () { timer = null; fired = true; fn(e); }, 450);
+    });
+    node.addEventListener("pointermove", function (e) { if (timer && Math.abs(e.clientX - x) + Math.abs(e.clientY - y) > 12) stop(); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) { node.addEventListener(ev, stop); });
+    node.addEventListener("click", function (e) { if (fired) { fired = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+    node.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  }
+
   function withIcon(tag, cls, iconName, text) {
     const e = el(tag, cls);
     e.appendChild(icon(iconName));
@@ -482,13 +535,23 @@
     const done = set.has(item.name);
     btn.setAttribute("aria-pressed", done ? "true" : "false");
     btn.setAttribute("aria-label", (item.feast ? "Got it: " : item.cat === "recipes" ? "Learned (cooked once): " : "Caught: ") + shownName(item));
-    btn.addEventListener("click", function () {
-      if (set.has(item.name)) { set.delete(item.name); delete quality[item.cat + ":" + item.name]; save(STORE_QUALITY, quality); }
-      else set.add(item.name);
-      saveCaught();
-      renderAll();
-    });
+    if (flashKey === item.cat + ":" + item.name) btn.classList.add("pp-pop");
+    btn.addEventListener("click", function () { toggleCaught(item); });
     return btn;
+  }
+  // Tick or untick one entry, with feedback and Undo (its quality comes back too).
+  let flashKey = null;
+  function toggleCaught(item) {
+    const set = caught[item.cat], key = item.cat + ":" + item.name, had = set.has(item.name), q = quality[key];
+    if (had) { set.delete(item.name); delete quality[key]; save(STORE_QUALITY, quality); }
+    else set.add(item.name);
+    saveCaught();
+    flashKey = key; renderAll(); flashKey = null;
+    const what = item.cat === "recipes" ? (had ? "not learned" : "learned") : (had ? "unticked" : "ticked");
+    feedback({ text: shownName(item) + " " + what, strong: !had, undo: function () {
+      if (had) { set.add(item.name); if (q) { quality[key] = q; save(STORE_QUALITY, quality); } } else set.delete(item.name);
+      saveCaught(); renderAll();
+    } });
   }
 
   // Strength and effects of a dish, as the game prints them ("Strength +40", "Power Spread I"); "?" = not known yet.
@@ -516,7 +579,7 @@
     const done = caught[item.cat].has(item.name);
     const isRecipe = item.cat === "recipes";
     const open = opts.open || openRows.has(key);
-    const li = el("li", "row" + (done ? " done" : "") + (open ? " open" : ""));
+    const li = el("li", "row" + (done ? " done" : "") + (open && !(quickTick && !opts.noQuick) ? " open" : "") + (quickTick && !opts.noQuick ? " qt" : ""));
 
     const head = el("div", "row-head");
     const main = el("button", "row-main");
@@ -589,11 +652,14 @@
     text.appendChild(sub);
     main.appendChild(text);
     main.addEventListener("click", function () {
+      if (quickTick) { toggleCaught(item); return; }
       const nowOpen = !li.classList.contains("open");
       li.classList.toggle("open", nowOpen);
       main.setAttribute("aria-expanded", nowOpen ? "true" : "false");
       if (nowOpen) openRows.add(key); else openRows.delete(key);
     });
+    // Hold a row: Quick tick (then every tap on a row ticks it).
+    if (!opts.noQuick) onHold(main, function () { if (!quickTick) setQuickTick(true); toggleCaught(item); });
     head.appendChild(main);
     head.appendChild(checkButton(item));
     li.appendChild(head);
@@ -1015,6 +1081,45 @@
     }
     return box;
   }
+  // ---------- Quick tick: hold a row (or tap Quick tick), then each tap on a row ticks it ----------
+  let quickTick = false;
+  const shown = { collection: [], now: [] };   // what the list shows now, for Tick all shown
+  function setQuickTick(on) {
+    quickTick = on;
+    if (on) openRows.clear();
+    renderCollection(); renderNow();
+  }
+  function renderQtBar() {
+    let bar = $("qt-bar");
+    ["btn-qt", "btn-qt-now"].forEach(function (id) { const b = $(id); if (b) { b.classList.toggle("on", quickTick); b.setAttribute("aria-pressed", quickTick ? "true" : "false"); } });
+    const here = currentView === "collection" || currentView === "now";
+    document.documentElement.classList.toggle("qt-on", quickTick && here);
+    if (!quickTick || !here) { if (bar) bar.hidden = true; return; }
+    if (!bar) { bar = el("div", "qt-bar"); bar.id = "qt-bar"; bar.setAttribute("role", "region"); bar.setAttribute("aria-label", "Quick tick"); document.body.appendChild(bar); }
+    bar.hidden = false;
+    bar.replaceChildren();
+    const left = (shown[currentView] || []).filter(function (it) { return !isDone(it) && !it.unknown; });
+    const txt = el("span", "qt-txt");
+    txt.appendChild(el("b", null, "Quick tick"));
+    txt.appendChild(el("span", null, "Tap a row to tick it"));
+    bar.appendChild(txt);
+    if (left.length) {
+      const all = el("button", "qt-all", "✓ Tick all " + left.length); all.type = "button";
+      all.setAttribute("aria-label", "Tick all " + left.length + " shown");
+      all.addEventListener("click", function () {
+        left.forEach(function (it) { caught[it.cat].add(it.name); });
+        saveCaught(); renderAll();
+        feedback({ text: left.length + " ticked", strong: true, undo: function () {
+          left.forEach(function (it) { caught[it.cat].delete(it.name); }); saveCaught(); renderAll();
+        } });
+      });
+      bar.appendChild(all);
+    }
+    const done = el("button", "qt-done", "Done"); done.type = "button";
+    done.addEventListener("click", function () { setQuickTick(false); });
+    bar.appendChild(done);
+  }
+
   function renderCollection() {
     if (currentView === "collection") setTint();
     // Trading covers creatures (and crops, flowers, materials), not dishes
@@ -1067,7 +1172,9 @@
       });
     }
     $("col-empty").hidden = items.length > 0;
+    shown.collection = items;
     renderMilestones();
+    renderQtBar();
 
     refreshPill();
   }
@@ -1157,6 +1264,8 @@
       return b.rarity - a.rarity || a.name.localeCompare(b.name);
     });
     $("now-title").textContent = "Out there now · " + items.length;
+    shown.now = items;
+    renderQtBar();
     fillList($("now-list"), $("now-empty"), items.map(function (c) { return renderRow(c); }));
   }
 
@@ -1245,7 +1354,11 @@
     inp.type = "checkbox";
     inp.value = k;
     inp.checked = pantry.has(k);
-    inp.addEventListener("change", function () { setPantry(k, inp.checked); });
+    inp.addEventListener("change", function () {
+      const on = inp.checked;
+      setPantry(k, on);
+      if (on) feedback({ text: k + " in your basket", undo: function () { setPantry(k, false); } });
+    });
     // Already in the basket: tapping it opens its counts (remove it with Remove from basket).
     lab.addEventListener("click", function (e) {
       if (!pantry.has(k)) return;
@@ -1277,13 +1390,29 @@
     items.forEach(function (k) {
       const b = el("button", "basket-chip" + (k === editK ? " on" : ""));
       b.type = "button";
-      b.setAttribute("aria-label", "Set how many " + k);
+      b.dataset.k = k;
+      b.setAttribute("aria-label", "One more " + k + " (hold to set how many)");
       b.appendChild(document.createTextNode(k));
       const a = pantryQty[k];
       if (a) a.forEach(function (n, t) { if (n) { b.appendChild(qDot(t, "●")); b.appendChild(el("span", "bq-n", String(n))); } });
-      b.addEventListener("click", function () { editK = editK === k ? null : k; renderCookIngredients(); });
+      // Tap: one more, in the colour you last added (or its best one). Hold: the editor.
+      b.addEventListener("click", function () { plusOne(k); });
+      onHold(b, function () { editK = editK === k ? null : k; renderCookIngredients(); buzz(); });
       bi.appendChild(b);
     });
+  }
+  const lastTier = {};
+  function plusOne(k) {
+    const before = pantryQty[k] ? pantryQty[k].slice() : null;
+    const cnt = pantryQty[k] || [1, 0, 0, 0, 0];
+    const t = lastTier[k] != null ? lastTier[k] : cnt.indexOf(Math.max.apply(null, cnt));   // last colour added, else the one you have most of
+    stepQ(k, t, 1);
+    if (editK === k) renderBasketEdit();
+    const chip = $("cook-basket-items").querySelector('[data-k="' + CSS.escape(k) + '"]');
+    feedback({ text: k + " +1 (" + QCOL[t] + ")", node: chip, undo: function () {
+      if (before) pantryQty[k] = before; else delete pantryQty[k];
+      save(STORE_COOK_QTY, pantryQty); renderCookIngredients(); renderCook();
+    } });
   }
   function renderCookIngredients() {
     const groups = cookGroups();
@@ -1377,6 +1506,7 @@
   // Set one colour's count; refreshes the chips and the dish lists but leaves the editor (and its typing) alone.
   function setQ(k, t, n) {
     const a = pantryQty[k] || [0, 0, 0, 0, 0];
+    if (n > a[t]) lastTier[k] = t;
     a[t] = Math.max(0, n);
     if (a.some(function (x) { return x > 0; })) pantryQty[k] = a; else delete pantryQty[k];
     save(STORE_COOK_QTY, pantryQty);
@@ -1660,7 +1790,7 @@
     function setOpen(on) {
       if (on) openDish.add(name); else openDish.delete(name);
       head.setAttribute("aria-expanded", on ? "true" : "false");
-      if (on && !card && r) { card = el("ul", "rows want-card"); card.appendChild(renderRow(r, { open: true })); li.appendChild(card); }
+      if (on && !card && r) { card = el("ul", "rows want-card"); card.appendChild(renderRow(r, { open: true, noQuick: true })); li.appendChild(card); }
       if (!on && card) { card.remove(); card = null; }
     }
     if (o.onOpen) head.addEventListener("click", o.onOpen);
@@ -2192,6 +2322,7 @@
     refreshPill();
     shownCat = name === "collection" ? currentCat : shownCat;
     $("nav-back").hidden = !navStack.length;
+    if (quickTick && name !== "collection" && name !== "now") setQuickTick(false); else renderQtBar();
     window.scrollTo(0, 0);
     document.dispatchEvent(new CustomEvent("ppview", { detail: name }));   // onboard.js: first-visit tips
   }
@@ -2421,6 +2552,7 @@
       renderCollection();
       showView("collection");
     });
+    ["btn-qt", "btn-qt-now"].forEach(function (id) { $(id).addEventListener("click", function () { setQuickTick(!quickTick); }); });
     $("btn-filters").addEventListener("click", function () {
       const f = $("filters");
       f.hidden = !f.hidden;
@@ -2562,7 +2694,9 @@
     seasons: SEASONS, seasonNow: seasonNow, seasonById: seasonById, seasonOf: seasonOf, seasonBadge: seasonBadge, seasonPill: seasonPill, qualityMarks: qualityMarks,
     seasonStarted: seasonStarted, seasonEnded: seasonEnded, seasonCaught: seasonCaught,
     seaState: seaState, zoneOpen: zoneOpen, lateOpen: lateOpen, serverDay: serverDay, caught: caught, saveCaught: saveCaught, renderAll: function () { renderAll(); },
-    catchableNow: catchableNow, renderHome: renderHome, artUrl: artUrl, nowWeather: nowWeather,
+    feedback: feedback, onHold: onHold, pop: pop, isHome: isHome, quality: quality,
+    setQualityQuiet: function (item, q) { if (q) quality[item.cat + ":" + item.name] = q; else delete quality[item.cat + ":" + item.name]; save(STORE_QUALITY, quality); },
+        catchableNow: catchableNow, renderHome: renderHome, artUrl: artUrl, nowWeather: nowWeather,
     setCaught: function (item, on) { if (on) caught[item.cat].add(item.name); else caught[item.cat].delete(item.name); saveCaught(); renderAll(); },
     realSeason: realSeason, autoTime: autoTime, setNowWeather: setNowWeather, stepLevel: stepLevel, levelRange: LEVEL_RANGE,
     // Put harvested crops in the Cook basket: { "Potato": [grey, blue, purple, gold, rainbow], ... } (a number = grey).

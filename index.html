@@ -223,6 +223,7 @@
         <button type="button" class="round-btn" id="btn-filters" aria-expanded="false" aria-controls="filters">
           <span data-ico="filter"></span>Filters<span class="badge" id="filter-badge" hidden></span>
         </button>
+        <button type="button" class="round-btn qt-btn" id="btn-qt" aria-label="Quick tick: tap rows to tick them"><span data-ico="check"></span></button>
       </div>
       <div class="filters" id="filters" hidden>
         <label><span id="lbl-group">Spot</span><select id="col-group"></select></label>
@@ -290,7 +291,8 @@
           <label class="switch"><span>Collections first</span><input type="checkbox" id="now-sets" role="switch"></label>
         </div>
       </details>
-      <h2 class="section-title"><span data-ico="sparkle"></span><span id="now-title">Out there now</span></h2>
+      <h2 class="section-title"><span data-ico="sparkle"></span><span id="now-title">Out there now</span>
+        <button type="button" class="round-btn qt-btn" id="btn-qt-now" aria-label="Quick tick: tap rows to tick them"><span data-ico="check"></span>Quick tick</button></h2>
       <ul class="rows" id="now-list"></ul>
       <p class="empty" id="now-empty" hidden>Nothing new to catch right now.</p>
     </section>
@@ -325,7 +327,7 @@
       <div id="basket-home">
       <div class="panel" id="basket-panel">
         <h2><span data-ico="sparkle"></span>My ingredients</h2>
-        <p class="hint">Tick what you have, then tap an item in the basket to set how many and their colour, or to remove it.</p>
+        <p class="hint">Tick what you have. In the basket, tap an item for one more; hold it to set how many and their colour, or to remove it.</p>
         <div class="basket" id="cook-basket">
           <div class="basket-head"><span class="basket-title">In my basket</span>
             <button type="button" class="btn small light" id="cook-clear">Clear all</button></div>
@@ -391,7 +393,7 @@
         <div id="toolbox-home">
           <div class="panel" id="toolbox-panel">
             <h2><span data-ico="furniture"></span>My materials</h2>
-            <p class="hint">Tick what you have, then tap an item in the toolbox to set how many. Flowers are picked flowers (shared with Dye, not the stems in My beds) and crops with the Cook basket.</p>
+            <p class="hint">Tick what you have. In the toolbox, tap an item for one more; hold it to set how many. Flowers are picked flowers (shared with Dye, not the stems in My beds) and crops with the Cook basket.</p>
             <div class="basket" id="tb-box">
               <div class="basket-head"><span class="basket-title">In my toolbox</span>
                 <button type="button" class="btn small light" id="tb-clear">Clear all</button></div>
@@ -839,5 +841,6 @@
   <script src="starsea.js"></script>
   <script src="home.js"></script>
   <script src="bubbles.js"></script>
+  <script src="catching.js"></script>
 </body>
 </html>

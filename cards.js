@@ -715,10 +715,19 @@
       const h = haveOf(m);
       const b = A.el("button", "basket-chip" + (m === tbEdit ? " on" : ""));
       b.type = "button";
-      b.setAttribute("aria-label", "Set how many " + m);
+      b.dataset.k = m;
+      b.setAttribute("aria-label", "One more " + m + " (hold to set how many)");
       b.appendChild(document.createTextNode(m));
       if (h !== Infinity) b.appendChild(A.el("span", "bq-n", " " + h));
-      b.addEventListener("click", function () { tbEdit = tbEdit === m ? null : m; renderCraft(); });
+      // Tap: one more. Hold: the editor.
+      b.addEventListener("click", function () {
+        const was = haveOf(m);
+        if (was === Infinity) setCount(m, 1); else changeHave(m, 1);
+        save();
+        const chip = $("tb-items").querySelector('[data-k="' + CSS.escape(m) + '"]');
+        A.feedback({ text: m + " +1", node: chip, undo: function () { if (was === Infinity) { removeHave(m); addSome(m); } else changeHave(m, -1); save(); } });
+      });
+      A.onHold(b, function () { tbEdit = tbEdit === m ? null : m; renderCraft(); });
       bi.appendChild(b);
     });
     A.uncWarn(bi, items.filter(function (m) { return haveOf(m) === Infinity; }));
@@ -793,7 +802,11 @@
       const lab = A.el("label");
       const inp = document.createElement("input");
       inp.type = "checkbox"; inp.checked = haveOf(m) != null;
-      inp.addEventListener("change", function () { if (inp.checked) { addSome(m); tbEdit = m; } else { removeHave(m); if (tbEdit === m) tbEdit = null; } save(); });
+      inp.addEventListener("change", function () {
+        if (inp.checked) { addSome(m); tbEdit = m; } else { removeHave(m); if (tbEdit === m) tbEdit = null; }
+        save();
+        if (inp.checked) A.feedback({ text: m + " in your toolbox", undo: function () { removeHave(m); if (tbEdit === m) tbEdit = null; save(); } });
+      });
       lab.appendChild(inp);
       lab.appendChild(document.createTextNode(m));
       fs.appendChild(lab);
@@ -1042,7 +1055,9 @@
     document.addEventListener("click", function (e) { if (e.target.closest(".tabbar button, button[data-view], [data-go], .catbar button, #furn-mode button, #card-group button")) closeDetail(); });
     renderBar();
   }
-  window.PPInspo = { matInfo: matInfo, render: render, counts: counts, ready: ready, missing: missing, openList: openList, onOwned: onOwned,
+  window.PPInspo = { isMat: function (name) { return allMats().indexOf(name) !== -1; }, haveOf: haveOf,
+    addHave: function (name, d) { changeHave(name, d); save(); },
+    matInfo: matInfo, render: render, counts: counts, ready: ready, missing: missing, openList: openList, onOwned: onOwned,
     renderBest: renderBest, renderBar: renderBar, renderCraft: renderCraft, openCraft: openCraft,
     craftableNow: craftableNow, craftRows: craftRows, craftedOne: craftedOne, hideCard: function (slug) { if (BYC[slug]) hideCard(BYC[slug]); },
     isHiddenCard: function (slug) { return !!BYC[slug] && hiddenC(BYC[slug]); }, canCraft: function (slug) { return haveAny() && !!BYC[slug] && !allocC([{ slug: slug, c: 1 }]).rows[0].short.length; },
