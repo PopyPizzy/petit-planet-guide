@@ -2816,3 +2816,10 @@ body { min-height: 100svh; }
 .catch-q .qpick-row { width: 100%; }
 .catch-pic.spot > .ico { width: 46%; height: 46%; }
 .catch-chip .gsym { position: static; display: inline-block; width: 14px; height: 14px; }
+.catch-voyage img { width: 18px; height: 18px; object-fit: contain; }
+.catch-sw { width: 28px; height: 16px; border-radius: 999px; background: rgba(var(--shadow-rgb), .22); position: relative; flex: none; margin-left: 2px; }
+.catch-sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: left .15s; }
+.catch-voyage.on { background: var(--green); color: #fff; }
+.catch-voyage.on .catch-sw { background: rgba(255, 255, 255, .45); }
+.catch-voyage.on .catch-sw::after { left: 14px; }
+.catch-voyage { display: flex; margin: 0 0 6px; }
