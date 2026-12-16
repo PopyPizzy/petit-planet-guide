@@ -1,7 +1,8 @@
 // Catching: from any screen, the round net button opens the pictures of what you can catch right now.
 // Tap a picture = you caught one: +1 in the Cook basket (Saltwater Fish, Crab…, at its star colour), +1 in the
 // Craft toolbox when it's a material (Ground Beetle, Mosquitofish), ticked in the Omnidex if it's new.
-// Hold a picture = a Radiant one (rainbow in the basket). Every tap buzzes, pops and can be undone.
+// The basket colour is the species' own (its rarity); quality (diamonds, Radiant) is per catch: hold a picture to
+// pick it, and it becomes the Omnidex best quality when it beats it. Every tap buzzes, pops and can be undone.
 (function () {
   "use strict";
   const STORE = "pp.catching.v1";   // { cat, spot, where }
@@ -34,7 +35,8 @@
     return "Seafood";
   }
   const COL = ["grey", "blue", "purple", "gold", "rainbow"];
-  function tierOf(c, radiant) { return radiant ? 4 : Math.max(0, Math.min(3, (c.rarity || 1) - 1)); }
+  function tierOf(c) { return Math.max(0, Math.min(3, (c.rarity || 1) - 1)); }
+  const QN = ["", "1 diamond", "2 diamonds", "3 diamonds", "Radiant"];
   function isMat(c) { return !!(window.PPInspo && window.PPInspo.isMat && window.PPInspo.isMat(c.name)); }
 
   // What you could catch now: this season, and (except on islets, which keep their own) this hour and weather.
@@ -52,15 +54,17 @@
     });
   }
 
-  function logCatch(c, radiant, node) {
-    const kind = basketKind(c), t = tierOf(c, radiant), mat = isMat(c);
+  // q: the quality picked by holding (1-3 diamonds, 4 Radiant), or 0 for a plain tap.
+  function logCatch(c, q, node) {
+    const kind = basketKind(c), t = tierOf(c), mat = isMat(c);
     const set = A.caught[c.cat], wasNew = !set.has(c.name), key = c.cat + ":" + c.name;
     const oldQ = A.quality[key];
     const before = kind ? A.basketGet(kind) : null;
     if (kind) { const a = Array.isArray(before) ? before.slice() : [0, 0, 0, 0, 0]; a[t]++; A.basketSet(kind, a); }
     if (mat) window.PPInspo.addHave(c.name, 1);
     if (wasNew) set.add(c.name);
-    if (radiant) A.setQualityQuiet(c, 4);
+    const better = q && (!oldQ || q > oldQ);
+    if (better) A.setQualityQuiet(c, q);
     bump(key, 1);
     A.saveCaught(); A.renderAll();
     render();
@@ -68,17 +72,39 @@
     if (kind) bits.push(kind + " +1 (" + COL[t] + ")");
     if (mat) bits.push("toolbox +1");
     if (wasNew) bits.push("new in Omnidex ✓");
+    if (better && !wasNew) bits.push("best quality ↑");
     if (!bits.length) bits.push("logged (bugs don't go in the basket)");
-    A.feedback({ text: (radiant ? "Radiant " : "") + c.name + ": " + bits.join(" · "), strong: wasNew || radiant, undo: function () {
+    A.feedback({ text: c.name + (q ? " (" + QN[q] + ")" : "") + ": " + bits.join(" · "), strong: wasNew || better, undo: function () {
       if (kind) A.basketSet(kind, before === "some" ? "some" : before);
       if (mat) window.PPInspo.addHave(c.name, -1);
       if (wasNew) set.delete(c.name);
-      if (radiant) A.setQualityQuiet(c, oldQ || 0);
+      if (better) A.setQualityQuiet(c, oldQ || 0);
       bump(key, -1);
       A.saveCaught(); A.renderAll(); render();
     } });
     const again = sheet().querySelector('[data-key="' + CSS.escape(key) + '"]');
     A.pop(again || node);
+  }
+
+  // Hold a picture: which quality was it? Four buttons drawn like the game (diamonds, Radiant).
+  function pickQuality(c, node) {
+    const old = $("catch-q"); if (old) old.remove();
+    const box = A.el("div", "catch-q"); box.id = "catch-q"; box.setAttribute("role", "group");
+    box.setAttribute("aria-label", "Quality of the " + c.name + " you caught");
+    box.appendChild(A.el("div", "catch-q-t", c.name + ": which quality?"));
+    const row = A.el("div", "qpick-row");
+    [1, 2, 3, 4].forEach(function (q) {
+      const b = A.el("button", "qpick-btn"); b.type = "button"; b.setAttribute("aria-label", QN[q]);
+      b.appendChild(A.qualityMarks(c, q));
+      if (q === 4) b.appendChild(A.el("span", "qpick-name", "Radiant"));
+      b.addEventListener("click", function () { box.remove(); logCatch(c, q, node); });
+      row.appendChild(b);
+    });
+    box.appendChild(row);
+    const x = A.el("button", "linkish", "Cancel"); x.type = "button"; x.addEventListener("click", function () { box.remove(); });
+    box.appendChild(x);
+    sheet().appendChild(box);
+    A.pop(node);
   }
 
   function sheet() {
@@ -125,7 +151,7 @@
     const season = A.realSeason(), time = A.autoTime(), weather = A.nowWeather();
     const cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
     sh.appendChild(A.el("p", "hint catch-hint", cap(season) + " · " + cap(time) + " · " + ({ clear: "Clear", rainy: "Rain", snowy: "Snow" }[weather]) +
-      ". Tap what you caught: +1 in your basket. Hold it if it's Radiant."));
+      ". Tap what you caught: +1 in your basket. Hold it to pick its quality (diamonds or Radiant)."));
 
     sh.appendChild(chipRow("What", [["all", "All", "sparkle"], ["fish", "Fish", "fish"], ["bugs", "Bugs", "bugs"], ["shore", "Shore", "shore"]], st.cat, function (v) { st.spot = ""; setSt("cat", v); }));
     sh.appendChild(chipRow("Where", [["home", "My planet", "home"], ["islets", "Islets", "boat"], ["all", "Everywhere", "rocket"]], st.where, function (v) { st.spot = ""; setSt("where", v); }));
@@ -154,8 +180,8 @@
       if (n) pic.appendChild(A.el("span", "catch-n", "×" + n));
       b.appendChild(pic);
       b.appendChild(A.el("span", "sdex-name", c.name));
-      b.addEventListener("click", function () { logCatch(c, false, b); });
-      A.onHold(b, function () { logCatch(c, true, b); });
+      b.addEventListener("click", function () { logCatch(c, 0, b); });
+      A.onHold(b, function () { pickQuality(c, b); });
       grid.appendChild(b);
     });
     sh.appendChild(grid);
