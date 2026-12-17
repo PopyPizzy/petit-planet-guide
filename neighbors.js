@@ -480,13 +480,25 @@
     return out.sort(function (a, b) { return (b.love ? 1 : 0) - (a.love ? 1 : 0); });
   }
   const GIFT_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 10.2h7.1v10.3H6.2A2.2 2.2 0 0 1 4 18.3Zm8.9 0H20v8.1a2.2 2.2 0 0 1-2.2 2.2h-4.9ZM3 7.6A1.6 1.6 0 0 1 4.6 6h14.8A1.6 1.6 0 0 1 21 7.6v.9a.9.9 0 0 1-.9.9H3.9a.9.9 0 0 1-.9-.9ZM12 6c-1.3-2.6-3.4-3.6-4.8-3a1.8 1.8 0 0 0-.2 3Zm0 0c1.3-2.6 3.4-3.6 4.8-3a1.8 1.8 0 0 1 .2 3Z"/></svg>';
-  function giftIdeas(n) {
-    const box = el("div", "nb-ideas" + (n.galaxy ? " g-" + n.galaxy : ""));
-    const day = window.PPHome && window.PPHome.dayKey ? window.PPHome.dayKey() : "";
-    let gx = A.settings.giftX;
-    if (!gx || gx.day !== day) gx = A.settings.giftX = { day: day, x: {} };
-    const IC = window.PPInspo;
-    // [key, label, ideas, empty text, add (or null), add label, already on the list?, what Gift takes out of your inventory]
+  // 48h rest: a gift given to a Neighbor isn't suggested to them again the next two game days.
+  // settings.giftLog = { slug: { "dish:Name": "YYYY-MM-DD" } }
+  function dayNo(k) { return Math.round(Date.parse(k + "T00:00:00Z") / 86400000); }
+  function resting(slug, id) {
+    const L = A.settings.giftLog, k = L && L[slug] && L[slug][id];
+    if (!k) return false;
+    const d = dayNo(today().day) - dayNo(k);
+    return d >= 1 && d <= 2;
+  }
+  function logGift(slug, id, on) {
+    if (!id) return;
+    const L = A.settings.giftLog = A.settings.giftLog || {}, m = L[slug] = L[slug] || {}, now = dayNo(today().day);
+    Object.keys(m).forEach(function (x) { if (now - dayNo(m[x]) > 2) delete m[x]; });
+    if (on) m[id] = today().day; else delete m[id];
+  }
+  // [key, label, ideas, empty text, add (or null), add label, already on the list?, what Gift takes out of your inventory]
+  // Ideas resting after a recent gift are left out (today's gift stays, so it can be undone).
+  function ideaLines(n) {
+    const IC = window.PPInspo, dd = today(), given = dd.idea ? dd.idea[n.slug] : null;
     const lines = [
       ["dish", "Dish", A.dishGiftIdeas ? A.dishGiftIdeas(n) : [], "No recipe you've learned makes a dish " + n.name + " loves or likes yet.",
         function (it) { if (A.wantDish) A.wantDish(it.name); }, "Add to Cook › I want",
@@ -499,6 +511,18 @@
       ["item", "Item", itemGiftIdeas(n), "Nothing in your Omnidex, wardrobe or furniture that " + n.name + " loves or likes yet.", null, null, null,
         function (it) { return A.basketHas && A.basketHas(it.name) ? { kind: "basket", key: it.name } : null; }]
     ];
+    lines.forEach(function (L) { const before = L[2].length; L[2] = L[2].filter(function (x) { const id = L[0] + ":" + x.name; return id === given || !resting(n.slug, id); }); if (before && !L[2].length) L[3] = "Given recently: suggested again after 2 days."; });
+    return lines;
+  }
+  function skips() {
+    const day = window.PPHome && window.PPHome.dayKey ? window.PPHome.dayKey() : "";
+    let gx = A.settings.giftX;
+    if (!gx || gx.day !== day) gx = A.settings.giftX = { day: day, x: {} };
+    return gx;
+  }
+  function giftIdeas(n) {
+    const box = el("div", "nb-ideas" + (n.galaxy ? " g-" + n.galaxy : ""));
+    const gx = skips(), lines = ideaLines(n);
     // One gift a day: once given, only the idea you gave stays ticked (tap it to undo); the others wait for tomorrow.
     const done = gifted(n.slug), dd = today(), given = done && dd.idea ? dd.idea[n.slug] : null;
     if (done) {
@@ -800,24 +824,43 @@
     const d = today(), p = P(slug);
     if (!d.gave) d.gave = {};
     if (!d.idea) d.idea = {};
-    if (on && !gifted(slug)) { d.gift.push(slug); p.j.gifts = (p.j.gifts || 0) + 1; if (it) d.gave[slug] = takeGift(it); if (idea) d.idea[slug] = idea; }
-    if (!on && gifted(slug)) { d.gift = d.gift.filter(function (x) { return x !== slug; }); p.j.gifts = Math.max(0, (p.j.gifts || 0) - 1); giveBack(d.gave[slug]); delete d.gave[slug]; delete d.idea[slug]; }
+    if (on && !gifted(slug)) { d.gift.push(slug); p.j.gifts = (p.j.gifts || 0) + 1; if (it) d.gave[slug] = takeGift(it); if (idea) { d.idea[slug] = idea; logGift(slug, idea, true); } }
+    if (!on && gifted(slug)) { d.gift = d.gift.filter(function (x) { return x !== slug; }); p.j.gifts = Math.max(0, (p.j.gifts || 0) - 1); giveBack(d.gave[slug]); delete d.gave[slug]; logGift(slug, d.idea[slug], false); delete d.idea[slug]; }
     A.saveSettings();
     renderPage();
   }
+  const TAKE_INFO = { dish: "made", piece: "crafted", basket: "in your basket", cook: "cooked now from your basket", craft: "crafted now from your toolbox" };
   function giftTap(n, anchor, after) {
     if (gifted(n.slug)) { setGift(n.slug, false); after(); return; }
-    const list = giftables(n);
-    if (!list.length) { setGift(n.slug, true, null); after(); return; }
-    if (list.length === 1) { setGift(n.slug, true, list[0]); after(); return; }
-    // the chooser
+    // the chooser: the card's ideas you can give now (one per line), then what you hold, then Something else
     const old = anchor.querySelector(".gift-pick");
     if (old) { old.remove(); return; }
+    const opts = [], gx = skips();
+    ideaLines(n).forEach(function (L) {
+      let skip = gx.x["card-" + L[0] + ":" + n.slug] || 0;
+      if (skip >= L[2].length) skip = 0;
+      // the first idea from the one shown on the card that can be given now
+      for (let i = 0; i < L[2].length; i++) {
+        const it = L[2][(skip + i) % L[2].length], take = L[7](it);
+        if (take === false) continue;
+        opts.push({ id: L[0] + ":" + it.name, take: take, love: it.love, label: L[1] + ": " + it.name + " (" + (take && TAKE_INFO[take.kind] || (take ? it.info : "not in your basket: only ticked")) + ")" });
+        break;
+      }
+    });
+    const IC = window.PPInspo;
+    giftables(n).forEach(function (g) {
+      const nm = g.kind === "piece" ? (IC.card(g.key) || {}).name : g.key;
+      const id = (g.kind === "dish" ? "dish:" : g.kind === "piece" ? "craft:" : "item:") + nm;
+      if (resting(n.slug, id) || opts.some(function (o) { return o.id === id; })) return;
+      opts.push({ id: id, take: g, love: g.love, label: g.label });
+    });
     const box = el("div", "gift-pick");
     box.appendChild(el("div", "gift-q", "What did you give " + n.name + "?"));
-    list.concat([{ other: true, label: "Something else" }]).forEach(function (it) {
-      const b = btn("gift-opt" + (it.love ? " love" : ""), (it.love ? "♥ " : "") + it.label, null, function () { setGift(n.slug, true, it.other ? null : it); after(); });
-      box.appendChild(b);
+    opts.concat([{ other: true, label: "Something else" }]).forEach(function (o) {
+      box.appendChild(btn("gift-opt" + (o.love ? " love" : ""), (o.love ? "♥ " : "") + o.label, null, function () {
+        if (o.other) setGift(n.slug, true, null); else setGift(n.slug, true, o.take, o.id);
+        after();
+      }));
     });
     anchor.appendChild(box);
   }
