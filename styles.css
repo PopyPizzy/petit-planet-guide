@@ -2830,3 +2830,13 @@ body { min-height: 100svh; }
 .cell .fert.sug { inset: 3px; opacity: 0.6; outline: 2px dashed rgba(255, 255, 255, .85); outline-offset: -1px; background-clip: padding-box; }
 .markchips .pin-ico { font-size: 0.8rem; line-height: 1; }
 #grow-fzlist:not(:empty) { margin-top: 14px; }
+
+/* v251: pin dishes / pieces to the top of You can cook / You can craft; drag the handle to reorder */
+.want-item:has(.pin-btn) { position: relative; }
+.want-item .pin-btn { position: absolute; left: -7px; top: -7px; width: 26px; height: 26px; padding: 0; border-radius: 50%;
+  display: grid; place-items: center; font-size: 0.8rem; line-height: 1; z-index: 2; filter: grayscale(1); opacity: .45; }
+.want-item .pin-btn.on { filter: none; opacity: 1; background: var(--panel); }
+.want-item.pinned { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ok) 35%, transparent); }
+.pin-drag { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; padding: 6px 2px 6px 8px; color: var(--muted); font-size: 1.1rem; line-height: 1; }
+.want-item.dragging { position: relative; z-index: 5; box-shadow: 0 6px 18px rgba(0,0,0,.18); transition: none; }
+.want-item.dragging .pin-drag { cursor: grabbing; }
