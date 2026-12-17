@@ -1034,7 +1034,7 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .cell { aspect-ratio: 1; border-radius: 5px; display: grid; place-items: center; font-size: 0.62rem; font-weight: 900; color: #3f3833; position: relative; }
 .cell.ground { background: transparent; outline: 1px dashed var(--panel-2); outline-offset: -1px; }
 .cell.plot { background: #b48a5e; }
-.cell.plot:not(.growing):not(.ready):not(.withered):not(.preview) { background: #9a7048; }
+.cell.plot:not(.growing):not(.ready):not(.withered):not(.pinned):not(.preview) { background: #9a7048; }
 .cell.ready { box-shadow: 0 0 0 2px var(--gold) inset; }
 .cell.withered { background: #8c8478 !important; color: #eee; }
 .cell.preview { opacity: 0.45; outline: 2px dashed #3f3833; outline-offset: -2px; }
@@ -1081,7 +1081,7 @@ fieldset.chips label:has(input:focus-visible) { outline: 2px solid var(--gold); 
 .cell { aspect-ratio: auto; width: 32px; height: 32px; }
 .cell .crop-ico svg { width: 24px; height: 24px; display: block; }
 .cell.plot { background: #b48a5e; }
-.cell.plot:not(.growing):not(.ready):not(.withered):not(.preview) { background: #9a7048; }
+.cell.plot:not(.growing):not(.ready):not(.withered):not(.pinned):not(.preview) { background: #9a7048; }
 .cell.growing .crop-ico { opacity: 0.85; }
 .cell .days { position: absolute; left: 2px; bottom: 0; font-size: 0.58rem; font-weight: 900; color: #fff; text-shadow: 0 1px 1px rgba(var(--shadow-rgb), .6); }
 .cell.ready { box-shadow: 0 0 0 2px var(--gold) inset; background: #c79b6c; }
@@ -2823,3 +2823,10 @@ body { min-height: 100svh; }
 .catch-voyage.on .catch-sw { background: rgba(255, 255, 255, .45); }
 .catch-voyage.on .catch-sw::after { left: 14px; }
 .catch-voyage { display: flex; margin: 0 0 6px; }
+
+/* v250: pinned crops (watered only) and fertiliser suggested for planted crops */
+.cell .pin { position: absolute; left: -3px; bottom: -4px; font-size: 0.7rem; line-height: 1; z-index: 2; pointer-events: none; }
+.cell.pinned { background: #c3a07a; }
+.cell .fert.sug { inset: 3px; opacity: 0.6; outline: 2px dashed rgba(255, 255, 255, .85); outline-offset: -1px; background-clip: padding-box; }
+.markchips .pin-ico { font-size: 0.8rem; line-height: 1; }
+#grow-fzlist:not(:empty) { margin-top: 14px; }

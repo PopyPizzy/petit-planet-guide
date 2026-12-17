@@ -44,7 +44,7 @@
   function seedCap(n) { return n === "Wheat" || n === "Rice" ? 40 : 20; }
   const MAX_SIDE = 20;
   const MARK = { plump: "Plump", strange: "Strange", dream: "Dreamcrown", radiant: "Radiant Dreamcrown" };
-  const MARK_LV = { plump: 2, strange: 2, dream: 6, radiant: 12, yield: 2, stunted: 0 };
+  const MARK_LV = { plump: 2, strange: 2, dream: 6, radiant: 12, yield: 2, stunted: 0, pin: 0 };
   // Quality colour each harvested crop goes into the Cook basket with: 0 grey, 1 blue, 2 purple, 3 gold, 4 rainbow.
   const MARK_TIER = { stunted: 0, plump: 2, strange: 2, dream: 3, radiant: 4 };
   // Fertiliser logged on a tile (tile.f), shown as a see-through tint.
@@ -64,7 +64,8 @@
   // ---------- stored state (in settings, so it backs up to Drive) ----------
   // farm.fields: [{ id, name, w, h, plots: [cell index…], tiles: { index: { c, d, n, k, b, p, m, w } } }]
   //   c crop, d day planted, n day the next harvest is due, k harvests done, b bed (plain/plump/strange),
-  //   p position in its 3×3 bed (0-8, when planted from a suggestion), m mark (strange/plump/dream), w withered.
+  //   p position in its 3×3 bed (0-8, when planted from a suggestion), m mark (strange/plump/dream), w withered,
+//   pin 1 = pinned: kept and watered only (Harvested skips it, it's never ready or withered, no fertiliser suggested).
   // farm.log: one entry per crop you harvested: { t, c, b, p, m }.
   function farm() {
     const f = A.settings.farm || {};
@@ -163,6 +164,7 @@
   // ---------- the fields ----------
   function stage(t, day) {
     if (t.w) return "withered";
+    if (t.pin) return "pinned";   // kept in the ground: watered only, never harvested
     return day >= t.n ? "ready" : "growing";
   }
   function plotSet(fl) { const s = {}; fl.plots.forEach(function (i) { s[i] = true; }); return s; }
@@ -176,7 +178,7 @@
     f.fields.forEach(function (fl) {
       plots += fl.plots.length;
       free += freeCells(fl).length;
-      Object.keys(fl.tiles).forEach(function (i) { if (stage(fl.tiles[i], day) !== "growing") ready++; });
+      Object.keys(fl.tiles).forEach(function (i) { const st = stage(fl.tiles[i], day); if (st === "ready" || st === "withered") ready++; });
     });
     return { plots: plots, free: free, ready: ready };
   }
@@ -512,18 +514,84 @@
     return o;
   }
   function fertilizer(s) { return "fz" in s ? s.fz : (fertPrefs(s)[0] || null); }
-  // Share out the fertilizer you have: best-paying suggestions first, each gets the best one you have enough of for its
-  // plots still to plant (a fertilizer you haven't counted is never short).
+  // Who gets the fertilizer first, by your goal: Make Dough = the most Dough; New crops or One grade = what fills a missing
+  // Omnidex entry, then the beds (QualityPro turns them), then the most Dough. Crops already planted and today's suggestions compete alike.
+  function fertScore(s) {
+    if (!s.goal || s.goal === "dough") return s.total || 0;
+    return (s.gets && s.gets.length ? 2e6 : 0) + (s.bed !== "plain" ? 1e6 : 0) + (s.total || 0);
+  }
+  // Share out the fertilizer you have: suggestions in fertScore order, each gets the best one you have enough of for its
+  // plots (still to plant, or planted) — a fertilizer you haven't counted is never short.
   function assignFert(f, list, occ) {
     const left = Object.assign({}, f.fz);
-    list.map(function (s, k) { return k; }).sort(function (a, b) { return (list[b].total || 0) - (list[a].total || 0); }).forEach(function (k) {
-      const s = list[k], plots = s.cells.filter(function (c) { return !occ[c.f + ":" + c.i]; }).length;
+    list.map(function (s, k) { return k; }).sort(function (a, b) { return fertScore(list[b]) - fertScore(list[a]); }).forEach(function (k) {
+      const s = list[k], plots = s.planted ? s.cells.length : s.cells.filter(function (c) { return !occ[c.f + ":" + c.i]; }).length;
       const prefs = fertPrefs(s);
       const pick = prefs.find(function (n) { const fk = fzKeyOf(n); return left[fk] == null || left[fk] >= plots; }) || null;
       if (pick && left[fzKeyOf(pick)] != null) left[fzKeyOf(pick)] -= plots;
       s.fz = pick; s.fzShort = !pick && prefs.length > 0;
     });
   }
+  // Crops already in the ground that could still take a fertilizer: growing, none on yet, not pinned, not in a merging 2×2,
+  // not marked. Grouped by field, bed type and crop(s), like the suggestions.
+  function plantedFert(f, goal) {
+    const day = today(), out = [];
+    if (!Object.keys(FERT).some(function (k) { return lv() >= FERT_LV[FERT[k]]; })) return out;
+    const missing = function (e) { return inOmnidex(e) && !registered(e); };
+    f.fields.forEach(function (fl) {
+      const beds = detectBeds(fl), by = {};
+      Object.keys(fl.tiles).forEach(function (k) {
+        const i = Number(k), t = fl.tiles[k];
+        if (!t || t.f || t.dc || t.m || stage(t, day) !== "growing") return;
+        const bed = (beds.byCell[i] || { b: "plain" }).b;
+        (by[bed] = by[bed] || []).push(i);
+      });
+      Object.keys(by).forEach(function (bed) {
+        // one group per bed type and crop mix (plain plots: one per crop)
+        const sub = {};
+        by[bed].forEach(function (i) { const c = fl.tiles[i].c; const key = bed === "plain" ? c : "bed"; (sub[key] = sub[key] || []).push(i); });
+        Object.keys(sub).forEach(function (key) {
+          const tiles = sub[key], cnt = {};
+          let total = 0, days = 1;
+          const gets = [];
+          tiles.forEach(function (i) {
+            const t = fl.tiles[i], info = INFO[t.c];
+            cnt[t.c] = (cnt[t.c] || 0) + 1;
+            days = Math.max(days, info[0]);
+            total += unitValue(t.c, 1) * Math.max(1, info[1] - t.k);
+            let e = null;
+            if (bed !== "plain") {
+              if (goal === "new" || goal === bed) e = entry(t.c, bed);
+              else if (goal === "dream" || goal === "radiant") e = entry(t.c, goal);
+            }
+            if (e && missing(e) && gets.indexOf(e) < 0) gets.push(e);
+          });
+          out.push({ planted: true, f: fl.id, bed: bed, days: days, goal: goal, total: total, gets: gets,
+            crops: Object.keys(cnt).map(function (c) { return [c, cnt[c]]; }).sort(function (a, b) { return b[1] - a[1]; }),
+            cells: tiles.map(function (i) { return { f: fl.id, i: i, c: fl.tiles[i].c }; }) });
+        });
+      });
+    });
+    return out;
+  }
+  // Put the fertilizer on planted crops (like the Fertilise tool does).
+  function fertPlanted(s) {
+    const fk = fzKeyOf(s.fz);
+    if (!fk) return;
+    const f = farm();
+    f.fz = Object.assign({}, f.fz);
+    s.cells.forEach(function (x) {
+      const fl = f.fields.find(function (z) { return z.id === x.f; }), t = fl && fl.tiles[x.i];
+      if (!t || t.f || t.pin) return;
+      t.f = fk;
+      if (fk === "fast" && !t.fd) { t.n -= 1; t.fd = 1; }
+      if (f.fz[fk] != null) f.fz[fk] = Math.max(0, f.fz[fk] - 1);
+    });
+    saveFarm(f);
+    flash = s.fz + " on " + s.cells.length + " crop" + (s.cells.length === 1 ? "" : "s") + ".";
+    render();
+  }
+  let fertSug = {};   // "field:tile" → fertilizer key suggested for a planted crop (a light tint on the grid)
   function fzKeyOf(name) { return Object.keys(FERT).filter(function (k) { return FERT[k] === name; })[0] || null; }
 
   // ---------- rendering ----------
@@ -620,7 +688,7 @@
 
   const TOOL_HINT = {
     plant: "Tap or drag over plots to plant.",
-    mark: "Tap the crops that turned in game.",
+    mark: "Tap the crops that turned in game. Pin = keep it in the ground, water only (Harvested skips it).",
     erase: "Tap or drag to clear planted tiles.",
     fert: "Tap or drag over planted crops to log the fertiliser you used. Tap again to remove it. It clears when you press Harvested.",
     plots: "Tap or drag to say which squares are farm plots. Squares that aren't show dashed."
@@ -732,11 +800,13 @@
         if (st === "growing") cell.appendChild(el("span", "days", String(t.n - day)));
       }
       if (t.f) cell.appendChild(el("span", "fert " + t.f));
+      else if (fertSug[fl.id + ":" + i]) cell.appendChild(el("span", "fert sug " + fertSug[fl.id + ":" + i]));
+      if (t.pin) cell.appendChild(el("span", "pin", "📌"));
       if (t.m) cell.appendChild(el("span", "badge " + t.m));
       if (t.y) cell.appendChild(el("span", "ydot"));
       if (dcPick[fl.id + ":" + i]) cell.classList.add("dc-pick");
-      const when = st === "ready" ? "ready to pick" : st === "withered" ? "withered" : "ready " + (t.n - day === 1 ? "tomorrow" : "in " + (t.n - day) + " days");
-      cell.title = t.c + " · " + when + (t.f ? " · " + FERT[t.f] : "") + (t.m ? " · " + (MARK[t.m] || "Stunted") : "") + (t.y ? " · increased yield" : "");
+      const when = st === "ready" ? "ready to pick" : st === "withered" ? "withered" : st === "pinned" ? "pinned: water only" : "ready " + (t.n - day === 1 ? "tomorrow" : "in " + (t.n - day) + " days");
+      cell.title = t.c + " · " + when + (t.f ? " · " + FERT[t.f] : fertSug[fl.id + ":" + i] ? " · put " + FERT[fertSug[fl.id + ":" + i]] + " on it" : "") + (t.m ? " · " + (MARK[t.m] || "Stunted") : "") + (t.y ? " · increased yield" : "");
       return;
     }
     const pv = preview && preview.cells[fl.id + ":" + i];
@@ -998,7 +1068,7 @@
       const foot = el("div", "field-foot");
       const free = freeCells(fl).length;
       let ready = 0;
-      Object.keys(fl.tiles).forEach(function (i) { const t = fl.tiles[i]; if (stage(t, day) !== "growing" || (t.dc && (t.m === "dream" || t.m === "radiant"))) ready++; });   // a 2×2 marked Dreamcrown can be picked
+      Object.keys(fl.tiles).forEach(function (i) { const t = fl.tiles[i], st = stage(t, day); if (st === "ready" || st === "withered" || (t.dc && (t.m === "dream" || t.m === "radiant"))) ready++; });   // a 2×2 marked Dreamcrown can be picked
       foot.appendChild(el("span", "hint", fl.plots.length + " plots · " + free + " free" + (ready ? " · " + ready + " to pick or clear" : "")));
       const hv = el("button", "btn small", "Harvested");
       hv.type = "button"; hv.disabled = !ready;
@@ -1065,6 +1135,13 @@
         // FastGro takes 1 day off the growing time (t.fd remembers it, so taking it off puts the day back)
         if (t.f === "fast" && !t.fd) { t.n -= 1; t.fd = 1; }
         else if (t.f !== "fast" && t.fd) { t.n += 1; delete t.fd; }
+      }
+      else if (field.tiles[i] && markKind === "pin") {
+        // Pinned: watered only, never harvested. Its own pin, so it can sit with any grade.
+        const t = field.tiles[i];
+        if (t.w) return;
+        if (eraseMark == null) eraseMark = !!t.pin;
+        if (eraseMark) delete t.pin; else t.pin = 1;
       }
       else if (field.tiles[i] && markKind === "yield") {
         // Increased yield is its own yellow dot: it can sit with Plump, Strange or Dreamcrown
@@ -1142,7 +1219,8 @@
     const empty = $("grow-empty");
     empty.hidden = true;
     $("plant-all").hidden = true;
-    preview = null;
+    preview = null; fertSug = {};
+    if ($("grow-fzlist")) $("grow-fzlist").replaceChildren();
     if (!f.fields.length) { empty.textContent = "Add a field above to get suggestions."; empty.hidden = false; $("grow-notes").textContent = ""; $("grow-lead").textContent = ""; return; }
     const occ = occupied(f);
     let p;
@@ -1167,7 +1245,8 @@
     // Grouped by field, then merged: the same crop(s), bed type and fertilizer in one field make one row.
     const fzKey = function (name) { return Object.keys(FERT).filter(function (k) { return FERT[k] === name; })[0] || null; };
     const groups = [];
-    assignFert(f, p.list, occ);
+    const planted = plantedFert(f, p.goal);
+    assignFert(f, planted.concat(p.list), occ);
     // The faded suggestion tiles show the fertilizer picked for them
     p.list.forEach(function (s) { const fk = s.fz ? fzKeyOf(s.fz) : null; s.cells.forEach(function (x) { x.fz = fk; }); });
     p.list.forEach(function (s) {
@@ -1240,6 +1319,7 @@
         list.appendChild(li);
       });
     });
+    renderPlantedFert(f, planted);
     if (groups.length > 1) {
       $("plant-all").hidden = false;
       $("plant-all").onclick = function () { plantPlan(p.list, true); };
@@ -1254,6 +1334,41 @@
     if (p.emptyLeft > 0 && p.list.length) notes.push(p.emptyLeft + (p.emptyLeft === 1 ? " plot stays" : " plots stay") + " empty: no crop left to suggest.");
     notes.push("Dough figures don't count seed costs, fertilizer or Greenmarket prices on later days.");
     $("grow-notes").textContent = notes.join(" ");
+  }
+  // "Fertilise what's planted": crops already in the ground that get a fertilizer today.
+  function renderPlantedFert(f, planted) {
+    // its own list, under "Plant all of these"
+    let list = $("grow-fzlist");
+    if (!list) { list = el("ol", "sale-list"); list.id = "grow-fzlist"; $("plant-all").after(list); }
+    list.replaceChildren();
+    const rows = planted.filter(function (s) { return s.fz || s.fzShort; });
+    if (!rows.length) return;
+    rows.forEach(function (s) { const k = fzKeyOf(s.fz); if (k) s.cells.forEach(function (x) { fertSug[x.f + ":" + x.i] = k; }); });
+    list.appendChild(el("li", "grow-fhead", "Fertilise what's planted"));
+    f.fields.forEach(function (fl) {
+      rows.filter(function (s) { return s.f === fl.id; }).sort(function (a, b) { return fertScore(b) - fertScore(a); }).forEach(function (s) {
+        const li = el("li", "sale-opt grow-fz");
+        const head = el("div", "sale-head");
+        const t = el("div", "sale-text");
+        t.appendChild(el("span", "sale-name", s.crops.map(function (x) { return x[1] + " " + x[0]; }).join(" + ")));
+        t.appendChild(el("span", "sale-line", (s.bed === "plain" ? "Plain plots" : s.bed === "plump" ? "Plump bed" : "Strange bed") + " · " + fl.name));
+        head.appendChild(t);
+        li.appendChild(head);
+        const notes = el("div", "sale-notes");
+        notes.appendChild(el("span", "fact" + (s.fz ? " fz-" + fzKeyOf(s.fz) : ""), s.fz ? "Fertilizer: " + s.fz : "No fertilizer left for this one"));
+        if (s.gets.length) notes.appendChild(el("span", "fact new", "Missing from your Omnidex: " + s.gets.join(", ")));
+        if (s.fz) {
+          const btns = el("span", "grow-go");
+          const go = el("button", "btn small", "Fertilised");
+          go.type = "button";
+          go.addEventListener("click", function () { fertPlanted(s); });
+          btns.appendChild(go);
+          notes.appendChild(btns);
+        }
+        li.appendChild(notes);
+        list.appendChild(li);
+      });
+    });
   }
   // Plant what was suggested, like you would in the game: the crops, and (withFert) the suggested fertilizer on each tile.
   function plantPlan(items, withFert) {
