@@ -1771,6 +1771,7 @@
     top.appendChild(head);
     if (o.onX) top.appendChild(smallBtn("✕", o.xLabel || "Hide " + name, o.onX, "want-x"));
     li.appendChild(top);
+    if (o.pin) pinParts(li, top, name, o.pin);
     const ctl = el("div", "want-ctl");
     (o.count || []).forEach(function (n) { ctl.appendChild(n); });
     if (o.info) ctl.appendChild(el("span", "want-info", o.info));
@@ -1824,6 +1825,67 @@
   function timesText(n) { return n >= 30 ? "plenty with your basket" : "×" + n + " with your basket"; }
   function strengthOf(r) { const fx = dishFx(r); return fx && fx[0] != null ? fx[0] : null; }
 
+  // ---------- Pins (Cook › You can cook, Craft › You can craft) ----------
+  // A pinned item goes to the top of its list, in the order you set by dragging its ⠿ handle.
+  // pins: the saved array of keys (pinned order). Returns a sort key: its place in pins, or Infinity.
+  function pinRank(pins, key) { const i = pins.indexOf(key); return i === -1 ? Infinity : i; }
+  // The rows on screen are only some of the pins: put them back in their new order, in the places they had.
+  function reorderPins(pins, newSub) {
+    const set = new Set(newSub), slots = [];
+    pins.forEach(function (k, i) { if (set.has(k)) slots.push(i); });
+    const out = pins.slice();
+    slots.forEach(function (at, j) { out[at] = newSub[j]; });
+    return out;
+  }
+  // Drag a pinned row up or down by its handle; drop calls done(keys of the pinned rows, in their new order).
+  function pinDrag(handle, li, done) {
+    let startY = 0, rows = null, moved = false, ptr = null;
+    handle.addEventListener("pointerdown", function (e) {
+      if (e.button) return;
+      e.preventDefault();
+      ptr = e.pointerId; startY = e.clientY; moved = false;
+      rows = Array.from(li.parentNode.children).filter(function (n) { return n.classList.contains("pinned"); });
+      try { handle.setPointerCapture(ptr); } catch (x) {}
+      li.classList.add("dragging");
+    });
+    handle.addEventListener("pointermove", function (e) {
+      if (ptr !== e.pointerId || !rows) return;
+      const dy = e.clientY - startY;
+      if (Math.abs(dy) > 3) moved = true;
+      li.style.transform = "translateY(" + dy + "px)";
+      // Swap with the neighbour whose middle we passed (move the neighbour, not the dragged row: moving it
+      // would drop the pointer capture); keep the row under the finger.
+      const i = rows.indexOf(li), r = li.getBoundingClientRect(), mid = r.top + r.height / 2;
+      const prev = rows[i - 1], next = rows[i + 1];
+      const midOf = function (n) { const b = n.getBoundingClientRect(); return b.top + b.height / 2; };
+      let swap = 0;
+      if (prev && mid < midOf(prev)) { li.style.transform = ""; const t0 = li.offsetTop; li.parentNode.insertBefore(prev, li.nextSibling); rows.splice(i, 1); rows.splice(i - 1, 0, li); swap = li.offsetTop - t0; }
+      else if (next && mid > midOf(next)) { li.style.transform = ""; const t0 = li.offsetTop; li.parentNode.insertBefore(next, li); rows.splice(i, 1); rows.splice(i + 1, 0, li); swap = li.offsetTop - t0; }
+      if (swap) { startY += swap; li.style.transform = "translateY(" + (e.clientY - startY) + "px)"; }
+    });
+    const end = function (e) {
+      if (ptr !== e.pointerId || !rows) return;
+      li.style.transform = ""; li.classList.remove("dragging");
+      const keys = rows.map(function (n) { return n.dataset.pin; });
+      rows = null; ptr = null;
+      if (moved) done(keys);
+    };
+    handle.addEventListener("pointerup", end);
+    handle.addEventListener("pointercancel", end);
+  }
+  function pinParts(li, top, name, p) {
+    li.dataset.pin = p.key;
+    if (p.on) li.classList.add("pinned");
+    const b = smallBtn("\uD83D\uDCCC", (p.on ? "Unpin " : "Pin ") + name + (p.on ? "" : " to the top"), p.onToggle, "pin-btn" + (p.on ? " on" : ""));
+    b.setAttribute("aria-pressed", p.on ? "true" : "false");
+    li.appendChild(b);
+    if (p.on) {
+      const h = el("span", "pin-drag", "\u283F");
+      h.setAttribute("aria-label", "Drag to reorder " + name); h.title = "Drag up or down";
+      pinDrag(h, li, p.onReorder);
+      top.insertBefore(h, top.firstChild);
+    }
+  }
   function smallBtn(txt, label, fn, cls) {
     const b = el("button", "btn small light" + (cls ? " " + cls : ""), txt);
     b.type = "button";
@@ -2000,13 +2062,21 @@
       for (let i = almost.length - 1; i >= 0; i--) if (!hit(almost[i].r)) almost.splice(i, 1);
     }
     const byStr = function (a, b) { const x = strengthOf(a), y = strengthOf(b); return (y == null ? -1 : y) - (x == null ? -1 : x) || a.name.localeCompare(b.name); };
-    can.sort(byStr);
-    almost.sort(function (a, b) { return byStr(a.r, b.r); });
+    // Pinned dishes first, in your order (settings.cpin), then the rest by Strength.
+    const cpin = settings.cpin || [];
+    const byPin = function (a, b) { const x = pinRank(cpin, a.name), y = pinRank(cpin, b.name); return x === y ? byStr(a, b) : x < y ? -1 : 1; };
+    can.sort(byPin);
+    almost.sort(function (a, b) { return byPin(a.r, b.r); });
+    const pinOf = function (r) {
+      return { key: r.name, on: cpin.indexOf(r.name) !== -1,
+        onToggle: function () { const L = (settings.cpin || []).slice(), i = L.indexOf(r.name); if (i === -1) L.push(r.name); else L.splice(i, 1); settings.cpin = L; saveSettings(); renderCook(); },
+        onReorder: function (keys) { settings.cpin = reorderPins(settings.cpin || [], keys); saveSettings(); renderCook(); } };
+    };
     const strInfo = function (r) { const v = strengthOf(r); return v == null ? "" : "Strength " + v; };
     fillList($("cook-can"), $("cook-can-empty"), can.map(function (r) {
       const d = allocate([{ n: r.name, c: 1 }]).dishes[0];
       return dishRow(r, { state: "ok", info: [strInfo(r), timesText(timesCan(r))].filter(Boolean).join(" · "), status: cookStatus(d),
-        onX: function () { hideDish(r); }, onCooked: function () { cookDish(r.name); } });
+        onX: function () { hideDish(r); }, onCooked: function () { cookDish(r.name); }, pin: pinOf(r) });
     }));
     $("cook-can-empty").textContent = !learned.length
       ? "No learned recipes yet. In Omnidex → Recipes, tick a recipe once you've cooked it: what you can cook shows here."
@@ -2016,7 +2086,7 @@
       let st;
       if (a.q) { st = el("span"); st.appendChild(el("span", "need", "Needs " + a.note)); }
       else st = cookStatus(allocate([{ n: a.r.name, c: 1 }]).dishes[0]);
-      return dishRow(a.r, { state: "short", info: strInfo(a.r), status: st, onX: function () { hideDish(a.r); }, onCooked: function () { cookDish(a.r.name); } });
+      return dishRow(a.r, { state: "short", info: strInfo(a.r), status: st, onX: function () { hideDish(a.r); }, onCooked: function () { cookDish(a.r.name); }, pin: pinOf(a.r) });
     }));
     renderHidden($("cook-hidden"));
     renderBasketBest();
@@ -2753,7 +2823,7 @@
       if (!x || x.t == null) return;
       pantry.add(x.k); const a = pantryQty[x.k] || [0, 0, 0, 0, 0]; a[x.t]++; pantryQty[x.k] = a;
       save(STORE_COOK_QTY, pantryQty); save(STORE_COOK, Array.from(pantry)); renderCookIngredients(); renderCook();
-    }, itemRow: dishRow, smallBtn: smallBtn, fmt: fmt, binBtn: binBtn, uncWarn: uncWarn,
+    }, itemRow: dishRow, smallBtn: smallBtn, pinRank: pinRank, reorderPins: reorderPins, fmt: fmt, binBtn: binBtn, uncWarn: uncWarn,
     // Crops shared with the Craft toolbox: [grey..rainbow] counts, "some" (in the basket, not counted) or null.
     basketGet: function (k) { return pantryQty[k] ? pantryQty[k].slice() : pantry.has(k) ? "some" : null; },
     basketSet: function (k, a) {

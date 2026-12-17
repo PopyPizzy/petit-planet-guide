@@ -894,12 +894,20 @@
       for (let i = can.length - 1; i >= 0; i--) if (!hit(can[i])) can.splice(i, 1);
       for (let i = almost.length - 1; i >= 0; i--) if (!hit(almost[i])) almost.splice(i, 1);
     }
-    can.sort(function (a, b) { return bySell(a.c, b.c); });
-    almost.sort(function (a, b) { return bySell(a.c, b.c); });
+    // Pinned pieces first, in your order (settings.xpin), then the rest by sell price.
+    const xpin = A.settings.xpin || [];
+    const byPin = function (a, b) { const x = A.pinRank(xpin, a.c.slug), y = A.pinRank(xpin, b.c.slug); return x === y ? bySell(a.c, b.c) : x < y ? -1 : 1; };
+    can.sort(byPin);
+    almost.sort(byPin);
+    const pinOf = function (c) {
+      return { key: c.slug, on: xpin.indexOf(c.slug) !== -1,
+        onToggle: function () { const L = (A.settings.xpin || []).slice(), i = L.indexOf(c.slug); if (i === -1) L.push(c.slug); else L.splice(i, 1); A.settings.xpin = L; save(); },
+        onReorder: function (keys) { A.settings.xpin = A.reorderPins(A.settings.xpin || [], keys); save(); } };
+    };
     const list = $("xcan");
     list.replaceChildren.apply(list, can.map(function (x) {
       return cardRow(x.c, { state: "ok", info: sellText(x.c) + " · " + timesText(timesCraft(x.c)), status: craftStatus(x.res),
-        onX: function () { hideCard(x.c); }, onCooked: function () { craftedOne(x.c.slug); } });
+        onX: function () { hideCard(x.c); }, onCooked: function () { craftedOne(x.c.slug); }, pin: pinOf(x.c) });
     }));
     $("xcan-empty").hidden = can.length > 0;
     $("xcan-empty").textContent = !knownCards().length ? "No learned cards yet. In Omnidex → Furniture → Inspo Cards, tick the cards you have."
@@ -907,7 +915,7 @@
       : any ? "Nothing to craft with these materials yet." : "Tick some materials to see what you can craft.";
     const al = $("xalmost");
     al.replaceChildren.apply(al, almost.map(function (x) {
-      return cardRow(x.c, { state: "short", info: sellText(x.c), status: craftStatus(x.res), onX: function () { hideCard(x.c); }, onCooked: function () { craftedOne(x.c.slug); } });
+      return cardRow(x.c, { state: "short", info: sellText(x.c), status: craftStatus(x.res), onX: function () { hideCard(x.c); }, onCooked: function () { craftedOne(x.c.slug); }, pin: pinOf(x.c) });
     }));
     $("xalmost-title").hidden = !almost.length;
     const jump = $("xcan-jump");
