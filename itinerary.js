@@ -70,7 +70,7 @@
     sale: ["Best dish", goDough("sale")], grow: ["Planting › Crops", function () { if (window.PPBreed) window.PPBreed.openCrops(); }],
     cook: ["Cook", goCook("cook")], strength: ["Most strength", goCook("strength")],
     sea: ["Starsea", function () { A.showView("sea"); if (window.PPStarsea) window.PPStarsea.render(); }],
-    now: ["Catch now", function () { A.showView("now"); }], nb: ["Neighbors", function () { A.showView("neighbors"); }],
+    now: ["Catching", function () { A.showView("now"); }], nb: ["Neighbors", function () { A.showView("neighbors"); }],
     plants: ["Plants", function () { if (window.PPPlants) window.PPPlants.open(); }],
     recipes: ["Recipes", function () { A.openCat("recipes"); }],
     cards: ["Inspo Cards", function () { if (window.PPFurniture) window.PPFurniture.open("cards"); }],
@@ -251,7 +251,7 @@
     out.push(cardStep("shop"));
     out.push(cardStep("dig"));
     out.push(cardStep("memo"));
-    if (A.settings.voyage) out.push(cardStep("islet"));
+    out.push(cardStep("islet"));
     out.push(cardStep("requests"));
     if (window.PPInspo) {
       const ic = window.PPInspo.counts();
@@ -387,7 +387,6 @@
   // weather, so your clock doesn't matter. 3 Stellar Anchors a day: the 3 best lines first.
   function isletGroups() {
     const out = [];
-    if (!A.settings.voyage) return out;
     const home = A.settings.galaxy === "taffeh" ? ["t31"] : ["h83", "h84"];
     const ZN = { h83: "Hexia", t31: "Taffeh", h84: "Snowfall" }, TY = { bugs: "bug", river: "freshwater fish", salt: "saltwater fish", shore: "shore creature" };
     const groups = {};
@@ -433,7 +432,7 @@
     "season+social": function () { return [{ promote: isSeasonStep }]; },
     "farm+season": function () {
       const z = A.seasonNow(), SEA = window.PPStarsea;
-      if (!z || !A.settings.voyage || !SEA || !SEA.zonePlants) return [];
+      if (!z || !SEA || !SEA.zonePlants) return [];
       const miss = SEA.zonePlants(z.zone);
       return miss.length ? [{ id: "x-zplants", t: "Gather " + z.short + " islet plants", d: miss.slice(0, 6).join(", ") + (miss.length > 6 ? "…" : "") + " grow on " + z.short + " islets.", go: "sea" }] : [];
     },
@@ -481,7 +480,7 @@
     "collect+social": function () {
       const out = [{ promote: function (y) { return y.id === "card-requests"; } }];
       const IC = window.PPInspo;
-      if (A.settings.voyage && IC) {
+      if (IC) {
         const n = IC.missing(["Neighbor Minigames on Islets"]);
         if (n) out.push({ id: "x-minigame", t: "Play neighbor minigames on islets", d: n + " Inspo Card" + (n > 1 ? "s" : "") + " you're missing " + (n > 1 ? "are rewards" : "is a reward") + "." });
       }
@@ -496,7 +495,7 @@
     "islets+social": function () {
       const out = [], NB = window.PPNeighbors, data = window.PP_NEIGHBORS;
       if (!NB || !NB.people || !data) return out;
-      if (A.settings.voyage) [["hexia", "Hexia", "H83"], ["taffeh", "Taffeh", "T31"]].forEach(function (z) {
+      [["hexia", "Hexia", "H83"], ["taffeh", "Taffeh", "T31"]].forEach(function (z) {
         const names = NB.people().filter(function (x) { return !x.p.met && x.n.galaxy === z[0]; }).map(function (x) { return x.n.name; });
         if (names.length) out.push({ id: "x-meet-" + z[0], t: "Land on " + z[1] + " Zone " + z[2] + " islets", d: "You may get a first encounter with " + names.join(", ") + ". Encounter islets show up at random, once." });
       });

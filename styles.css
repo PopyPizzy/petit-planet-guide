@@ -2840,3 +2840,16 @@ body { min-height: 100svh; }
 .pin-drag { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; padding: 6px 2px 6px 8px; color: var(--muted); font-size: 1.1rem; line-height: 1; }
 .want-item.dragging { position: relative; z-index: 5; box-shadow: 0 6px 18px rgba(0,0,0,.18); transition: none; }
 .want-item.dragging .pin-drag { cursor: grabbing; }
+
+/* v254: Catching sheet, Pictures | List */
+.catch-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.catch-bar .catch-count { margin-top: 0; }
+.catch-view.seg { margin: 0; flex: none; }
+.catch-view.seg button { padding: 5px 12px; font-size: .8rem; }
+.catch-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.catch-pod.catch-row { display: flex; flex-direction: row; align-items: center; gap: 12px; width: 100%; text-align: left;
+  padding: 6px 10px 6px 6px; border-radius: 16px; background: var(--panel); }
+.catch-row .catch-pic { width: 52px; height: 52px; flex: none; }
+.catch-row-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.catch-row .sdex-name { text-align: left; font-size: .95rem; margin: 0; }
+.catch-row-sub { font-size: .76rem; font-weight: 700; color: var(--muted); }

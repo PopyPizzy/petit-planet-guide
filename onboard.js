@@ -19,7 +19,8 @@
   // optional: skipped when nothing on screen matches.
   const TIPS = {
     itin: [["#it-objs", "Select up to 2 objectives: the first one leads the plan."]],
-    home: [["#hd-plantab", "Tap here each day: your to-do list, built from your objectives."]],
+    home: [["#hd-plantab", "Tap here each day: your to-do list, built from your objectives."],
+      ["#catch-fab", "The net, on every screen: what you can catch now. Tap one you caught: +1 in your basket.", { optional: true }]],
     collection: [
       ["#cat-switch", "Pick a part of your Omnidex: fish, bugs, plants, clothes, furniture, vignettes and more."],
       ["#col-groups .spot-tiles .tile:nth-child(2), #col-groups .tiles .tile, #col-groups .acc-head", "Pick a spot or a collection to see what lives there.", { open: true, optional: true }],
@@ -39,10 +40,6 @@
       ["#furn-groups .wpiece .cicons .cicon:nth-child(2)", "Tick it once you've crafted it.", { optional: true }],
       ["#furn-groups .wpiece .cadd", "Add it to your To craft list.", { optional: true }]
     ],
-    now: [
-      ["#now-list .row, #now-list, #now-title", "What you can catch right now, with where to find it."],
-      ["#hab-now summary", "Each icon shows the creature's habitat. Tap here to see which is which.", { optional: true }]
-    ],
     cook: [
       ["#basket-panel, #basket-home", "Tick the ingredients you have: they go into your basket."],
       ["#cook-sub", "I have: dishes you can cook now. I want: plan a dish."],
@@ -58,14 +55,15 @@
     grow: [
       ["#field-new, #fields", "Add your fields, then set their size and shape."],
       ["#grow-tools", "Pick Plant, then tap or drag over plots to log what you planted."],
-      ["#brush-crops .crop-btn:not(.off)", "Tap a crop to plant it.", { optional: true }],
-      ["#brush-crops .crop-btn:not(.off) ~ .crop-btn:not(.off), #brush-crops .crop-btn:not(.off)", "Hold a crop to take it out of your inventory.", { optional: true }],
-      ["#brush-crops .crop-btn.off", "Tap a greyed crop to add it to your inventory.", { optional: true }],
-      ["#grow-tools [data-tool=\"mark\"]", "Mark specific crops once grown to add them to your inventory."],
+      ["#brush-crops", "Tap a crop to plant it. Greyed = no seeds: tap it once you have some, hold a crop when you run out.", { optional: true }],
+      ["#grow-tools [data-tool=\"mark\"]", "Mark specific crops once grown to add them to your Cook basket."],
       ["#grow-title", "Suggestions show here and faded on your fields: tap Plant this once planted."]
     ],
     breed: [
-      ["#br-root .seg", "Crops plans your fields, Breed flowers plans your flower beds (save them in My beds to track new hybrids), Dyes finds hair colours."],
+      ["#br-root .seg", "Crops plans your fields, Breed flowers plans your flower beds (save them in My beds to track new hybrids), Dyes finds hair colours."]
+    ],
+    // v254: Breed flowers' own tips, shown when you open it (they used to be skipped on Crops).
+    flowers: [
       [".plant-tabs, .br-tree", "Pick a flower to see which colours cross into which.", { optional: true }],
       [".br-stock summary", "Enter how many stems you have.", { optional: true }]
     ],
@@ -87,7 +85,7 @@
   let tour = null;   // { key, steps, i, box, ring, bubble }
   function endTour(skipAll) {
     if (!tour) return;
-    st.s[tour.key] = 1; keep();
+    tour.keys.forEach(function (k) { st.s[k] = 1; }); keep();
     tour.box.remove();
     window.removeEventListener("resize", place); window.removeEventListener("scroll", place, true);
     tour = null;
@@ -99,7 +97,7 @@
     const v = document.documentElement.dataset.view || "home";
     if (v === "collection") return [A && A.cat && A.cat() === "recipes" ? "recipes" : "collection"];
     if (v === "dough") return shown("craft-view") ? ["dough", "toolbox"] : ["dough"];
-    if (v === "breed") return shown("grow-view") ? ["breed", "grow"] : ["breed"];
+    if (v === "breed") return shown("grow-view") ? ["breed", "grow"] : shown("br-credit") ? ["breed", "flowers"] : ["breed"];
     if (v === "craft") return ["toolbox", "craft"];
     if (v === "furniture") { const m = document.querySelector("#furn-mode .active"); return [m && m.dataset.mode === "cards" ? "cards" : "furniture"]; }
     return [v];
@@ -135,9 +133,16 @@
     requestAnimationFrame(place);
     setTimeout(place, 250);
   }
+  // v254: every tip set not seen yet for this screen runs as ONE tour (Craft: toolbox + craft = 1/2, 2/2), and
+  // optional steps with nothing to point at are dropped first so the count is right (Planting no longer shows 1/3
+  // and then jumps to a new 1/7). Steps right after an "open" step are checked when they come (the click makes them).
   function startTour(keys) {
-    const key = [].concat(keys).filter(function (k) { return !st.s[k] && TIPS[k]; })[0];
-    if (tour || !st.w || st.s.all || !key) return;
+    const ks = [].concat(keys).filter(function (k) { return !st.s[k] && TIPS[k]; });
+    if (tour || !st.w || st.s.all || !ks.length) return;
+    let steps = [];
+    ks.forEach(function (k) { steps = steps.concat(TIPS[k]); });
+    steps = steps.filter(function (s, i) { return !(s[2] && s[2].optional) || (i && steps[i - 1][2] && steps[i - 1][2].open) || find(s[0]); });
+    if (!steps.length) { ks.forEach(function (k) { st.s[k] = 1; }); keep(); return; }
     if (document.querySelector(".ob-welcome")) return;
     const box = el("div", "ob-layer");
     const ring = el("div", "ob-ring");
@@ -151,7 +156,7 @@
     bubble.appendChild(text); bubble.appendChild(foot);
     box.appendChild(ring); box.appendChild(bubble);
     document.body.appendChild(box);
-    tour = { key: key, steps: TIPS[key], i: 0, box: box, ring: ring, bubble: bubble, text: text, count: count, next: next };
+    tour = { keys: ks, steps: steps, i: 0, box: box, ring: ring, bubble: bubble, text: text, count: count, next: next };
     function advance() {
       if (!tour) return;
       const s = tour.steps[tour.i];
@@ -173,7 +178,7 @@
   });
   // Sub-tabs that change the tips without changing the page: Planting › Crops, Dough › Best craft, Omnidex categories.
   function watchGrow() {
-    ["grow-view", "craft-view"].forEach(function (id) {
+    ["grow-view", "craft-view", "br-credit"].forEach(function (id) {
       const g = document.getElementById(id);
       if (g) new MutationObserver(function () { if (!g.hidden) later(current()); }).observe(g, { attributes: true, attributeFilter: ["hidden"] });
     });
@@ -316,7 +321,8 @@
         card.appendChild(el("h2", null, "What's where"));
         [["icons/nav-home.png", "Home", "Your day: to-do list, neighbors, what to plan."],
          ["icons/nav-omnidex.png", "Omnidex", "Tick what you've caught and collected."],
-         ["icons/nav-tools.png", "Tools", "Catch now, cook, sell, grow, breed, craft, Starsea."]].forEach(function (x) {
+         ["icons/nav-tools.png", "Tools", "Cook, sell, grow, breed, craft, Starsea."],
+         ["icons/nav-catch.png", "The net", "On every screen: what you can catch now. Tap what you caught."]].forEach(function (x) {
           const r = el("div", "ob-where");
           const i = el("img"); i.src = x[0]; i.alt = "";
           const t = el("div"); t.appendChild(el("b", null, x[1])); t.appendChild(el("span", null, x[2]));
