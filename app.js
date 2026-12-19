@@ -370,7 +370,7 @@
     }
     if (isHome(item)) return settings.luca >= (AREA_LEVEL[item.location] || 0);
     if (item.where === "hexia" || item.where === "taffeh") return listing || !!settings.friends;
-    return listing || !!settings.voyage; // islets
+    return true; // islets (v254: no "I can sail to islets" switch any more; the net sheet has its own)
   }
   function available(cat) { return DATA[cat].filter(function (it) { return isAvailable(it); }); }
   function isListed(item) { return isAvailable(item, true); }
@@ -2259,9 +2259,10 @@
     const t = { cook: "cook", dough: "dough" }[currentView] || "";
     if (t) document.documentElement.dataset.tint = t; else delete document.documentElement.dataset.tint;
   }
-  // Catch now, Cook and Dough maker sit under one Tools button; it reopens the one you used last.
-  const TOOLS = ["now", "cook", "dough", "craft", "breed", "sea"];
-  let lastTool = "now";
+  // Cook, Dough maker, Planting, Craft and Starsea sit under one Tools button; it reopens the one you used last.
+  // v254: no Catch now tool any more: catching is the net button's sheet (catching.js).
+  const TOOLS = ["cook", "dough", "craft", "breed", "sea"];
+  let lastTool = "cook";
   // The tool buttons stay at the top and shrink in steps as you scroll down: two roomy rows at the very top,
   // one row of chips with icons, then small text-only chips further down (and back again going up).
   (function () {
@@ -2364,6 +2365,8 @@
     goingBack = false;
   });
   function showView(name) {
+    // v254: Catch now is the net button's sheet (Home's "Open Catch now", Plan my day's Catch links).
+    if (name === "now") { if (window.PPCatching) window.PPCatching.open(); return; }
     if (name === "tools") name = lastTool;
     if (!goingBack && (name !== currentView || (name === "collection" && currentCat !== shownCat))) {
       navStack.push({ v: currentView, cat: currentView === "collection" ? shownCat : null });
@@ -2389,6 +2392,7 @@
     if (name === "dough") { renderBasketBest(); if (window.PPInspo && window.PPInspo.renderBest) window.PPInspo.renderBest(); }
     if (name === "craft" && window.PPInspo && window.PPInspo.renderCraft) window.PPInspo.renderCraft();
     if (name === "cook" && cookMode === "strength") renderStrength();
+    if (name === "settings") renderProfile();   // v254: Wardrobe, Furniture… load after the first render
     refreshPill();
     shownCat = name === "collection" ? currentCat : shownCat;
     $("nav-back").hidden = !navStack.length;
@@ -2539,10 +2543,35 @@
       b.addEventListener("click", function () { currentCat = cat; $("col-search").value = ""; setupCollectionControls(); renderCollection(); showView("collection"); });
       host.appendChild(b);
     });
-    const sp = setsProgress();
-    $("stat-sets").textContent = sp.n + " / " + sp.total;
+    // v254: every Omnidex category counts, not just the four above (Plants, Wardrobe, Furniture, Vignettes too).
     let entries = 0;
     CATS.forEach(function (cat) { DATA[cat].forEach(function (it) { if (caught[cat].has(it.name)) entries++; }); });
+    const VG = window.PPVignettes;
+    [["plants", window.PPPlants, "Plants", function (m) { m.open(); }],
+     ["wardrobe", window.PPWardrobe, "Wardrobe", function (m) { m.open(); }],
+     ["furniture", window.PPFurniture, "Furniture", function (m) { m.open(); }],
+     ["vignettes", VG && { progress: function () { const n = VG.count(), t = VG.total(); return { n: n, total: t, pct: t ? Math.round(n / t * 100) : 0 }; }, open: VG.open }, "Vignettes", function (m) { m.open(); }]
+    ].forEach(function (x) {
+      const m = x[1];
+      if (!m || !m.progress) return;
+      const p = m.progress();
+      entries += p.n;
+      const b = el("button", "ring-btn" + (p.total && p.n === p.total ? " full" : ""));
+      b.type = "button";
+      const r = el("span", "pring");
+      r.style.setProperty("--p", p.pct);
+      const inner = el("span");
+      inner.appendChild(icon(x[0]));
+      r.appendChild(inner);
+      b.appendChild(r);
+      b.appendChild(el("span", "ring-name", x[2]));
+      b.appendChild(el("span", "ring-count", p.n + "/" + p.total));
+      b.setAttribute("aria-label", x[2] + ": " + p.n + " of " + p.total);
+      b.addEventListener("click", function () { x[3](m); });
+      host.appendChild(b);
+    });
+    const sp = setsProgress();
+    $("stat-sets").textContent = sp.n + " / " + sp.total;
     $("stat-entries").textContent = entries;
     let rad = 0, radTotal = 0, perf = 0, perfTotal = 0;
     SET_CATS.forEach(function (cat) { DATA[cat].forEach(function (it) { radTotal++; if (qualityOf(it) === Q_MAX) rad++; }); });
@@ -2574,7 +2603,6 @@
       const k = b.dataset.step, d = Number(b.dataset.d), r = LEVEL_RANGE[k];
       b.disabled = d < 0 ? settings[k] <= r[0] : settings[k] >= r[1];
     });
-    $("set-voyage").checked = !!settings.voyage;
     $("set-friends").checked = !!settings.friends;
     levelHint();
   }
@@ -2584,7 +2612,6 @@
     onSettingsChange();
   }
   function onSettingsChange() {
-    settings.voyage = $("set-voyage").checked;
     settings.friends = $("set-friends").checked;
     saveSettings();
     loadSettingsForm();
@@ -2678,7 +2705,7 @@
     }, { passive: true });
 
     loadSettingsForm();
-    ["set-voyage", "set-friends"].forEach(function (id) {
+    ["set-friends"].forEach(function (id) {
       $(id).addEventListener("change", onSettingsChange);
     });
     document.querySelectorAll("#set-galaxy button").forEach(function (b) {

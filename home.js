@@ -131,7 +131,7 @@
         { id: "meteorite", t: "Dig it up", n: 3, must: 1 },
         archItem(),
         { id: "shop", t: "Shop", sub: [{ id: "glenn", t: "Visit Glenn's store", must: 1, go: "grow" }, { id: "loomix", t: "Visit Loomix Mart", must: 1 },
-          { id: "anchor", t: "Get Stellar Anchors", must: 1, go: "sea", off: !s.voyage }] }
+          { id: "anchor", t: "Get Stellar Anchors", must: 1, go: "sea" }] }
       ] },
       { cat: "farm", name: "Farming & gathering", ico: "todo-farm", items: [
         { id: "crops", t: "Crops", go: "grow", sub: [{ id: "harvest", t: "Harvest / plant", must: 1 }, { id: "water", t: "Water / fertilise", must: 1 },
@@ -568,7 +568,7 @@
       box.appendChild(ul);
     }
     if (!last.length && !twos.length && sets.length) box.insertBefore(el("p", "hint", "No creature out then would finish a collection. Tap the badges to try another season, time or weather."), box.lastChild);
-    const go = el("button", "btn small", "Open Catch now");
+    const go = el("button", "btn small", "Open Catching");
     go.type = "button";
     go.addEventListener("click", function () { A.showView("now"); });
     const row = el("div", "hf-actions");
@@ -594,17 +594,7 @@
     const nm = el("span", "sk-name", name);
     nm.appendChild(el("span", "sk-lv", "Lv. " + lv));
     id.appendChild(nm);
-    const step = el("div", "sk-step");
-    const r = A.levelRange[key];
-    [[-1, "−", "down"], [1, "+", "up"]].forEach(function (s) {
-      const b = el("button", null, s[1]);
-      b.type = "button";
-      b.setAttribute("aria-label", name + " level " + s[2]);
-      b.disabled = s[0] < 0 ? lv <= r[0] : lv >= r[1];
-      b.addEventListener("click", function () { A.stepLevel(key, s[0]); });
-      step.appendChild(b);
-    });
-    id.appendChild(step);
+    // v254: levels are changed in Profile only; Home shows what's next.
     top.appendChild(id);
     c.appendChild(top);
     if (!needs) { c.appendChild(el("p", "sk-max", "Top level reached ✦")); return c; }
@@ -667,14 +657,18 @@
       vn ? "Lv. " + (V + 1) + ": " + vn : ""));
 
     box.appendChild(grid);
-    // Tap a card for every level and its rewards; + and − only step the level.
+    // Tap a card for every level and its rewards.
     ["luca", "chef", "farming", "deco", "delivery"].forEach(function (k, i) {
       const c = grid.querySelector(".k-" + SKILL[k].kind);
       if (!c) return;
       c.classList.add("sk-link");
       c.addEventListener("click", function (e) { if (!e.target.closest("button")) openLevels(k); });
     });
-    box.appendChild(el("p", "hint", "Tap a skill to see every level and its rewards. Use + and − when you level up in the game."));
+    const hint = el("p", "hint", "Tap a skill to see every level and its rewards. Levelled up in the game? ");
+    const prof = el("button", "linkish", "Change it in Profile ›"); prof.type = "button";
+    prof.addEventListener("click", function () { A.showView("settings"); });
+    hint.appendChild(prof);
+    box.appendChild(hint);
   }
 
   // ---------- Level detail: every level of a skill, laid out like the game's skill book ----------
@@ -749,7 +743,9 @@
     return rows;
   }
   function closeLevels() { lvOpen = null; lvPick = null; const sh = $("lv-sheet"); if (sh) sh.hidden = true; }
-  function openLevels(k) { lvOpen = k; lvPick = null; renderLevels(true); }
+  // edit: opened from Profile, where "This is my level" can set it (v254: not from Home).
+  let lvEdit = false;
+  function openLevels(k, edit) { lvOpen = k; lvPick = null; lvEdit = !!edit; renderLevels(true); }
   function renderLevels(scroll) {
     const k = lvOpen;
     let sh = $("lv-sheet");
@@ -795,7 +791,7 @@
       if (r.pic && r.rewards.indexOf(r.pic.name) === -1) body.appendChild(el("span", "lv-picname", r.pic.name));
       if (r.unknownPic) body.appendChild(el("span", "lv-picname", "Reward not known yet"));
       if (r.need) body.appendChild(el("span", "lv-need" + (r.need === "Not known yet" ? " unknown" : ""), (r.needLabel || "To reach") + ": " + r.need));
-      if (lvPick === r.n) {
+      if (lvEdit && lvPick === r.n) {
         const mine = el("button", "btn small lv-mine", r.current ? "This is your level" : "This is my level");
         mine.type = "button"; mine.disabled = r.current;
         mine.addEventListener("click", function (e) { e.stopPropagation(); lvPick = null; A.stepLevel(k, r.n - cur); renderLevels(false); });
@@ -1038,7 +1034,7 @@
       const st = b.querySelector("[data-step]");
       if (!st) return;
       b.classList.add("sk-link");
-      b.addEventListener("click", function (e) { if (!e.target.closest("button")) openLevels(st.dataset.step); });
+      b.addEventListener("click", function (e) { if (!e.target.closest("button")) openLevels(st.dataset.step, true); });
     });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && lvOpen) closeLevels(); });
     // The day can turn over while the app stays open.

@@ -5,7 +5,8 @@
 // pick it, and it becomes the Omnidex best quality when it beats it. Every tap buzzes, pops and can be undone.
 (function () {
   "use strict";
-  const STORE = "pp.catching.v1";   // { cat, spot, where }
+  const STORE = "pp.catching.v1";   // { cat, spot, where, view: "pics" | "list" }
+  // Starsea voyage: st.voyage, this sheet's own switch (v254: the only one; Home and Plan my day don't depend on it).
   const STORE_LOG = "pp.catchlog.v1"; // { day, n: { "fish:Bay Salmon": 3 } } — today's catches (server day)
   let A = null;
   const $ = function (id) { return document.getElementById(id); };
@@ -13,6 +14,7 @@
   function keep(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full */ } }
   const st = Object.assign({ cat: "all", spot: "", where: "home" }, load(STORE, {}));
   let open = false;
+  function voyage() { return !!st.voyage; }
 
   function todayLog() {
     const day = A.serverDay(), l = load(STORE_LOG, null);
@@ -52,7 +54,7 @@
       // Starsea voyage adds the islets: that galaxy's islets (H83 Hexia, T31 Taffeh) and the shared ones (seasonal…).
       const g = st.where;
       if (A.isIslet(c)) {
-        if (!st.voyage) return false;
+        if (!voyage()) return false;
         if (c.where === "islet-h83") return g !== "taffeh";
         if (c.where === "islet-t31") return g !== "hexia";
         return true;
@@ -166,12 +168,14 @@
     if (["hexia", "taffeh", "both"].indexOf(st.where) === -1) st.where = A.settings.galaxy === "taffeh" ? "taffeh" : "hexia";
     const wrow = chipRow("Where", [["hexia", "Hexia", null, "g-hexia"], ["taffeh", "Taffeh", null, "g-taffeh"], ["both", "Both"]], st.where, function (v) { st.spot = ""; setSt("where", v); });
     // Starsea voyage: an on/off switch with the anchor, adds the islets' creatures.
-    const vy = A.el("button", "catch-chip catch-voyage" + (st.voyage ? " on" : "")); vy.type = "button";
-    vy.setAttribute("role", "switch"); vy.setAttribute("aria-checked", st.voyage ? "true" : "false");
+    const vy = A.el("button", "catch-chip catch-voyage" + (voyage() ? " on" : "")); vy.type = "button";
+    vy.setAttribute("role", "switch"); vy.setAttribute("aria-checked", voyage() ? "true" : "false");
     const an = A.el("img"); an.src = "icons/cur-anchor.webp"; an.alt = ""; vy.appendChild(an);
     vy.appendChild(document.createTextNode("Starsea voyage"));
     vy.appendChild(A.el("span", "catch-sw"));
-    vy.addEventListener("click", function () { st.spot = ""; setSt("voyage", !st.voyage); });
+    vy.addEventListener("click", function () {
+      st.spot = ""; setSt("voyage", !voyage());
+    });
     sh.appendChild(wrow);
     sh.appendChild(vy);
     const all = list();
@@ -185,11 +189,23 @@
       .sort(function (a, b) { return a.location.localeCompare(b.location) || a.rarity - b.rarity || a.name.localeCompare(b.name); });
     const log = todayLog().n;
     const total = Object.keys(log).reduce(function (n, k) { return n + log[k]; }, 0);
-    sh.appendChild(A.el("div", "catch-count", items.length + " here" + (total ? " · caught today: " + total : "")));
-    const grid = A.el("div", "sdex-grid catch-grid");
+    const asList = st.view === "list";
+    const bar = A.el("div", "catch-bar");
+    bar.appendChild(A.el("div", "catch-count", items.length + " here" + (total ? " · caught today: " + total : "")));
+    const vw = A.el("div", "seg catch-view"); vw.setAttribute("role", "group"); vw.setAttribute("aria-label", "Show as");
+    [["pics", "Pictures"], ["list", "List"]].forEach(function (o) {
+      const on = (o[0] === "list") === asList;
+      const b = A.el("button", on ? "active" : "", o[1]); b.type = "button"; b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.addEventListener("click", function () { if (!on) setSt("view", o[0]); });
+      vw.appendChild(b);
+    });
+    bar.appendChild(vw);
+    sh.appendChild(bar);
+    const grid = A.el("div", asList ? "catch-list" : "sdex-grid catch-grid");
+    const cap2 = function (x) { return x.charAt(0).toUpperCase() + x.slice(1); };
     items.forEach(function (c) {
       const key = c.cat + ":" + c.name, isNew = !A.caught[c.cat].has(c.name), n = log[key] || 0;
-      const b = A.el("button", "sdex-pod catch-pod done"); b.type = "button"; b.dataset.key = key;
+      const b = A.el("button", "sdex-pod catch-pod done" + (asList ? " catch-row" : "")); b.type = "button"; b.dataset.key = key;
       b.setAttribute("aria-label", "Caught a " + c.name + (isNew ? " (new)" : "") + (n ? ", " + n + " today" : ""));
       const pic = A.el("span", "sdex-pic catch-pic r" + Math.max(1, Math.min(4, c.rarity || 1)));
       // Not caught yet: the habitat's icon instead of the picture (no spoilers), like the Omnidex.
@@ -200,7 +216,16 @@
       if (isNew) pic.appendChild(A.el("span", "catch-new", "NEW"));
       if (n) pic.appendChild(A.el("span", "catch-n", "×" + n));
       b.appendChild(pic);
-      b.appendChild(A.el("span", "sdex-name", c.name));
+      if (asList) {
+        // List: name, then where and when (spot · time · seasons · weather), like the Omnidex rows.
+        const txt = A.el("span", "catch-row-txt");
+        txt.appendChild(A.el("span", "sdex-name", c.name));
+        const when = [c.location, c.time === "all" ? "All day" : cap2(c.time),
+          c.seasons.indexOf("all") !== -1 ? "All year" : c.seasons.map(cap2).join(", "),
+          c.weather && c.weather !== "any" ? cap2(c.weather) : ""].filter(Boolean).join(" · ");
+        txt.appendChild(A.el("span", "catch-row-sub", when));
+        b.appendChild(txt);
+      } else b.appendChild(A.el("span", "sdex-name", c.name));
       b.addEventListener("click", function () { logCatch(c, 0, b); });
       A.onHold(b, function () { pickQuality(c, b); });
       grid.appendChild(b);

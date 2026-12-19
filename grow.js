@@ -712,8 +712,8 @@
       const off = seedAmount(fm, n) <= 0;
       const b = el("button", "crop-btn" + (n === brushCrop && !off ? " active" : "") + (off ? " off" : ""));
       b.type = "button";
-      b.title = off ? n + ": tap to add it to your inventory" : n + " (hold to take it out of your inventory)";
-      b.setAttribute("aria-label", off ? n + ", not in your inventory: tap to add it" : n);
+      b.title = off ? n + ": no seeds. Tap once you have some" : n + " (hold when you run out of seeds)";
+      b.setAttribute("aria-label", off ? n + ", no seeds: tap once you have some" : n);
       b.setAttribute("aria-pressed", n === brushCrop && !off ? "true" : "false");
       b.appendChild(window.ppCropIcon(n));
       b.appendChild(el("span", "crop-name", n));
@@ -1238,7 +1238,7 @@
     });
     $("grow-lead").textContent = p.list.length ? "Shown faded on your fields. Tap “Plant this” once it's in the ground." : "";
     if (!p.list.length) {
-      empty.textContent = counts(f).free ? "No crop in your inventory: tap a greyed crop on the Plant tool to add it." : "Every plot is busy today.";
+      empty.textContent = counts(f).free ? "No seeds: tap a greyed crop on the Plant tool once you have its seeds." : "Every plot is busy today.";
       empty.hidden = false;
     }
     const back = f.back;
