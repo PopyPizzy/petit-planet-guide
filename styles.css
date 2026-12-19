@@ -2853,3 +2853,10 @@ body { min-height: 100svh; }
 .catch-row-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .catch-row .sdex-name { text-align: left; font-size: .95rem; margin: 0; }
 .catch-row-sub { font-size: .76rem; font-weight: 700; color: var(--muted); }
+
+/* v255: Dough's "From: my basket ▾" line (replaces the My basket | One item row) */
+.src-line { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 auto 10px; font-size: .9rem; font-weight: 800; color: var(--muted); }
+.src-line select { width: auto; flex: none; font: inherit; font-weight: 900; color: var(--text); background: var(--panel); border: 0; border-radius: 999px; padding: 6px 12px; box-shadow: var(--shadow); }
+/* v255: season card More / Less */
+.sc-more { align-self: flex-start; font: inherit; font-size: .8rem; font-weight: 900; color: inherit; opacity: .75; background: none; border: 0; padding: 4px 0 0; cursor: pointer; }
+.arch-pick.arch-set { font: inherit; font-size: .85rem; font-weight: 800; color: #3d6fd6; background: none; border: 1px dashed rgba(61,111,214,.5); border-radius: 10px; padding: 5px 9px; cursor: pointer; text-align: left; }

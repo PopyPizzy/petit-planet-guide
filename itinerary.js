@@ -67,8 +67,8 @@
   function goDough(mode) { return function () { A.showView("dough"); const b = document.querySelector('#dough-switch [data-dmode="' + mode + '"]'); if (b) b.click(); }; }
   function goCook(mode) { return function () { A.showView("cook"); const b = document.querySelector('#cook-switch [data-cmode="' + mode + '"]'); if (b) b.click(); }; }
   const GO = {
-    sale: ["Best dish", goDough("sale")], grow: ["Planting › Crops", function () { if (window.PPBreed) window.PPBreed.openCrops(); }],
-    cook: ["Cook", goCook("cook")], strength: ["Most strength", goCook("strength")],
+    sale: ["Dough › Sell a dish", goDough("sale")], grow: ["Planting › Crops", function () { if (window.PPBreed) window.PPBreed.openCrops(); }],
+    cook: ["Cook", goCook("cook")], strength: ["Best Strength", goCook("strength")],
     sea: ["Starsea", function () { A.showView("sea"); if (window.PPStarsea) window.PPStarsea.render(); }],
     now: ["Catching", function () { A.showView("now"); }], nb: ["Neighbors", function () { A.showView("neighbors"); }],
     plants: ["Plants", function () { if (window.PPPlants) window.PPPlants.open(); }],

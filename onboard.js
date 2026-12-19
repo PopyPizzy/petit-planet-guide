@@ -42,16 +42,15 @@
     ],
     cook: [
       ["#basket-panel, #basket-home", "Tick the ingredients you have: they go into your basket."],
-      ["#cook-sub", "I have: dishes you can cook now. I want: plan a dish."],
-      ["#cook-switch", "Most strength finds the best dish for a buff."]
+      ["#cook-switch", "Cook now: dishes your basket can make. Plan a dish: what you need for one. Best Strength: the most Strength for the Dough the dish would sell for."]
     ],
     dough: [
-      ["#dough-switch", "Pick how you want to make money: best dish to sell or item to craft."],
+      ["#dough-switch", "Pick how you want to make money: sell a dish or sell a craft."],
       ["#sale-market", "Type today's Greenmarket prices here for better advice.", { optional: true }],
       ["#sale-log summary", "Log your sales to check and improve accuracy.", { optional: true }]
     ],
     toolbox: [["#tb-tabs, #tb-mats", "Tick the materials you have."]],
-    craft: [["#xcan, #craft-sub", "See what you can craft now, or plan what you want."]],
+    craft: [["#xcan, #craft-sub", "Craft now: what your toolbox can make. Plan a piece: what you need for one."]],
     grow: [
       ["#field-new, #fields", "Add your fields, then set their size and shape."],
       ["#grow-tools", "Pick Plant, then tap or drag over plots to log what you planted."],

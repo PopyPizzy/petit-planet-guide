@@ -171,10 +171,18 @@
     const added = ((A.settings.archTasks || {})[z.id]) || [];
     return z.archiboo.tasks.concat(added.filter(function (x) { return z.archiboo.tasks.indexOf(x) === -1; }));
   }
-  let archMenu = -1;
+  let archMenu = -1, archOpen = false;
   function archList(t, ctx) {
     const z = t.arch, n = t.n, slots = archState(n);
     const box = el("div", "arch-slots");
+    // v255: no task picked yet today: one line instead of empty "Pick a task…" slots.
+    if (!archOpen && archMenu === -1 && !slots.some(function (x) { return x.t; })) {
+      const go = el("button", "arch-pick arch-set", "Pick today's " + n + " tasks ›");
+      go.type = "button";
+      go.addEventListener("click", function () { archOpen = true; archMenu = 0; ctx.after(true); });
+      box.appendChild(go);
+      return box;
+    }
     slots.forEach(function (sl, i) {
       const row = el("div", "arch-slot" + (sl.on ? " done" : ""));
       const dot = el("button", "arch-dot" + (sl.on ? " on" : ""), sl.on ? "✓" : "");
@@ -398,6 +406,13 @@
     ed.addEventListener("click", function () { editing = !editing; renderDaily(); });
     head.appendChild(ed);
     box.appendChild(head);
+    // v255: first visit, only Daily open; the other groups start folded (folds clear at the daily reset as before).
+    if (!A.settings.todoFirst) {
+      A.settings.todoFirst = 1;
+      A.settings.todoFold = A.settings.todoFold || {};
+      cats.forEach(function (c) { if (c.cat !== "daily") A.settings.todoFold[c.cat] = true; });
+      A.saveSettings();
+    }
     const fold = A.settings.todoFold || {};
     const ctx = { editing: editing, after: function (quiet) { if (quiet) renderDaily(); else saveDaily(); }, where: "home" };
     cats.forEach(function (c) {
@@ -674,10 +689,10 @@
   // ---------- Level detail: every level of a skill, laid out like the game's skill book ----------
   const SKILL = {
     luca: { kind: "planet", name: "Planet" },
-    chef: { kind: "chef", name: "Cooking", go: ["Cook › I have", function () { A.openCook("have"); }] },
+    chef: { kind: "chef", name: "Cooking", go: ["Cook now", function () { A.openCook("have"); }] },
     farming: { kind: "farming", name: "Farming", go: ["Planting › Crops", function () { if (window.PPBreed) window.PPBreed.openCrops(); }] },
     deco: { kind: "deco", name: "Decorating", go: ["Vignettes", function () { if (window.PPVignettes) window.PPVignettes.open(); }] },
-    delivery: { kind: "delivery", name: "Delivery", go: ["Cook › I want", function () { A.openCook("want"); }] }
+    delivery: { kind: "delivery", name: "Delivery", go: ["Plan a dish", function () { A.openCook("want"); }] }
   };
   let lvOpen = null, lvPick = null;
   function titlePic(name) { return { src: "img/rewards/title-badge.webp", cls: "title", name: "Title: " + name }; }
@@ -861,6 +876,9 @@
     const next = evs[0];
     return next ? "Next: " + next[0] + ", " + fmtDay(next[1]) + (next[2] && next[2] !== next[1] ? "–" + fmtDay(next[2]) : "") : "";
   }
+  // v255: the card shows the season, days left and its Omnidex; the rest (title, Neighbors to invite, event) under More.
+  // In the last 14 days everything shows, as a warning.
+  let scMore = false;
   function renderSeason() {
     const box = $("home-season");
     if (!box) return;
@@ -898,14 +916,25 @@
       fill.style.width = Math.round(100 * c.n / total) + "%";
       bar.appendChild(fill);
       body.appendChild(bar);
-      if (z.omni.title) body.appendChild(el("span", "sc-line" + (c.n < total && urgent ? " sc-urgent" : ""), c.n >= total ? "✓ " + z.omni.title + " title earned" :
+    }
+    const extra = [];
+    if (z.omni && z.omni.title) {
+      const c = A.seasonCaught(z), total = z.omni.total || c.total;
+      extra.push(el("span", "sc-line" + (c.n < total && urgent ? " sc-urgent" : ""), c.n >= total ? "✓ " + z.omni.title + " title earned" :
         "Catch all " + total + " before it ends for the " + z.omni.title + " title"));
     }
     const nbs = window.PPNeighbors && window.PPNeighbors.seasonSteps ? window.PPNeighbors.seasonSteps() : [];
-    if (nbs.length) body.appendChild(el("span", "sc-line" + (urgent ? " sc-urgent" : ""), "To invite later: " + nbs.map(function (x) { return x.n.name; }).join(", ") +
+    if (nbs.length) extra.push(el("span", "sc-line" + (urgent ? " sc-urgent" : ""), "To invite later: " + nbs.map(function (x) { return x.n.name; }).join(", ") +
       " (meet twice in the Starsea, Bond Lv. 2)"));
     const ev = seasonEvent(z);
-    if (ev) body.appendChild(el("span", "sc-ev", ev));
+    if (ev) extra.push(el("span", "sc-ev", ev));
+    if (urgent || scMore) extra.forEach(function (x) { body.appendChild(x); });
+    if (extra.length && !urgent) {
+      const more = el("button", "sc-more", scMore ? "Less ▴" : "More ▾");
+      more.type = "button"; more.setAttribute("aria-expanded", scMore ? "true" : "false");
+      more.addEventListener("click", function (e) { e.stopPropagation(); scMore = !scMore; renderSeason(); });
+      body.appendChild(more);
+    }
     box.appendChild(body);
     box.appendChild(side);
   }

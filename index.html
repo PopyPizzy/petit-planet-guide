@@ -297,14 +297,16 @@
     </section>
 
     <!-- Cook -->
-    <section id="view-cook" class="view" data-title="What can I cook?" hidden>
+    <section id="view-cook" class="view" data-title="Cook" hidden>
+      <!-- v255: one row (was What can I cook? | Most strength, then I have | I want) -->
       <div class="seg" id="cook-switch" role="group" aria-label="Cook tools">
-        <button type="button" data-cmode="cook" class="active" aria-pressed="true">What can I cook?</button>
-        <button type="button" data-cmode="strength" aria-pressed="false">Most strength</button>
+        <button type="button" data-c="have" class="active" aria-pressed="true">Cook now</button>
+        <button type="button" data-c="want" aria-pressed="false">Plan a dish</button>
+        <button type="button" data-c="strength" aria-pressed="false">Best Strength</button>
       </div>
       <div id="strength-view" hidden>
         <div class="panel">
-          <h2><span data-ico="sparkle"></span>Most Strength for your Dough</h2>
+          <h2><span data-ico="sparkle"></span>Best Strength for your Dough</h2>
           <p class="hint">Your learned recipes, ranked by Strength per Dough: each dish's Strength divided by what it would sell for, made with the cheapest ingredients that fit (the same prices as Best sale). Eating a dish means not selling it.</p>
           <label class="searchbox sale-search"><span data-ico="search"></span>
             <input type="search" id="str-item" list="sale-items" autocomplete="off" placeholder="An ingredient you have (optional)" aria-label="Ingredient you have">
@@ -318,10 +320,6 @@
         <p class="empty" id="str-empty" hidden></p>
       </div>
       <div id="cook-view">
-      <div class="seg sub" id="cook-sub" role="group" aria-label="What can I cook?">
-        <button type="button" data-csub="have" class="active" aria-pressed="true">I have</button>
-        <button type="button" data-csub="want" aria-pressed="false">I want</button>
-      </div>
       <div id="have-view">
       <div id="basket-home">
       <div class="panel" id="basket-panel">
@@ -382,11 +380,11 @@
     </section>
 
 
-    <!-- Craft (cards.js): I have | I want, with the toolbox -->
-    <section id="view-craft" class="view" data-title="What can I craft?" hidden>
-      <div class="seg sub" id="craft-sub" role="group" aria-label="What can I craft?">
-        <button type="button" data-xsub="have" class="active" aria-pressed="true">I have</button>
-        <button type="button" data-xsub="want" aria-pressed="false">I want</button>
+    <!-- Craft (cards.js): Craft now | Plan a piece (v255, was I have | I want), with the toolbox -->
+    <section id="view-craft" class="view" data-title="Craft" hidden>
+      <div class="seg" id="craft-sub" role="group" aria-label="Craft tools">
+        <button type="button" data-xsub="have" class="active" aria-pressed="true">Craft now</button>
+        <button type="button" data-xsub="want" aria-pressed="false">Plan a piece</button>
       </div>
       <div id="xhave-view">
         <div id="toolbox-home">
@@ -555,10 +553,10 @@
     </section>
 
     <!-- Dough maker -->
-    <section id="view-dough" class="view" data-title="Best dish" hidden>
+    <section id="view-dough" class="view" data-title="Dough" hidden>
       <div class="seg" id="dough-switch" role="group" aria-label="Dough maker tools">
-        <button type="button" data-dmode="sale" class="active" aria-pressed="true">Best dish</button>
-        <button type="button" data-dmode="craft" aria-pressed="false">Best craft</button>
+        <button type="button" data-dmode="sale" class="active" aria-pressed="true">Sell a dish</button>
+        <button type="button" data-dmode="craft" aria-pressed="false">Sell a craft</button>
       </div>
       <div id="craft-view" hidden>
         <div class="seg sub" id="bc-src" role="group" aria-label="Craft from">

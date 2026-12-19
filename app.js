@@ -2017,11 +2017,7 @@
   function setCookSub(m) {
     cookSub = m === "want" ? "want" : "have";
     save(STORE_CSUB, cookSub);
-    document.querySelectorAll("#cook-sub button").forEach(function (b) {
-      const on = b.dataset.csub === cookSub;
-      b.classList.toggle("active", on);
-      b.setAttribute("aria-pressed", on ? "true" : "false");
-    });
+    cookTabs();
     $("have-view").hidden = cookSub !== "have";
     $("want-view").hidden = cookSub !== "want";
     if (cookSub === "want") renderWant();
@@ -2161,17 +2157,19 @@
   function setCookMode(m) {
     cookMode = m === "strength" ? "strength" : "cook";
     save(STORE_CMODE, cookMode);
+    cookTabs();
+    $("cook-view").hidden = cookMode !== "cook";
+    $("strength-view").hidden = cookMode !== "strength";
+    if (cookMode === "strength") renderStrength();
+  }
+  // v255: Cook's one row of tabs: Cook now (have) · Plan a dish (want) · Best Strength.
+  function cookTabs() {
+    const cur = cookMode === "strength" ? "strength" : cookSub;
     document.querySelectorAll("#cook-switch button").forEach(function (b) {
-      const on = b.dataset.cmode === cookMode;
+      const on = b.dataset.c === cur;
       b.classList.toggle("active", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
-    $("cook-view").hidden = cookMode !== "cook";
-    $("strength-view").hidden = cookMode !== "strength";
-    const title = cookMode === "cook" ? "What can I cook?" : "Most strength";
-    $("view-cook").dataset.title = title;
-    if (!$("view-cook").hidden) $("view-title").textContent = title;
-    if (cookMode === "strength") renderStrength();
   }
   function renderStrength() {
     const S = window.PPSale;
@@ -2241,7 +2239,10 @@
     Object.keys(D.fxInfo || {}).forEach(function (k) { sel.appendChild(new Option(k, k)); });
     sel.addEventListener("change", renderStrength);
     document.querySelectorAll("#cook-switch button").forEach(function (b) {
-      b.addEventListener("click", function () { setCookMode(b.dataset.cmode); });
+      b.addEventListener("click", function () {
+        if (b.dataset.c === "strength") setCookMode("strength");
+        else { setCookSub(b.dataset.c); setCookMode("cook"); }
+      });
     });
     onChangeStrength();
     setCookMode(cookMode);
@@ -2681,9 +2682,6 @@
       Object.keys(pantryQty).forEach(function (k) { delete pantryQty[k]; }); save(STORE_COOK_QTY, pantryQty);
       editK = null;
       renderCookIngredients(); renderCook();
-    });
-    document.querySelectorAll("#cook-sub button").forEach(function (b) {
-      b.addEventListener("click", function () { setCookSub(b.dataset.csub); });
     });
     $("want-search").addEventListener("input", renderWant);
     setCookSub(cookSub);
