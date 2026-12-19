@@ -1063,7 +1063,19 @@
     document.addEventListener("click", function (e) { if (e.target.closest(".tabbar button, button[data-view], [data-go], .catbar button, #furn-mode button, #card-group button")) closeDetail(); });
     renderBar();
   }
-  window.PPInspo = { isMat: function (name) { return allMats().indexOf(name) !== -1; }, haveOf: haveOf,
+  // Gather button: every material you pick up yourself (wood, ore, other), not flowers or crops (they have their own
+  // places) nor creatures (the net logs those).
+  function gatherMats() {
+    const D2 = window.PP_DATA, critter = {};
+    ["fish", "bugs", "shore"].forEach(function (k) { (D2[k] || []).forEach(function (r) { if (Array.isArray(r)) critter[r[0]] = 1; }); });
+    return allMats().filter(function (m) { const k = matKind(m); return k !== 2 && k !== 3 && !critter[m] && !cropOf(m); })
+      .map(function (m) { return { name: m, kind: KINDS[matKind(m)], rank: rarityRank(matInfo(m).rarity) }; })
+      .sort(function (a, b) { return a.rank - b.rank || a.name.localeCompare(b.name); });
+  }
+  window.PPInspo = { isMat: function (name) { return allMats().indexOf(name) !== -1; }, haveOf: haveOf, gatherMats: gatherMats,
+    setHave: function (name, n) { setCount(name, n); save(); },
+    // Put a material back as it was (a number, Infinity = there but not counted, null = not in the toolbox).
+    restoreHave: function (name, v) { removeHave(name); if (v === Infinity) addSome(name); else if (v) changeHave(name, v); save(); },
     addHave: function (name, d) { changeHave(name, d); save(); },
     matInfo: matInfo, render: render, counts: counts, ready: ready, missing: missing, openList: openList, onOwned: onOwned,
     renderBest: renderBest, renderBar: renderBar, renderCraft: renderCraft, openCraft: openCraft,

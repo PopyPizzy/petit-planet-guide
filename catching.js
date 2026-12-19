@@ -179,14 +179,17 @@
     sh.appendChild(wrow);
     sh.appendChild(vy);
     const all = list();
+    // Fish spots are just Saltwater / Freshwater: River fish also bite in lakes and below waterfalls.
+    const SPOT_ICON = { Saltwater: "Coastal Waters", Freshwater: "Lowland Lake" };
+    function spotOf(c) { return c.cat !== "fish" ? c.location : c.location === "Coastal Waters" ? "Saltwater" : "Freshwater"; }
     const spots = [];
-    all.forEach(function (c) { if (spots.indexOf(c.location) === -1) spots.push(c.location); });
+    all.forEach(function (c) { const s = spotOf(c); if (spots.indexOf(s) === -1) spots.push(s); });
     spots.sort();
     if (st.spot && spots.indexOf(st.spot) === -1) st.spot = "";
-    if (spots.length > 1) sh.appendChild(chipRow("Spot", [["", "All spots"]].concat(spots.map(function (s) { return [s, s, window.PP_ICONS[s] ? s : null]; })), st.spot, function (v) { setSt("spot", v); }));
+    if (spots.length > 1) sh.appendChild(chipRow("Spot", [["", "All spots"]].concat(spots.map(function (s) { const ic = SPOT_ICON[s] || s; return [s, s, window.PP_ICONS[ic] ? ic : null]; })), st.spot, function (v) { setSt("spot", v); }));
 
-    const items = all.filter(function (c) { return !st.spot || c.location === st.spot; })
-      .sort(function (a, b) { return a.location.localeCompare(b.location) || a.rarity - b.rarity || a.name.localeCompare(b.name); });
+    const items = all.filter(function (c) { return !st.spot || spotOf(c) === st.spot; })
+      .sort(function (a, b) { return spotOf(a).localeCompare(spotOf(b)) || a.location.localeCompare(b.location) || a.rarity - b.rarity || a.name.localeCompare(b.name); });
     const log = todayLog().n;
     const total = Object.keys(log).reduce(function (n, k) { return n + log[k]; }, 0);
     const asList = st.view === "list";
