@@ -501,11 +501,11 @@
     const IC = window.PPInspo, dd = today(), given = dd.idea ? dd.idea[n.slug] : null;
     const lines = [
       ["dish", "Dish", A.dishGiftIdeas ? A.dishGiftIdeas(n) : [], "No recipe you've learned makes a dish " + n.name + " loves or likes yet.",
-        function (it) { if (A.wantDish) A.wantDish(it.name); }, "Add to Cook › I want",
+        function (it) { if (A.wantDish) A.wantDish(it.name); }, "Add to Cook › Plan a dish",
         function (it) { return A.wantedDishes ? A.wantedDishes().indexOf(it.name) !== -1 : false; },
         function (it) { const m = A.madeNames ? A.madeNames() : {}; return m[it.name] ? { kind: "dish", key: it.name } : it.ready ? { kind: "cook", key: it.name } : false; }],
       ["craft", "Craft", IC && IC.pieceGiftIdeas ? IC.pieceGiftIdeas(n) : [], "No Inspo Card you own makes something " + n.name + " loves or likes yet.",
-        function (it) { if (IC.wantPiece) IC.wantPiece(it.c.slug); }, "Add to Craft › I want",
+        function (it) { if (IC.wantPiece) IC.wantPiece(it.c.slug); }, "Add to Craft › Plan a piece",
         function (it) { return IC.wantedPieces ? IC.wantedPieces().indexOf(it.c.slug) !== -1 : false; },
         function (it) { const sh = IC.shelf ? IC.shelf() : {}; return sh[it.c.slug] > 0 ? { kind: "piece", key: it.c.slug } : it.ready ? { kind: "craft", key: it.c.slug } : false; }],
       ["item", "Item", itemGiftIdeas(n), "Nothing in your Omnidex, wardrobe or furniture that " + n.name + " loves or likes yet.", null, null, null,

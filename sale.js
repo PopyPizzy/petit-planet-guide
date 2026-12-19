@@ -722,17 +722,37 @@
     });
     $("sale-view").hidden = mode !== "sale";
     $("craft-view").hidden = mode !== "craft";
-    const title = mode === "craft" ? "Best craft" : "Best dish";
-    $("view-dough").dataset.title = title;
-    if (!$("view-dough").hidden) $("view-title").textContent = title;
     buildItems();
     if (mode === "sale") { renderMarket(); renderLogForm(); renderLog(); render(); }
     else if (mode === "craft") { if (window.PPInspo) window.PPInspo.renderBest(); }
     changed();
   }
 
+  // v255: "My basket | One item" and "My toolbox | One material" become one small "From: [my basket ▾]" line.
+  // The buttons stay (hidden) and keep doing the work; the menu clicks them and follows them.
+  function fromLines() {
+    ["sale-src", "bc-src"].forEach(function (id) {
+      const seg = $(id);
+      if (!seg || seg.dataset.from) return;
+      seg.dataset.from = "1";
+      const btns = Array.prototype.slice.call(seg.querySelectorAll("button"));
+      const lab = document.createElement("label"); lab.className = "src-line";
+      lab.appendChild(document.createTextNode("From "));
+      const sel = document.createElement("select"); sel.setAttribute("aria-label", seg.getAttribute("aria-label") || "From");
+      btns.forEach(function (b, i) { sel.appendChild(new Option(b.textContent.charAt(0).toLowerCase() + b.textContent.slice(1), String(i))); });
+      function sync() { const i = btns.findIndex(function (b) { return b.classList.contains("active"); }); if (i >= 0) sel.value = String(i); }
+      sel.addEventListener("change", function () { btns[Number(sel.value)].click(); });
+      btns.forEach(function (b) { new MutationObserver(sync).observe(b, { attributes: true, attributeFilter: ["class"] }); });
+      lab.appendChild(sel);
+      seg.hidden = true;
+      seg.parentNode.insertBefore(lab, seg);
+      sync();
+    });
+  }
+
   function start() {
     A = window.PPApp;
+    fromLines();
     buildItems();
     renderMarket();
     $("sale-item").value = state.item;
