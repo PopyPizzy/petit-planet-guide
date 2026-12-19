@@ -2860,3 +2860,26 @@ body { min-height: 100svh; }
 /* v255: season card More / Less */
 .sc-more { align-self: flex-start; font: inherit; font-size: .8rem; font-weight: 900; color: inherit; opacity: .75; background: none; border: 0; padding: 4px 0 0; cursor: pointer; }
 .arch-pick.arch-set { font: inherit; font-size: .85rem; font-weight: 800; color: #3d6fd6; background: none; border: 1px dashed rgba(61,111,214,.5); border-radius: 10px; padding: 5px 9px; cursor: pointer; text-align: left; }
+
+/* v256: Gather button (bottom left) and sheet: tap a material = +1 in the Craft toolbox, hold = more */
+.gather-fab { right: auto; left: max(14px, calc(50% - 220px + 4px)); }
+.gather-fab img { width: 30px; height: 30px; border-radius: 50%; }
+.qt-on .gather-fab { bottom: calc(150px + env(safe-area-inset-bottom)); }
+.catching .gather-fab { display: none; }
+.gather-title img, .gather-sheet .catch-title img { border-radius: 50%; }
+.gather-h { margin: 12px 0 6px; font-size: .95rem; }
+.gather-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.gather-tile { display: grid; gap: 2px; align-content: center; min-height: 64px; padding: 8px 6px; border: 0; border-radius: 14px;
+  background: var(--panel-2); color: var(--text); font: inherit; cursor: pointer; text-align: center;
+  touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.gather-tile:active { transform: scale(.96); }
+.gather-name { font-weight: 800; font-size: .85rem; line-height: 1.15; }
+.gather-n { font-weight: 800; font-size: 1.05rem; color: var(--ok); }
+.gather-tile.none .gather-n, .gather-tile.unc .gather-n { color: var(--muted); }
+.gather-tile.unc .gather-n { font-size: .8rem; }
+.gather-amts { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.gather-amt { min-width: 52px; }
+.gather-type { display: flex; gap: 6px; align-items: center; margin: 6px 0; }
+.gather-type .be-input { width: 110px; }
+.gather-tile.pic { padding: 6px; }
+.gather-ico { width: 52px; height: 52px; object-fit: contain; justify-self: center; border-radius: 50%; }
