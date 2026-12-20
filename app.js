@@ -460,8 +460,27 @@
   }
   let toastTimer = null;
   // feedback({ text, undo, node, strong }): undo is a function; node pops.
+  // The buzz comes as the finger touches a logging button (not when it lifts): ~60 ms after it lands, unless the
+  // finger slides (a scroll) first; a very quick tap buzzes as it lifts. feedback() then skips its own buzz.
+  const TAP_FB = ".gather-tile, .gather-amts button, .catch-pod, .basket-chip, .want-cooked, .qt-all, .pp-toast-undo, button.check, .qt-on .row-main";
+  let touchBuzzAt = 0;
+  document.addEventListener("pointerdown", function (e) {
+    if (e.button || !e.target.closest || !e.target.closest(TAP_FB)) return;
+    const x = e.clientX, y = e.clientY;
+    let over = false, timer = null;
+    const end = function () {
+      over = true; clearTimeout(timer);
+      document.removeEventListener("pointermove", move, true); document.removeEventListener("pointerup", fire, true);
+      document.removeEventListener("pointercancel", end, true);
+    };
+    const fire = function () { if (over) return; end(); buzz(); touchBuzzAt = Date.now(); };
+    const move = function (ev) { if (Math.abs(ev.clientX - x) + Math.abs(ev.clientY - y) > 10) end(); };
+    timer = setTimeout(fire, 60);
+    document.addEventListener("pointermove", move, true); document.addEventListener("pointerup", fire, true);
+    document.addEventListener("pointercancel", end, true);
+  }, true);
   function feedback(o) {
-    buzz(o.strong);
+    if (Date.now() - touchBuzzAt > 1200) buzz(o.strong);
     pop(o.node);
     let t = $("pp-toast");
     if (!t) { t = el("div", "pp-toast"); t.id = "pp-toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
@@ -469,7 +488,7 @@
     t.replaceChildren(el("span", "pp-toast-t", o.text));
     if (o.undo) {
       const u = el("button", "pp-toast-undo", "Undo"); u.type = "button";
-      u.addEventListener("click", function () { hide(); clearTimeout(toastTimer); o.undo(); buzz(); });
+      u.addEventListener("click", function () { hide(); clearTimeout(toastTimer); o.undo(); if (Date.now() - touchBuzzAt > 1200) buzz(); });
       t.appendChild(u);
     }
     t.classList.add("on");
@@ -1575,7 +1594,8 @@
   const STORE_MADE = "pp.cookmade.v1";
   const made = load(STORE_MADE, []).filter(function (m) { return m && m.n; });   // [{ n, h: hats, parts: [{k,t}|null per slot], at }]
   function saveMade() { save(STORE_MADE, made); }
-  function cookDish(n) {
+  // quiet: no buzz / toast (the caller gives one for the whole batch).
+  function cookDish(n, quiet) {
     const r = recipeNamed(n);
     const res = allocate([{ n: n, c: 1 }]).dishes[0];
     const parts = r ? r.ingredients.map(function () { return null; }) : [];
@@ -1592,7 +1612,16 @@
     made.push({ n: n, h: r ? (qualityOf(r) || 1) : 1, parts: parts, took: took, at: Date.now() });
     saveMade();
     renderCookIngredients(); renderCook();
+    if (!quiet) cookedNote(n, 1);
   }
+  // Buzz + toast after Cooked; Undo puts the dishes' ingredients back (and the plan's count, via back()).
+  function cookedNote(n, k, back) {
+    feedback({ text: (k > 1 ? k + "× " : "") + n + " cooked · in Dishes made", undo: function () {
+      for (let j = 0; j < k; j++) undoMade(n);
+      if (back) back();
+    } });
+  }
+  function wantSnap() { const o = JSON.stringify(wanted); return function () { wanted.splice.apply(wanted, [0, wanted.length].concat(JSON.parse(o))); save(STORE_WANT, wanted); renderCook(); }; }
   // Batch cooking (Proficient or better in the game): how many of a dish the basket can make at once, up to 5.
   function batchCount(n) {
     const r = recipeNamed(n);
@@ -1603,20 +1632,21 @@
     }
     return 0;
   }
-  function cookMany(n, k) { for (let j = 0; j < k; j++) cookDish(n); }
+  function cookMany(n, k, back) { for (let j = 0; j < k; j++) cookDish(n, true); cookedNote(n, k, back); }
   function cookedMany(i, k) {
-    const w = wanted[i];
+    const back = wantSnap(), w = wanted[i];
     w.c -= k;
     if (w.c <= 0) wanted.splice(i, 1);
     save(STORE_WANT, wanted);
-    cookMany(w.n, k);
+    cookMany(w.n, k, back);
   }
   function cookedOne(i) {
-    const w = wanted[i];
+    const back = wantSnap(), w = wanted[i];
     w.c--;
     if (w.c <= 0) wanted.splice(i, 1);
     save(STORE_WANT, wanted);
-    cookDish(w.n);
+    cookDish(w.n, true);
+    cookedNote(w.n, 1, back);
   }
   // Dishes made, under the basket: Sold (asks what the game paid, for Log a sale) or − (gave it, placed it, ate it).
   let soldOpen = null, soldMsg = null;

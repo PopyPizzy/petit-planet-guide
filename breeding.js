@@ -549,7 +549,13 @@
     // Most new colours: one block per pair you have the parents for and whose colour you're missing, rarest first.
     const left = {};
     K.colours.forEach(function (x) { left[x.c] = haveN(K, x.c); });
-    const list = K.pairs.filter(function (p) { return !has(col(K, p.r).name); })
+    // Colours a bed you already run can grow aren't suggested again.
+    const growing = {};
+    beds().forEach(function (b) {
+      if (b.kind !== K.kind || !Array.isArray(b.cells)) return;
+      buds(K, b.w, b.h, b.cells).forEach(function (c) { if (c && c !== "?") growing[c] = 1; });
+    });
+    const list = K.pairs.filter(function (p) { return !has(col(K, p.r).name) && !growing[p.r]; })
       .sort(function (x, y) { return col(K, y.r).grade - col(K, x.r).grade; })
       .filter(function (p) {
         const need = {}; need[p.a] = (need[p.a] || 0) + 2; need[p.b] = (need[p.b] || 0) + 2;
@@ -557,7 +563,7 @@
         Object.keys(need).forEach(function (c) { left[c] -= need[c]; });
         return true;
       });
-    if (!list.length) return { g: null, note: "No pair to plant: add the flowers you have below (2 of each parent per pair), or every colour they grow is already in your Omnidex." };
+    if (!list.length) return { g: null, note: "No pair to plant: add the flowers you have below (2 of each parent per pair), or every colour they grow is already in your Omnidex or growing in your beds." };
     return blocks(list);
   }
   function bedGrid(K, w, h, g, bs) {

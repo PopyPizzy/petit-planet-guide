@@ -189,7 +189,7 @@
     if (spots.length > 1) sh.appendChild(chipRow("Spot", [["", "All spots"]].concat(spots.map(function (s) { const ic = SPOT_ICON[s] || s; return [s, s, window.PP_ICONS[ic] ? ic : null]; })), st.spot, function (v) { setSt("spot", v); }));
 
     const items = all.filter(function (c) { return !st.spot || spotOf(c) === st.spot; })
-      .sort(function (a, b) { return spotOf(a).localeCompare(spotOf(b)) || a.location.localeCompare(b.location) || a.rarity - b.rarity || a.name.localeCompare(b.name); });
+      .sort(function (a, b) { return a.rarity - b.rarity || a.name.localeCompare(b.name); });
     const log = todayLog().n;
     const total = Object.keys(log).reduce(function (n, k) { return n + log[k]; }, 0);
     const asList = st.view === "list";

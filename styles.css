@@ -2896,3 +2896,24 @@ body { min-height: 100svh; }
 .gather-type .be-input { width: 110px; }
 .gather-tile.pic { padding: 6px; }
 .gather-ico { width: 52px; height: 52px; object-fit: contain; justify-self: center; border-radius: 50%; }
+/* v257: basket / tips bubbles stack above the net button instead of piling on it */
+.bubbles { right: max(14px, calc(50% - 220px + 4px)); bottom: calc(154px + env(safe-area-inset-bottom)); }
+.qt-on .bubbles { bottom: calc(216px + env(safe-area-inset-bottom)); }
+/* v257: tab bars never run past their card (big phone fonts): shrink, then wrap a label onto two lines */
+.seg { max-width: 100%; box-sizing: border-box; }
+.seg button { flex: 1 1 auto; min-width: 0; line-height: 1.15; text-align: center; }
+/* v257: Finish a collection, grouped by category; a line opens the collection sheet */
+.hf-cat { display: flex; align-items: center; gap: 6px; margin: 10px 0 4px; font-size: 0.82rem; font-weight: 900; color: var(--card-muted, var(--muted)); }
+.hf-cat .ico { width: 18px; height: 18px; }
+.hf-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.hf-row { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; font: inherit; cursor: pointer;
+  border: 0; border-radius: 14px; padding: 8px 10px; background: var(--panel-2); color: var(--card-text, var(--text)); }
+.hf-row > .ico { flex: none; width: 18px; height: 18px; color: #8a62d0; }
+.hf-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.hf-txt b { margin: 0; font-size: 0.92rem; }
+.hf-row .hf-set { margin: 0; display: block; }
+.hf-two .hf-txt b { color: var(--card-text, var(--text)); }
+.hf-go { flex: none; font-size: 1.3rem; font-weight: 900; color: var(--muted); line-height: 1; }
+.hf-sheet { max-height: 86svh; padding-top: 12px; }
+.hf-grid { padding-bottom: 12px; }
+.hf-out { margin-top: -6px; font-size: 0.66rem; font-weight: 900; color: #fff; background: var(--green-deep); border-radius: 999px; padding: 1px 7px; }

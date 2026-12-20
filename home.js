@@ -510,7 +510,7 @@
         const slugs = setSlugs(data.sets[k]).filter(function (x) { return by[x]; });
         const miss = slugs.filter(function (x) { return !own[x]; });
         if (!miss.length || miss.length > 2 || miss.length === slugs.length) return;
-        out.push({ kind: kind, name: data.sets[k][0], missing: miss.map(function (x) { return { name: by[x][1], where: where(by[x]) }; }) });
+        out.push({ kind: kind, name: data.sets[k][0], slugs: slugs, by: by, missing: miss.map(function (x) { return { name: by[x][1], where: where(by[x]) }; }) });
       });
     }
     scan("clothes", D.wardrobe, S.wardrobe || {}, function (x) { return x[2] || []; }, function (p) { return p[6] || ""; });
@@ -551,46 +551,103 @@
     if (!last.length && !twos.length && !sets.length) {
       box.appendChild(el("p", "hint", "Nothing out then would finish a collection. Tap the badges to try another season, time or weather."));
     } else {
-      const ul = el("ul", "hf-list");
-      last.forEach(function (x) {
-        const li = el("li", "hf-last");
-        li.appendChild(A.icon("sparkle"));
-        li.appendChild(el("b", null, x.it.name));
-        li.appendChild(el("span", "hf-set", "completes " + x.set.name));
-        ul.appendChild(li);
-      });
+      // One group per category; tap a line to see the whole collection and tick it.
+      const groups = {};
+      const add = function (g, row) { (groups[g] = groups[g] || []).push(row); };
+      last.forEach(function (x) { add(x.set.cat, { one: true, big: x.it.name, sub: "completes " + x.set.name, open: function () { setSheet({ set: x.set, out: now.items }); } }); });
       twos.forEach(function (x) {
-        const li = el("li", "hf-two");
-        li.appendChild(el("b", null, "2 to go — "));
-        li.appendChild(el("span", null, x.set.name + ": " + x.out.map(function (i) { return i.name; }).join(" and ") +
-          (x.out.length === 2 ? " (both out)" : " is out")));
-        ul.appendChild(li);
+        add(x.set.cat, { big: x.set.name, sub: "2 to go: " + x.out.map(function (i) { return i.name; }).join(" and ") + (x.out.length === 2 ? " (both out)" : " is out"),
+          open: function () { setSheet({ set: x.set, out: now.items }); } });
       });
-      // Clothes and furniture sets, the same way
-      const at = function (m) { return m.where ? " (" + m.where + ")" : ""; };
       sets.forEach(function (x) {
-        const li = el("li", x.missing.length === 1 ? "hf-last" : "hf-two");
-        if (x.missing.length === 1) {
-          li.appendChild(A.icon("sparkle"));
-          li.appendChild(el("b", null, x.missing[0].name));
-          li.appendChild(el("span", "hf-set", "completes " + x.name + " (" + x.kind + (x.missing[0].where ? " · " + x.missing[0].where : "") + ")"));
-        } else {
-          li.appendChild(el("b", null, "2 to go — "));
-          li.appendChild(el("span", null, x.name + " (" + x.kind + "): " + x.missing.map(function (m) { return m.name + at(m); }).join(" and ")));
-        }
-        ul.appendChild(li);
+        const at = function (m) { return m.where ? " (" + m.where + ")" : ""; };
+        add(x.kind, x.missing.length === 1
+          ? { one: true, big: x.missing[0].name, sub: "completes " + x.name + at(x.missing[0]), open: function () { setSheet({ pieces: x }); } }
+          : { big: x.name, sub: "2 to go: " + x.missing.map(function (m) { return m.name + at(m); }).join(" and "), open: function () { setSheet({ pieces: x }); } });
       });
-      box.appendChild(ul);
+      FINISH_CATS.forEach(function (c) {
+        const rows = groups[c[0]];
+        if (!rows) return;
+        const h = el("h3", "hf-cat"); h.appendChild(A.icon(c[2])); h.appendChild(document.createTextNode(c[1])); box.appendChild(h);
+        const ul = el("ul", "hf-list");
+        rows.forEach(function (r) {
+          const li = el("li");
+          const b = el("button", "hf-row" + (r.one ? " hf-last" : " hf-two")); b.type = "button";
+          if (r.one) b.appendChild(A.icon("sparkle"));
+          const t = el("span", "hf-txt"); t.appendChild(el("b", null, r.big)); t.appendChild(el("span", "hf-set", r.sub)); b.appendChild(t);
+          b.appendChild(el("span", "hf-go", "\u203A"));
+          b.addEventListener("click", r.open);
+          li.appendChild(b); ul.appendChild(li);
+        });
+        box.appendChild(ul);
+      });
     }
-    if (!last.length && !twos.length && sets.length) box.insertBefore(el("p", "hint", "No creature out then would finish a collection. Tap the badges to try another season, time or weather."), box.lastChild);
-    const go = el("button", "btn small", "Open Catching");
-    go.type = "button";
-    go.addEventListener("click", function () { A.showView("now"); });
-    const row = el("div", "hf-actions");
-    row.appendChild(go);
+    if (!last.length && !twos.length && sets.length) box.insertBefore(el("p", "hint", "No creature out then would finish a collection. Tap the badges to try another season, time or weather."), box.children[1] || null);
     const tr = document.getElementById("trade-home");
-    if (tr) { const c = tr.cloneNode(true); c.id = "trade-finish"; c.hidden = false; c.classList.add("in-finish"); row.appendChild(c); tr.hidden = true; }
-    box.appendChild(row);
+    if (tr) {
+      const row = el("div", "hf-actions");
+      const c = tr.cloneNode(true); c.id = "trade-finish"; c.hidden = false; c.classList.add("in-finish"); row.appendChild(c); tr.hidden = true;
+      box.appendChild(row);
+    }
+  }
+  const FINISH_CATS = [["fish", "Fish", "fish"], ["bugs", "Bugs", "bugs"], ["shore", "Shore", "shore"], ["clothes", "Wardrobe", "wardrobe"], ["furniture", "Furniture", "furniture"]];
+
+  // The collection sheet: every member as a picture; tap one to tick it (or untick it) in the Omnidex.
+  let setOpen = null;
+  function setSheet(o) {
+    setOpen = o;
+    let sh = $("hf-sheet"), scrim = $("hf-scrim");
+    if (!sh) {
+      scrim = el("div", "sdex-scrim"); scrim.id = "hf-scrim"; scrim.addEventListener("click", closeSet); document.body.appendChild(scrim);
+      sh = el("div", "craft-sheet hf-sheet"); sh.id = "hf-sheet"; sh.setAttribute("role", "dialog"); document.body.appendChild(sh);
+    }
+    scrim.hidden = false; sh.hidden = false;
+    renderSet();
+  }
+  function closeSet() { setOpen = null; const sh = $("hf-sheet"), sc = $("hf-scrim"); if (sh) sh.hidden = true; if (sc) sc.hidden = true; renderFinish(); }
+  function renderSet() {
+    const o = setOpen, sh = $("hf-sheet");
+    if (!o || !sh) return;
+    sh.replaceChildren();
+    const W = window.PPWardrobe, F = window.PPFurniture;
+    let title, cat, members;
+    if (o.set) {
+      const outNow = {}; (o.out || []).forEach(function (i) { outNow[i.cat + ":" + i.name] = 1; });
+      title = o.set.name; cat = o.set.cat;
+      members = o.set.items.map(function (it) {
+        const done = A.isDone(it);
+        return { name: it.name, done: done, url: A.artUrl(it), r: it.rarity, out: !!outNow[it.cat + ":" + it.name],
+          tap: function () { A.setCaught(it, !done); A.feedback({ text: it.name + (done ? " unticked" : " ticked"), strong: !done, undo: function () { A.setCaught(it, done); renderSet(); } }); } };
+      });
+    } else {
+      const x = o.pieces, M = x.kind === "clothes" ? W : F, dir = x.kind === "clothes" ? "wardrobe" : "furniture";
+      title = x.name; cat = x.kind;
+      members = x.slugs.map(function (slug) {
+        const done = !!(M && M.owned(slug));
+        return { name: x.by[slug][1], done: done, url: "img/" + dir + "/" + slug + ".webp",
+          tap: function () { if (!M || !M.setOwned) return; M.setOwned(slug, !done); A.feedback({ text: x.by[slug][1] + (done ? " unticked" : " ticked"), strong: !done, undo: function () { M.setOwned(slug, done); renderSet(); } }); } };
+      });
+    }
+    const n = members.filter(function (m) { return m.done; }).length;
+    const c = FINISH_CATS.find(function (f) { return f[0] === cat; });
+    const head = el("div", "cs-head");
+    const h = el("h2", "catch-title"); if (c) h.appendChild(A.icon(c[2])); h.appendChild(document.createTextNode(title)); head.appendChild(h);
+    const x = el("button", "cs-close", "\u2715"); x.type = "button"; x.setAttribute("aria-label", "Close"); x.addEventListener("click", closeSet); head.appendChild(x);
+    sh.appendChild(head);
+    sh.appendChild(el("p", "hint catch-hint", (c ? c[1] + " · " : "") + n + "/" + members.length + " in your Omnidex. Tap one to tick it."));
+    const grid = el("div", "sdex-grid hf-grid");
+    members.forEach(function (m) {
+      const b = el("button", "sdex-pod" + (m.done ? " done" : "")); b.type = "button";
+      b.setAttribute("aria-pressed", m.done ? "true" : "false"); b.setAttribute("aria-label", m.name + (m.done ? " (ticked)" : ""));
+      const pic = el("span", "sdex-pic" + (m.r ? " r" + Math.max(1, Math.min(4, m.r)) : ""));
+      if (m.url) { const img = el("img"); img.alt = ""; img.loading = "lazy"; img.src = m.url; pic.appendChild(img); }
+      b.appendChild(pic);
+      if (m.out && !m.done) b.appendChild(el("span", "hf-out", "out now"));
+      b.appendChild(el("span", "sdex-name", m.name));
+      b.addEventListener("click", function () { m.tap(); renderSet(); });
+      grid.appendChild(b);
+    });
+    sh.appendChild(grid);
   }
 
   // ---------- skills ----------

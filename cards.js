@@ -63,7 +63,7 @@
   }
   // Material type for the Craft list: wood, ore, flowers, crops, other; then least rare first.
   const KINDS = ["Wood", "Ore", "Flowers", "Crops", "Other"], RORDER = ["grey", "blue", "purple", "gold"];
-  const WOOD = ["Tree Sap", "Flamewood"], ORE = ["Stone", "Quartz"];
+  const WOOD = ["Tree Sap", "Flamewood"], ORE = ["Stone", "Unidentified Stone", "Quartz"];
   function inPlants(k, name) { return ((window.PP_DATA.plants || {})[k] || []).some(function (row) { return Array.isArray(row) && (row[0] === name || (Array.isArray(row[1]) && row[1].some(function (v) { return Array.isArray(v) && v[1] === name; }))); }); }
   function matKind(name) {
     if (/ Wood$|Timber$|Log$/.test(name) || WOOD.indexOf(name) !== -1) return 0;
@@ -640,7 +640,8 @@
     return st;
   }
   // Crafted: takes the materials out, marks the piece crafted (and owned), puts it on the Crafted shelf.
-  function craftedOne(slug) {
+  // back: puts the plan's count back on Undo (Plan a piece).
+  function craftedOne(slug, back) {
     const c = BYC[slug];
     if (!c) return;
     // what it really took (counted materials only) and what the Omnidex said before, for the bin
@@ -654,6 +655,7 @@
     if (!c.gift) FP.markOwned(slug);
     const sh = bag("crafted"); sh[slug] = (sh[slug] || 0) + 1;
     save();
+    A.feedback({ text: c.name + " crafted · on the Crafted shelf", undo: function () { undoCraft(slug); if (back) back(); } });
   }
   // ✕: hidden while short comes back once one of those materials is added; otherwise until + in "Show N hidden".
   function hideCard(c) {
@@ -952,7 +954,7 @@
         onX: function () { delete bag("craft")[s]; save(); },
         count: [A.smallBtn("−", "One less", function () { if (list()[s] > 1) { list()[s]--; save(); } }), A.el("b", "want-c", "×" + x.w.c),
           A.smallBtn("+", "One more", function () { list()[s]++; save(); })],
-        onCooked: function () { const L = bag("craft"); if (L[s] > 1) L[s]--; else delete L[s]; craftedOne(s); },
+        onCooked: function () { const L = bag("craft"), was = L[s]; if (L[s] > 1) L[s]--; else delete L[s]; craftedOne(s, function () { bag("craft")[s] = was; save(); }); },
         status: craftStatus(x) });
     }));
     $("xw-empty").hidden = keys.length > 0;

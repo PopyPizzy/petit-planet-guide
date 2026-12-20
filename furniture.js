@@ -250,7 +250,7 @@
     render();
     A.renderHome();
   }
-  window.PPFurniture = { progress: progress, setsDone: setsDone, render: render, tile: tile, open: open,
+  window.PPFurniture = { setOwned: function (s, on) { setOwned(s, on); save(); }, progress: progress, setsDone: setsDone, render: render, tile: tile, open: open,
     pieces: function () { return PIECES; }, piece: function (s) { return BY[s]; }, owned: owned, wished: wished, sets: function () { return F.sets; },
     types: function () { return TYPES; }, isDetailed: isDetailed, groupHead: groupHead,
     setReward: function (s) { const g = grade(s); return g[0].toUpperCase() + g.slice(1) + ", " + REWARD[g] + " Lucasprouts"; },
