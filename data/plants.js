@@ -5,7 +5,7 @@
 // Enoki Mushroom is added from the game (sold to Glenn); MeowDB lists only the Oyster Mushroom.
 window.PP_DATA = window.PP_DATA || {};
 window.PP_DATA.plants = {
-  "crops":[["Blueberry",[[0,"Stunted Blueberry",null],[1,"Blueberry",null],[2,"Strange Blueberry",null],[2,"Plump Blueberry",null],[3,"Dreamcrown Blueberry",null],[4,"Radiant Dreamcrown Blueberry",null]]],
+  "crops":[["Blueberry",[[0,"Stunted Blueberry",null],[1,"Blueberry","blueberry"],[2,"Strange Blueberry",null],[2,"Plump Blueberry",null],[3,"Dreamcrown Blueberry",null],[4,"Radiant Dreamcrown Blueberry",null]]],
   ["Cabbage",[[0,"Stunted Cabbage","stunted-cabbage"],[1,"Cabbage","cabbage"],[2,"Strange Cabbage",null],[2,"Plump Cabbage",null],[3,"Dreamcrown Cabbage",null],[4,"Radiant Dreamcrown Cabbage",null]]],
   ["Carrot",[[0,"Stunted Carrot","stunted-carrot"],[1,"Carrot","carrot"],[2,"Strange Carrot",null],[2,"Plump Carrot","plump-carrot"],[3,"Dreamcrown Carrot",null],[4,"Radiant Dreamcrown Carrot",null]]],
   ["Corn",[[0,"Stunted Corn",null],[1,"Corn","corn"],[2,"Strange Corn",null],[2,"Plump Corn",null],[3,"Dreamcrown Corn",null],[4,"Radiant Dreamcrown Corn",null]]],
@@ -54,7 +54,7 @@ window.PP_DATA.plants = {
   ["???#1","wild-unknown-1"],
   ["???#2","wild-unknown-2"],
   ["Heavenly Bamboo Shrub","heavenly-bamboo-shrub"]],"mushrooms":[["Oyster Mushroom","oyster-mushroom"],
-  ["Enoki Mushroom","enoki-mushroom"]]};
+  ["Enoki Mushroom","enoki-mushroom"],["Shiitake Mushroom","shiitake-mushroom"]]};
 
 // Fruit (from the owner's in-game Omnidex, Dec 2026): all grey grade. Pictures cut from the owner's inventory screenshots.
-window.PP_DATA.plants.fruit = [["Apple", "fruit-apple"], ["Avocado", null], ["Bamboo Shoot", "fruit-bamboo-shoot"], ["Cactus Fruit", "fruit-cactus-fruit"], ["Mango", "fruit-mango"], ["Plum", "fruit-plum"]];
+window.PP_DATA.plants.fruit = [["Apple", "fruit-apple"], ["Avocado", "fruit-avocado"], ["Bamboo Shoot", "fruit-bamboo-shoot"], ["Cactus Fruit", "fruit-cactus-fruit"], ["Mango", "fruit-mango"], ["Plum", "fruit-plum"]];

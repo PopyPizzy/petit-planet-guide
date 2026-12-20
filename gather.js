@@ -9,7 +9,7 @@
   function load(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function keep(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full */ } }
   const st = Object.assign({ recent: [] }, load(STORE, {}));
-  const KINDS = ["Wood", "Ore", "Other"], RECENT = 6;
+  const KINDS = ["Wood", "Mushrooms", "Ore", "Other"], RECENT = 6;
   // Material pictures (game art). A material with none shows its name instead. New ones: icons/mat-<name>.webp.
   const PICS = ["Bamboo Log", "Baobab Wood", "Broken Seashell", "Broken Wood", "Cactus Fiber", "Coral Branch", "Dracaena Wood", "Fir Wood",
     "Flamewood", "Frostpine Wood", "Ginkgo Wood", "Goldflux Ore", "Iron Ore", "Meteorite Ore", "Pure Snowflake", "Quartz",
@@ -23,13 +23,18 @@
   const IN_WOOD = ["Cactus Fiber"];   // shown with the woods here (with its Cactus Fruit), even if the toolbox files it under Other
   const WOOD_LAST = ["Baobab Wood", "Dracaena Wood", "Ginkgo Wood", "Fir Wood", "Frostpine Wood"];
   function woodRank(n) { const i = WOOD_FIRST.indexOf(n), j = WOOD_LAST.indexOf(n); return i !== -1 ? i : j !== -1 ? 100 + j : 50; }
+  // Cook basket items: tree fruit (each its own kind) and mushrooms (they all cook as "Mushroom").
   function fruits() {
-    return ((window.PP_DATA.plants || {}).fruit || []).map(function (f) { return { name: f[0], fruit: true, pic: f[1] ? "img/plants/" + f[1] + ".webp" : null }; });
+    return ((window.PP_DATA.plants || {}).fruit || []).map(function (f) { return { name: f[0], bk: f[0], pic: f[1] ? "img/plants/" + f[1] + ".webp" : null }; });
+  }
+  function mushrooms() {
+    return ((window.PP_DATA.plants || {}).mushrooms || []).map(function (f) { return { name: f[0], bk: "Mushroom", kind: "Mushrooms", pic: f[1] ? "img/plants/" + f[1] + ".webp" : null }; });
   }
   const FRUIT = {};
-  function isFruit(name) { if (!Object.keys(FRUIT).length) fruits().forEach(function (f) { FRUIT[f.name] = f; }); return !!FRUIT[name]; }
-  function haveOf(name) { if (isFruit(name)) { const n = A.basketCount(name); return n ? n : null; } return I().haveOf(name); }
-  function where(name) { return isFruit(name) ? "in your Cook basket" : "in your toolbox"; }
+  function bkOf(name) { if (!Object.keys(FRUIT).length) fruits().concat(mushrooms()).forEach(function (f) { FRUIT[f.name] = f.bk; }); return FRUIT[name] || null; }
+  function isFruit(name) { return !!bkOf(name); }
+  function haveOf(name) { const k = bkOf(name); if (k) { const n = A.basketCount(k); return n ? n : null; } return I().haveOf(name); }
+  function where(name) { const k = bkOf(name); return k ? (k !== name ? k + " " : "") + "in your Cook basket" : "in your toolbox"; }
 
   function I() { return window.PPInspo; }
   function used(name) { st.recent = [name].concat(st.recent.filter(function (n) { return n !== name; })).slice(0, 12); keep(STORE, st); }
@@ -37,8 +42,9 @@
 
   function add(name, d, node) {
     if (isFruit(name)) {
-      A.basketStep(name, d); used(name); render();
-      A.feedback({ text: name + " +" + d + " \u00B7 " + A.basketCount(name) + " " + where(name), undo: function () { A.basketStep(name, -d); render(); } });
+      const k = bkOf(name);
+      A.basketStep(k, d); used(name); render();
+      A.feedback({ text: name + " +" + d + " \u00B7 " + A.basketCount(k) + " " + where(name), undo: function () { A.basketStep(k, -d); render(); } });
       const again0 = sheet().querySelector('[data-mat="' + CSS.escape(name) + '"]');
       A.pop(again0 || node);
       return;
@@ -143,7 +149,7 @@
     const x = A.el("button", "cs-close", "\u2715"); x.type = "button"; x.setAttribute("aria-label", "Close"); x.addEventListener("click", close);
     head.appendChild(x);
     sh.appendChild(head);
-    sh.appendChild(A.el("p", "hint catch-hint", "Tap what you just picked up: +1 in your Craft toolbox (fruit: in your Cook basket). Hold it for more than one."));
+    sh.appendChild(A.el("p", "hint catch-hint", "Tap what you just picked up: +1 in your Craft toolbox (fruit and mushrooms: in your Cook basket). Hold it for more than one."));
     // Each tree fruit right after its plant's wood; one whose wood isn't known yet ends the Wood list.
     const mats = [], fr = fruits(), byName = {};
     I().gatherMats().map(function (m) { return IN_WOOD.indexOf(m.name) !== -1 ? Object.assign({}, m, { kind: "Wood" }) : m; }).map(function (m, i) { return { m: m, k: m.kind === "Wood" ? woodRank(m.name) : 0, i: i }; })
@@ -152,6 +158,7 @@
       fr.forEach(function (f) { if (FRUIT_AFTER[f.name] === m.name) { f.kind = m.kind; mats.push(f); } });
     });
     fr.forEach(function (f) { if (!f.kind) { f.kind = "Wood"; mats.push(f); } });
+    mushrooms().forEach(function (f) { mats.push(f); });
     mats.forEach(function (m) { byName[m.name] = m; });
     const recent = st.recent.filter(function (n) { return byName[n]; }).slice(0, RECENT);
     if (recent.length) {

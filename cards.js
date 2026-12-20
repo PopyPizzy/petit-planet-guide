@@ -719,7 +719,7 @@
       b.type = "button";
       b.dataset.k = m;
       b.setAttribute("aria-label", "One more " + m + " (hold to set how many)");
-      b.appendChild(document.createTextNode(m));
+      A.chipLabel(b, m);
       if (h !== Infinity) b.appendChild(A.el("span", "bq-n", " " + h));
       // Tap: one more. Hold: the editor.
       b.addEventListener("click", function () {
@@ -810,7 +810,7 @@
         if (inp.checked) A.feedback({ text: m + " in your toolbox", undo: function () { removeHave(m); if (tbEdit === m) tbEdit = null; save(); } });
       });
       lab.appendChild(inp);
-      lab.appendChild(document.createTextNode(m));
+      A.picText(lab, m);
       fs.appendChild(lab);
     });
     host.appendChild(fs);

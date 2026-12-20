@@ -27,7 +27,10 @@
   const GLENN_CROP = { Garlic: { 1: 12 } };                             // crops that sell for something else
   function glenn(name, q) { const t = GLENN_CROP[name] || GLENN; return t[q] == null ? null : t[q]; }
   // Things you pick up rather than grow or catch. One price for now: their better qualities aren't known yet.
-  const FORAGE = [["Enoki Mushroom", 20, ["Mushroom"]], ["Oyster Mushroom", 2, ["Mushroom"]]];   // Oyster: 2 each (owner, Dec 2026)
+  // Mushrooms: each planet grows one of the three (Profile → Mushroom). Yours sells for 2 at home; the other two for 20,
+  // and yours for 20 on another player's planet that grows a different one (Popy, 20 Dec).
+  const MUSHROOMS = ["Oyster Mushroom", "Enoki Mushroom", "Shiitake Mushroom"];
+  function homeMushroom() { return (A && A.settings.mushroom) || "Oyster Mushroom"; }
   const MARKET_MULT = { 1: 1, 2: 1.5, 3: 2 };                           // blue is a guess
   const MARKET_EST = { 2: true };
   // A recipe slot "(Rare or better)" takes a purple crop; "(Stellar or better)" a Dreamcrown one.
@@ -79,7 +82,7 @@
       });
     });
     CROPS.forEach(function (c) { items.push({ name: c[0], type: "crop", kinds: [c[0]].concat(c[1], ["Produce"]) }); });
-    FORAGE.forEach(function (f) { items.push({ name: f[0], type: "forage", price: f[1], kinds: [f[0]].concat(f[2], ["Produce"]) }); });
+    MUSHROOMS.forEach(function (m) { items.push({ name: m, type: "forage", price: m === homeMushroom() ? 2 : 20, kinds: [m, "Mushroom", "Produce"] }); });
     byName = {};
     items.forEach(function (it) { byName[it.name.toLowerCase()] = it; });
     const dl = $("sale-items");
@@ -379,6 +382,9 @@
     const top = opts.filter(function (o) { return o.total != null; })[0];
     const notYet = options(it, state.q, state.n, A.available("recipes").filter(function (r) { return !A.isDone(r); }))
       .filter(function (o) { return o.kind === "cook" && o.total != null; }).sort(function (a, b) { return b.total - a.total; })[0];
+    // Your planet grows Oyster: it sells for 2 here but 20 on a planet that grows another mushroom (Popy, 20 Dec).
+    if (it.name === homeMushroom())
+      list.appendChild(el("li", "better-learn", "★ 20 each on another player's planet that grows " + MUSHROOMS.filter(function (m) { return m !== it.name; }).map(function (m) { return m.replace(" Mushroom", ""); }).join(" or ") + " — " + 20 * state.n + " Dough in all"));
     if (notYet && (!top || notYet.total > top.total))
       list.appendChild(el("li", "better-learn", "★ Better once learned: " + notYet.title + " — " + (notYet.est ? "≈ " : "") + notYet.total + " Dough in all"));
     opts.forEach(function (o) { list.appendChild(card(o, o.total == null ? -1 : rank, null, rawBest)); if (o.total != null) rank++; });
@@ -879,8 +885,8 @@
     $("log-add").addEventListener("click", addLog);
     $("log-copy").addEventListener("click", copyLog);
     A.onChange(function () {
+      buildItems();   // also while hidden: a setting (your planet's mushroom) changes prices
       if ($("view-dough").hidden) return;
-      buildItems();
       if (mode === "sale") { renderLogForm(); renderLog(); render(); }
     });
     setInterval(stamp, 60000);
