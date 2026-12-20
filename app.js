@@ -2838,6 +2838,15 @@
       save(STORE_COOK, Array.from(pantry));
       renderCookIngredients(); renderCook();
     },
+    // Gather's tree fruits: how many of one produce are in the basket, and +d / -d of it (grey, as all fruit is).
+    basketCount: function (k) { const a = pantryQty[k]; return a ? a.reduce(function (x, n) { return x + n; }, 0) : 0; },
+    basketStep: function (k, d) {
+      const a = pantryQty[k] || [0, 0, 0, 0, 0];
+      a[0] = Math.max(0, a[0] + d);
+      if (a.some(function (n) { return n > 0; })) { pantryQty[k] = a; pantry.add(k); } else { delete pantryQty[k]; pantry.delete(k); }
+      save(STORE_COOK_QTY, pantryQty); save(STORE_COOK, Array.from(pantry));
+      renderCookIngredients(); renderCook();
+    },
     openItem: function (cat, name) { currentCat = cat; $("col-search").value = name; openRows.add(cat + ":" + name); setupCollectionControls(); renderCollection(); showView("collection"); },
     // Open Cook → What can I cook? on "have" or "want".
     renderBasketBest: renderBasketBest, cookDish: cookDish, batchCount: batchCount, cookMany: cookMany,
