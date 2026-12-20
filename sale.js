@@ -479,7 +479,7 @@
       top.appendChild(el("b", null, c));
       const arr = el("div", "gm-arrow");
       arr.setAttribute("role", "group"); arr.setAttribute("aria-label", c + ": price arrow on the board");
-      [[1, "↑", "Red up arrow: above normal"], [0, "–", "No arrow: normal"], [-1, "↓", "Green down arrow: below normal"]].forEach(function (a) {
+      [[1, "↑", "Green up arrow: above normal"], [0, "–", "No arrow: normal"], [-1, "↓", "Red down arrow: below normal"]].forEach(function (a) {
         const b = el("button", "gm-a" + (a[0] > 0 ? " up" : a[0] < 0 ? " down" : ""), a[1]);
         b.type = "button"; b.title = a[2]; b.setAttribute("aria-label", a[2]);
         const on = market.arrow[c] === a[0];
@@ -581,8 +581,8 @@
     let k = "", why = [];
     if (fc && fc < best) { k = "sell"; why.push("the forecast drops to " + fc); }
     else if (fc && fc > best) { k = "hold"; why.push("the forecast rises to " + fc); }
-    if (arrow === 1) { if (!k) k = "sell"; why.push("red ↑, above normal"); }
-    else if (arrow === -1) { if (!k) k = "hold"; why.push("green ↓, below normal"); }
+    if (arrow === 1) { if (!k) k = "sell"; why.push("green ↑, above normal"); }
+    else if (arrow === -1) { if (!k) k = "hold"; why.push("red ↓, below normal"); }
     if (N && !why.length) {
       if (best >= N.v + 1) { k = "sell"; why.push("above its normal " + N.v); }
       else if (best <= N.v - 1) { k = "hold"; why.push("below its normal " + N.v); }
