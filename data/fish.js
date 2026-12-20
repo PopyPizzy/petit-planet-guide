@@ -101,7 +101,7 @@ window.PP_DATA.fish = [
   ["Red Stingray", "Coastal Waters", "all", ["all"], "any", "all", 3, 36],
   ["Red Tilapia", "River", "all", ["all"], "any", "islet-h83", 1, 16],
   ["Red-Breasted Wrasse", "Coastal Waters", "all", ["all"], "any", "islets", 3, 40],
-  ["Red-Line Torpedo Barb", "Lowland Lake", "all", ["all"], "any", "hexia", 3, 43],
+  ["Red-Line Torpedo Barb", "River", "all", ["all"], "any", "hexia", 3, 43],
   ["Red-Spotted Loach", "Mountain Lake", "night", ["all"], "rainy", "all", 3, 36],
   ["Red-Striped Perch", "River", "all", ["all"], "any", "all", 3, 38],
   ["Redfin Pickerel", "River", "all", ["all"], "any", "islet-snow", 3, 42],
