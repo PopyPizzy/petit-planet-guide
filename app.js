@@ -80,9 +80,10 @@
   function shownName(item) { return item.unknown ? "???" : item.name; }
   const DISH_ICON = { "Miracle Feast": "star", Mysterious: "recipes", Other: "recipes" };
   // Dishes the app used to call by another name (renamed to petitplanet.wiki's names, Dec 2026).
+  // Floral Melon Tea is Chromabloom Melon Tea again (Popy, 20 Dec: the game's name).
   const RENAMED = {
     "Hearty Mixed Stew": "Braised Hodgepodge", "Seabreeze Lobster Stew": "Dreamy Seabreeze Lobster Stew",
-    "Chromabloom Melon Tea": "Floral Melon Tea", "Dreamy Grilled Shrimp with Fruit": "Grilled Shrimp & Lobster Fruit Platter",
+    "Floral Melon Tea": "Chromabloom Melon Tea", "Dreamy Grilled Shrimp with Fruit": "Grilled Shrimp & Lobster Fruit Platter",
     "Garden Fresh Pizza": "Rustic Veggie Pizza", "Ocean Breeze Pizza": "Sea Breeze Pizza",
     "Tomato & Bamboo Shoot Borscht": "Tomato & Shoot Borscht"
   };
@@ -205,21 +206,26 @@
     "Strawberry": ["Fruit"], "Blueberry": ["Fruit"], "Dragon Fruit": ["Fruit"], "Pineapple": ["Fruit"],
     "Passion Fruit": ["Fruit"], "Cactus Fruit": ["Fruit"],
     "Green Vegetable": ["Vegetable"], "Red Vegetable": ["Vegetable"], "Yellow Vegetable": ["Vegetable"],
-    "Carrot": ["Vegetable"], "Tomato": ["Vegetable"], "Cabbage": ["Vegetable"], "Cucumber": ["Vegetable"],
+    // Coloured vegetables are categories (Popy, 20 Dec): red = Tomato, Pepper; green = Cabbage, Cucumber, Bamboo Shoot;
+    // yellow = Carrot. Corn is a grain.
+    "Tomato": ["Red Vegetable", "Vegetable"], "Pepper": ["Red Vegetable", "Vegetable"],
+    "Cabbage": ["Green Vegetable", "Vegetable"], "Cucumber": ["Green Vegetable", "Vegetable"], "Bamboo Shoot": ["Green Vegetable", "Vegetable"],
+    "Carrot": ["Yellow Vegetable", "Vegetable"],
     "Potato": ["Vegetable"], "Eggplant": ["Vegetable"],
-    "Rice": ["Grain"], "Wheat": ["Grain"],
+    "Rice": ["Grain"], "Wheat": ["Grain"], "Corn": ["Grain"],
     "Shrimp": ["Seafood"], "Crab": ["Seafood"], "Shellfish": ["Seafood"], "Lobster": ["Seafood"], "Sea Urchin": ["Seafood"],
     "Crayfish": ["Seafood"]
   };
   // [tab icon, tab name, kinds, options]. "specificOnly": you always hold a specific fruit or vegetable,
   // so the umbrella kind ("Fruit", "Vegetable") isn't offered as a chip; any fruit you tick still counts as Fruit.
   const INGREDIENT_GROUPS = [
-    ["fish", "Fish & seafood", ["Fish", "Freshwater Fish", "Saltwater Fish", "Seafood", "Shrimp", "Crab", "Shellfish", "Lobster", "Sea Urchin"],
-      { sections: [["Fish", ["Fish", "Freshwater Fish", "Saltwater Fish"]], ["Seafood", ["Seafood", "Shrimp", "Crab", "Shellfish", "Lobster", "Sea Urchin"]]] }],
-    ["ing-fruit", "Fruit", ["Fruit", "Red Fruit", "Yellow Fruit", "Green Fruit", "Blue Fruit", "Apple", "Plum", "Melon", "Mango", "Avocado", "Strawberry", "Blueberry", "Dragon Fruit", "Pineapple", "Passion Fruit", "Cactus Fruit"], { specificOnly: true }],
-    ["ing-veg", "Vegetables", ["Vegetable", "Green Vegetable", "Red Vegetable", "Yellow Vegetable", "Carrot", "Tomato", "Cabbage", "Cucumber", "Potato", "Eggplant", "Pepper", "Garlic", "Corn", "Bamboo Shoot", "Mushroom"], { specificOnly: true }],
-    ["Near Crops", "Grain & more", ["Grain", "Rice", "Wheat", "Milk", "Egg", "Meat", "Flower"],
-      { sections: [["Grain", ["Grain", "Rice", "Wheat"]], ["Other", ["Milk", "Egg", "Meat", "Flower"]]] }]
+    // No broad "Fish" chip and no coloured-fruit chips (Popy, 20 Dec): you always hold a saltwater or freshwater fish, a specific fruit.
+    ["fish", "Fish & seafood", ["Freshwater Fish", "Saltwater Fish", "Seafood", "Shrimp", "Crab", "Shellfish", "Lobster", "Sea Urchin"],
+      { sections: [["Fish", ["Freshwater Fish", "Saltwater Fish"]], ["Seafood", ["Seafood", "Shrimp", "Crab", "Shellfish", "Lobster", "Sea Urchin"]]] }],
+    ["ing-fruit", "Fruit", ["Fruit", "Apple", "Plum", "Melon", "Mango", "Avocado", "Strawberry", "Blueberry", "Dragon Fruit", "Pineapple", "Passion Fruit", "Cactus Fruit"], { specificOnly: true }],
+    ["ing-veg", "Vegetables", ["Vegetable", "Green Vegetable", "Red Vegetable", "Yellow Vegetable", "Carrot", "Tomato", "Cabbage", "Cucumber", "Potato", "Eggplant", "Pepper", "Garlic", "Bamboo Shoot", "Mushroom"], { specificOnly: true }],
+    ["Near Crops", "Grain & more", ["Grain", "Rice", "Wheat", "Corn", "Milk", "Egg", "Meat", "Flower"],
+      { sections: [["Grain", ["Grain", "Rice", "Wheat", "Corn"]], ["Other", ["Milk", "Egg", "Meat", "Flower"]]] }]
   ];
 
   // ---------- Storage ----------
@@ -427,6 +433,72 @@
     const s = slug(item.name);
     if (ARTW[item.cat] && ARTW[item.cat].has(s)) return "img/" + item.cat + "/" + s + ".webp";
     return ART[item.cat] && ART[item.cat].has(s) ? "img/" + item.cat + "/" + s + ".jpg" : null;
+  }
+  // A small picture for a basket / toolbox item (Popy, 20 Dec: pictures read faster than words), or null.
+  // Plants (any variant), creatures, materials (icons/mat-*), then a stand-in for a whole kind.
+  const MAT_ICONS = ["Bamboo Log", "Baobab Wood", "Broken Seashell", "Broken Wood", "Cactus Fiber", "Coral Branch", "Dracaena Wood", "Fir Wood",
+    "Flamewood", "Frostpine Wood", "Ginkgo Wood", "Goldflux Ore", "Iron Ore", "Meteorite Ore", "Pure Snowflake", "Quartz",
+    "Raw Timber", "Snow Crystal", "Stone", "Tree Sap", "Unidentified Stone", "Wildgrass"];
+  // Whole kinds show one ingredient of that kind (Popy, 20 Dec); fish by water: the fish icon with a small spot badge.
+  const KIND_PIC = { "Fish": "icons/cat-fish.png", "Seafood": "img/shore/sea-pineapple.webp", "Shrimp": "img/shore/tiger-prawn.webp",
+    "Crab": "img/shore/red-egg-crab.webp", "Lobster": "img/shore/scalloped-spiny-lobster.webp", "Shellfish": "img/shore/pearl-oyster.webp",
+    "Sea Urchin": "img/shore/sea-urchin.webp", "Flower": "img/plants/white-daisy.webp",
+    "Fruit": "icons/ing-fruit.png", "Vegetable": "icons/ing-vegetables.png", "Grain": "img/plants/wheat.webp",
+    "Egg": "icons/ing-egg.webp", "Milk": "icons/ing-milk.webp", "Meat": "icons/ing-meat.webp",
+    "Saltwater Fish": "icons/cat-fish.png", "Freshwater Fish": "icons/cat-fish.png" };
+  const KIND_BADGE = { "Saltwater Fish": "icons/loc-coastal-waters.png", "Freshwater Fish": "River" };   // an image path, or an icons.js name
+  const picCache = {};
+  function pictureOf(n) {
+    if (n === "Mushroom") return "img/plants/" + slug(settings.mushroom || "Oyster Mushroom") + ".webp";   // your planet's mushroom
+    if (n in picCache) return picCache[n];
+    let u = null;
+    if (MAT_ICONS.indexOf(n) !== -1) u = "icons/mat-" + slug(n) + ".webp";
+    const pl = window.PP_DATA.plants || {};
+    if (!u) ["crops", "flowers", "wild", "mushrooms", "fruit"].some(function (key) {
+      return (pl[key] || []).some(function (e) {
+        if (!Array.isArray(e[1])) { if (e[0] === n && e[1]) u = "img/plants/" + e[1] + ".webp"; return !!u; }
+        const v = e[1].filter(function (x) { return x[1] === n && x[2]; })[0]
+          || (e[0] === n ? e[1].filter(function (x) { return x[0] === 1 && x[2]; })[0] || e[1].filter(function (x) { return x[2]; })[0] : null);
+        if (v) u = "img/plants/" + v[2] + ".webp";
+        return !!u;
+      });
+    });
+    if (!u) ["fish", "bugs", "shore"].some(function (cat) { u = artUrl({ name: n, cat: cat }); return !!u; });
+    if (KIND_PIC[n]) u = KIND_PIC[n];
+    return (picCache[n] = u);
+  }
+  // A chip's label: the picture (name kept for screen readers and as a tooltip), or the name when there's none.
+  function chipLabel(b, n) {
+    const u = pictureOf(n);
+    if (!u) { b.appendChild(document.createTextNode(n)); return; }
+    const img = document.createElement("img");
+    img.className = "chip-pic"; img.src = u; img.alt = n; img.loading = "lazy";
+    img.onerror = function () { img.replaceWith(document.createTextNode(n)); b.classList.remove("has-pic"); };
+    b.title = n; b.classList.add("has-pic");
+    const bd = KIND_BADGE[n];
+    if (!bd) { b.appendChild(img); return; }
+    const wrap = el("span", "chip-picw");
+    wrap.appendChild(img);
+    if (/\./.test(bd)) { const s2 = document.createElement("img"); s2.src = bd; s2.alt = ""; s2.className = "chip-badge"; wrap.appendChild(s2); }
+    else { const s2 = icon(bd); s2.classList.add("chip-badge"); wrap.appendChild(s2); }
+    b.appendChild(wrap);
+  }
+  // Picker chips: a small picture before the name (Popy, 20 Dec: pictures in the selection too, words kept).
+  function picText(lab, n) {
+    const u = pictureOf(n), bd = KIND_BADGE[n];
+    if (bd) {   // fish by water: the drawn fish (it shows on a light chip too) with the spot badge
+      const wrap = el("span", "pick-picw"), f = icon("fish");
+      f.classList.add("pick-pic"); wrap.appendChild(f);
+      if (/\./.test(bd)) { const s2 = document.createElement("img"); s2.src = bd; s2.alt = ""; s2.className = "chip-badge"; wrap.appendChild(s2); }
+      else { const s2 = icon(bd); s2.classList.add("chip-badge"); wrap.appendChild(s2); }
+      lab.appendChild(wrap);
+    } else if (u) {
+      const img = document.createElement("img");
+      img.className = "pick-pic"; img.src = u; img.alt = ""; img.loading = "lazy";
+      img.onerror = function () { img.remove(); };
+      lab.appendChild(img);
+    }
+    lab.appendChild(document.createTextNode(n));
   }
   // A MeowDB picture has no background: it sits on a cream pod whose base shows the rarity.
   function podClass(item, url) {
@@ -1387,7 +1459,7 @@
     });
     if (pantry.has(k)) lab.title = "Tap to set how many";
     lab.appendChild(inp);
-    lab.appendChild(document.createTextNode(k));
+    picText(lab, k);
     return lab;
   }
   // The basket: one chip per item, with a dot and a count per colour.
@@ -1411,7 +1483,7 @@
       b.type = "button";
       b.dataset.k = k;
       b.setAttribute("aria-label", "One more " + k + " (hold to set how many)");
-      b.appendChild(document.createTextNode(k));
+      chipLabel(b, k);
       const a = pantryQty[k];
       if (a) a.forEach(function (n, t) { if (n) { b.appendChild(qDot(t, "●")); b.appendChild(el("span", "bq-n", String(n))); } });
       // Tap: one more, in the colour you last added (or its best one). Hold: the editor.
@@ -1551,7 +1623,7 @@
   }
   // Share the basket out over the list, top dish first. Each slot takes the lowest colour that's good enough;
   // slots that ask for a colour, then the narrowest slots, go first. An item with no count set is "plenty, grey".
-  function allocate(list) {
+  function allocate(list, strict) {
     const pool = {};
     pantry.forEach(function (k) { pool[k] = pantryQty[k] ? pantryQty[k].slice() : [Infinity, 0, 0, 0, 0]; });
     const need = {}, dishes = [];
@@ -1572,9 +1644,12 @@
         sh.need++;
         const ks = [];
         s.options.forEach(function (o) { fillers(o).forEach(function (k) { if (ks.indexOf(k) === -1) ks.push(k); }); });
+        // Never a higher grade than the slot asks for (Popy, 20 Dec): exact colour first. A blue one in a plain (grey)
+        // slot is fine, with a note. Cook may fall back to anything better (flagged "over", shown as a note);
+        // strict (Dough) stops there.
         let got = null;
-        for (let t = q; t < 5 && !got; t++) for (let i = 0; i < ks.length; i++) {
-          if (pool[ks[i]][t] > 0) { pool[ks[i]][t]--; got = { k: ks[i], t: t }; break; }
+        for (let t = q; t < (strict ? q + (q === 0 ? 2 : 1) : 5) && !got; t++) for (let i = 0; i < ks.length; i++) {
+          if (pool[ks[i]][t] > 0) { pool[ks[i]][t]--; got = { k: ks[i], t: t, over: t > q }; break; }
         }
         if (got) { sh.got++; got.i = idx.get(s); if (u === 0) res.taken.push(got); }
         else if (!res.short.some(function (x) { return x.label === s.label; })) res.short.push(s);
@@ -1835,6 +1910,13 @@
     if (d.unknown) { st.textContent = "Ingredients not known yet"; return st; }
     if (!d.short.length) {
       st.appendChild(document.createTextNode("✓ All in your basket"));
+      const over = d.taken.filter(function (x) { return x.over; });
+      if (over.length) {
+        const w = el("span", "grade-warn");
+        w.appendChild(document.createTextNode("⚠ Uses "));
+        over.forEach(function (x, j) { if (j) w.appendChild(document.createTextNode(", ")); w.appendChild(qDot(x.t)); w.appendChild(document.createTextNode(" " + QCOL[x.t] + " " + x.k)); });
+        st.appendChild(w);
+      }
       const unc = [];
       d.taken.forEach(function (x) { if (!pantryQty[x.k] && unc.indexOf(x.k) === -1) unc.push(x.k); });
       if (unc.length) st.appendChild(el("span", "want-unc", " · " + unc.join(", ") + (unc.length > 1 ? " aren't" : " isn't") + " counted: count it to track it"));
@@ -1847,9 +1929,9 @@
     return st;
   }
   // How many times the basket can make it (30+ when an ingredient isn't counted).
-  function timesCan(r) {
+  function timesCan(r, strict) {
     let n = 0;
-    while (n < 30 && !allocate([{ n: r.name, c: n + 1 }]).dishes[0].short.length) n++;
+    while (n < 30 && !allocate([{ n: r.name, c: n + 1 }], strict).dishes[0].short.length) n++;
     return n;
   }
   function timesText(n) { return n >= 30 ? "plenty with your basket" : "×" + n + " with your basket"; }
@@ -2160,7 +2242,7 @@
       if (r.feast || r.mystery) return;
       const miss = missingSlots(r);
       if (miss === null || (pantry.size && miss.length) || isHidden(r)) return;
-      const d = pantry.size ? allocate([{ n: r.name, c: 1 }]).dishes[0] : null;
+      const d = pantry.size ? allocate([{ n: r.name, c: 1 }], true).dishes[0] : null;
       if (d && d.short.length) return;
       const parts = r.ingredients.map(function () { return null; });
       if (d) d.taken.forEach(function (x) { if (x.i != null) parts[x.i] = { k: x.k, t: x.t }; });
@@ -2173,7 +2255,7 @@
     $("bb-title").textContent = pantry.size ? "Best dishes from my basket" : "Best dishes from my learned recipes";
     fillList(list, empty, rows.slice(0, pantry.size ? 50 : 10).map(function (x) {
       const price = x.est && x.est.total != null ? "Sells for " + (x.est.est ? "about " : "") + fmt(x.est.total) : "Price not known yet";
-      return dishRow(x.r, { state: x.d ? "ok" : "", info: x.d ? price + " · " + timesText(timesCan(x.r)) : price,
+      return dishRow(x.r, { state: x.d ? "ok" : "", info: x.d ? price + " · " + timesText(timesCan(x.r, true)) : price,
         status: x.d ? cookStatus(x.d) : null, onX: function () { hideDish(x.r); }, onCooked: function () { cookDish(x.r.name); } });
     }));
     empty.textContent = !learnedRecipes().length ? "No learned recipes yet. In Omnidex → Recipes, tick a recipe once you've cooked it."
@@ -2624,6 +2706,11 @@
       b.classList.toggle("active", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
+    document.querySelectorAll("#set-mushroom button").forEach(function (b) {
+      const on = b.dataset.mush === (settings.mushroom || "Oyster Mushroom");
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
     $("luca-val").textContent = settings.luca;
     $("chef-val").textContent = settings.chef;
     $("farming-val").textContent = settings.farming;
@@ -2743,6 +2830,14 @@
         onSettingsChange();
       });
     });
+    // The mushroom your planet grows (Popy, 20 Dec): it sells for 2 at home, 20 on a planet that grows another one.
+    document.querySelectorAll("#set-mushroom button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if ((settings.mushroom || "Oyster Mushroom") === b.dataset.mush) return;
+        settings.mushroom = b.dataset.mush;
+        onSettingsChange();
+      });
+    });
     document.querySelectorAll("[data-step]").forEach(function (b) {
       b.addEventListener("click", function () {
         const k = b.dataset.step, r = LEVEL_RANGE[k];
@@ -2821,7 +2916,7 @@
     seaState: seaState, zoneOpen: zoneOpen, lateOpen: lateOpen, serverDay: serverDay, caught: caught, saveCaught: saveCaught, renderAll: function () { renderAll(); },
     feedback: feedback, onHold: onHold, pop: pop, isHome: isHome, quality: quality,
     setQualityQuiet: function (item, q) { if (q) quality[item.cat + ":" + item.name] = q; else delete quality[item.cat + ":" + item.name]; save(STORE_QUALITY, quality); },
-        catchableNow: catchableNow, renderHome: renderHome, artUrl: artUrl, nowWeather: nowWeather,
+        catchableNow: catchableNow, renderHome: renderHome, artUrl: artUrl, pictureOf: pictureOf, chipLabel: chipLabel, picText: picText, nowWeather: nowWeather,
     setCaught: function (item, on) { if (on) caught[item.cat].add(item.name); else caught[item.cat].delete(item.name); saveCaught(); renderAll(); },
     realSeason: realSeason, autoTime: autoTime, setNowWeather: setNowWeather, stepLevel: stepLevel, levelRange: LEVEL_RANGE,
     // Put harvested crops in the Cook basket: { "Potato": [grey, blue, purple, gold, rainbow], ... } (a number = grey).
