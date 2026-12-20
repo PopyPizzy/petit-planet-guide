@@ -58,6 +58,7 @@
   const $ = function (id) { return document.getElementById(id); };
   let tool = "plant";
   let brushCrop = null, brushDay = 0, markKind = "plump", fertKind = "quality";
+  let moveFrom = null;           // Move tool: the crop picked up ({ f, i }), waiting for the plot it goes to
   let preview = null;            // the current plan, drawn faded on the grids
   let flash = "";                // a one-off message ("Logged 9 crops…")
 
@@ -533,44 +534,86 @@
     });
   }
   // Crops already in the ground that could still take a fertilizer: growing, none on yet, not pinned, not in a merging 2×2,
-  // not marked. Grouped by field, bed type and crop(s), like the suggestions.
+  // not marked. In the game fertilizer covers the 3×2 in front of you (either way round) and skips crops that already have
+  // one, so suggestions come as blocks you can hit: a 3×2, or less at a field's edge (a row of 3, 2 in a corner) or next to
+  // fertilised crops. Each block covers at least 2 crops; a crop alone is left out (too fiddly to hit by itself).
   function plantedFert(f, goal) {
     const day = today(), out = [];
+    out.singles = 0;
     if (!Object.keys(FERT).some(function (k) { return lv() >= FERT_LV[FERT[k]]; })) return out;
     const missing = function (e) { return inOmnidex(e) && !registered(e); };
     f.fields.forEach(function (fl) {
-      const beds = detectBeds(fl), by = {};
+      const beds = detectBeds(fl), ok = {}, taken = {}, blocks = [];
+      const ps = plotSet(fl);
       Object.keys(fl.tiles).forEach(function (k) {
         const i = Number(k), t = fl.tiles[k];
-        if (!t || t.f || t.dc || t.m || stage(t, day) !== "growing") return;
-        const bed = (beds.byCell[i] || { b: "plain" }).b;
-        (by[bed] = by[bed] || []).push(i);
+        if (t && ps[i] && !t.f && !t.dc && !t.m && !t.pin && stage(t, day) === "growing") ok[i] = true;
       });
-      Object.keys(by).forEach(function (bed) {
-        // one group per bed type and crop mix (plain plots: one per crop)
-        const sub = {};
-        by[bed].forEach(function (i) { const c = fl.tiles[i].c; const key = bed === "plain" ? c : "bed"; (sub[key] = sub[key] || []).push(i); });
-        Object.keys(sub).forEach(function (key) {
-          const tiles = sub[key], cnt = {};
-          let total = 0, days = 1;
-          const gets = [];
-          tiles.forEach(function (i) {
-            const t = fl.tiles[i], info = INFO[t.c];
-            cnt[t.c] = (cnt[t.c] || 0) + 1;
-            days = Math.max(days, info[0]);
-            total += unitValue(t.c, 1) * Math.max(1, info[1] - t.k);
-            let e = null;
-            if (bed !== "plain") {
-              if (goal === "new" || goal === bed) e = entry(t.c, bed);
-              else if (goal === "dream" || goal === "radiant") e = entry(t.c, goal);
-            }
-            if (e && missing(e) && gets.indexOf(e) < 0) gets.push(e);
-          });
-          out.push({ planted: true, f: fl.id, bed: bed, days: days, goal: goal, total: total, gets: gets,
-            crops: Object.keys(cnt).map(function (c) { return [c, cnt[c]]; }).sort(function (a, b) { return b[1] - a[1]; }),
-            cells: tiles.map(function (i) { return { f: fl.id, i: i, c: fl.tiles[i].c }; }) });
+      // a crop with no fertilizer that isn't worth one (pinned, ready, merging, marked, withered) would still get it
+      const waste = function (i) { const t = fl.tiles[i]; return !!t && ps[i] && !t.f && !ok[i]; };
+      const cellsOf = function (x, y, w, h) {
+        const c = [];
+        for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (xx >= 0 && yy >= 0 && xx < fl.w && yy < fl.h) c.push(yy * fl.w + xx);
+        return c;
+      };
+      for (;;) {
+        let best = null;
+        [[3, 2], [2, 3]].forEach(function (sh) {
+          for (let y = 1 - sh[1]; y < fl.h; y++) for (let x = 1 - sh[0]; x < fl.w; x++) {
+            const c = cellsOf(x, y, sh[0], sh[1]).filter(function (i) { return !taken[i]; });
+            const e = c.filter(function (i) { return ok[i]; }).length;
+            if (e < 2) continue;
+            const w = c.filter(waste).length, score = e - 1.5 * w;
+            if (!best || score > best.score || (score === best.score && c.length > best.n)) best = { score: score, n: c.length, cells: c, e: e, w: w };
+          }
         });
+        if (!best || best.score < 2) break;
+        blocks.push({ hit: best.cells.filter(function (i) { return ok[i]; }), extra: best.cells.filter(waste) });
+        best.cells.forEach(function (i) { taken[i] = blocks[blocks.length - 1]; });
+      }
+      // A crop left alone next to a block: a second go right beside it hits only that one (the block's crops are done by then).
+      Object.keys(ok).forEach(function (k) {
+        const i = Number(k);
+        if (taken[i]) return;
+        const x0 = i % fl.w, y0 = Math.floor(i / fl.w);
+        let to = null;
+        [[3, 2], [2, 3]].forEach(function (sh) {
+          for (let y = y0 - sh[1] + 1; y <= y0; y++) for (let x = x0 - sh[0] + 1; x <= x0; x++) {
+            if (to) return;
+            const c = cellsOf(x, y, sh[0], sh[1]);
+            if (c.some(function (j) { return j !== i && !taken[j] && (ok[j] || waste(j)); })) continue;   // it would hit another crop
+            const b = c.map(function (j) { return taken[j]; }).filter(Boolean)[0];
+            // only if it doesn't change the block's fertilizer (a 1-day crop can't share a FastGro block)
+            if (b && INFO[fl.tiles[i].c][0] >= Math.min.apply(null, b.hit.map(function (j) { return INFO[fl.tiles[j].c][0]; }))) to = b;
+          }
+        });
+        if (to) { to.hit.push(i); taken[i] = to; }
       });
+      blocks.forEach(function (bk) {
+        const hit = bk.hit, extra = bk.extra;
+        const cnt = {}, kinds = {}, gets = [];
+        let total = 0, days = 9;
+        hit.forEach(function (i) {
+          const t = fl.tiles[i], info = INFO[t.c], bed = (beds.byCell[i] || { b: "plain" }).b;
+          cnt[t.c] = (cnt[t.c] || 0) + 1; kinds[bed] = (kinds[bed] || 0) + 1;
+          days = Math.min(days, info[0]);   // FastGro only when every crop in the block grows in 2 days
+          total += unitValue(t.c, 1) * Math.max(1, info[1] - t.k);
+          let e = null;
+          if (bed !== "plain") {
+            if (goal === "new" || goal === bed) e = entry(t.c, bed);
+            else if (goal === "dream" || goal === "radiant") e = entry(t.c, goal);
+          }
+          if (e && missing(e) && gets.indexOf(e) < 0) gets.push(e);
+        });
+        const bedKinds = Object.keys(kinds).filter(function (k) { return k !== "plain"; }).sort(function (a, b) { return kinds[b] - kinds[a]; });
+        const rows = hit.map(function (i) { return Math.floor(i / fl.w); }), cols = hit.map(function (i) { return i % fl.w; });
+        out.push({ planted: true, f: fl.id, bed: bedKinds[0] || "plain", days: days, goal: goal, total: total, gets: gets,
+          crops: Object.keys(cnt).map(function (c) { return [c, cnt[c]]; }).sort(function (a, b) { return b[1] - a[1]; }),
+          area: [Math.min.apply(null, rows), Math.max.apply(null, rows), Math.min.apply(null, cols), Math.max.apply(null, cols)],
+          extra: extra.length,
+          cells: hit.concat(extra).map(function (i) { return { f: fl.id, i: i, c: fl.tiles[i].c }; }) });
+      });
+      Object.keys(ok).forEach(function (i) { if (!taken[i]) out.singles++; });
     });
     return out;
   }
@@ -582,7 +625,7 @@
     f.fz = Object.assign({}, f.fz);
     s.cells.forEach(function (x) {
       const fl = f.fields.find(function (z) { return z.id === x.f; }), t = fl && fl.tiles[x.i];
-      if (!t || t.f || t.pin) return;
+      if (!t || t.f) return;   // the block hits every crop in it that has none yet
       t.f = fk;
       if (fk === "fast" && !t.fd) { t.n -= 1; t.fd = 1; }
       if (f.fz[fk] != null) f.fz[fk] = Math.max(0, f.fz[fk] - 1);
@@ -590,6 +633,24 @@
     saveFarm(f);
     flash = s.fz + " on " + s.cells.length + " crop" + (s.cells.length === 1 ? "" : "s") + ".";
     render();
+  }
+  // Plain plots side by side can't take different fertilizers (it goes on 3×2 at a time): the plain suggestions of a field
+  // all get the fertilizer of the best-paying one, then the counts are shared out again (best first).
+  function evenPlain(f, list, planted, occ) {
+    const byField = {};
+    list.forEach(function (s) { if (s.bed === "plain") (byField[s.cells[0].f] = byField[s.cells[0].f] || []).push(s); });
+    Object.keys(byField).forEach(function (fid) {
+      const g = byField[fid].slice().sort(function (a, b) { return fertScore(b) - fertScore(a); });
+      const pick = (g.find(function (s) { return s.fz; }) || {}).fz || null;
+      g.forEach(function (s) { s.fz = pick && fertPrefs(s).indexOf(pick) >= 0 ? pick : null; });
+    });
+    const left = Object.assign({}, f.fz), all = planted.concat(list);
+    all.map(function (s, k) { return k; }).sort(function (a, b) { return fertScore(all[b]) - fertScore(all[a]); }).forEach(function (k) {
+      const s = all[k], fk = s.fz && fzKeyOf(s.fz);
+      if (!fk || left[fk] == null) return;
+      const n = s.planted ? s.cells.length : s.cells.filter(function (c) { return !occ[c.f + ":" + c.i]; }).length;
+      if (left[fk] >= n) left[fk] -= n; else { s.fz = null; s.fzShort = true; }
+    });
   }
   let fertSug = {};   // "field:tile" → fertilizer key suggested for a planted crop (a light tint on the grid)
   function fzKeyOf(name) { return Object.keys(FERT).filter(function (k) { return FERT[k] === name; })[0] || null; }
@@ -690,6 +751,7 @@
     plant: "Tap or drag over plots to plant.",
     mark: "Tap the crops that turned in game. Pin = keep it in the ground, water only (Harvested skips it).",
     erase: "Tap or drag to clear planted tiles.",
+    move: "Tap a crop, then the plot it goes to (any field). A planted plot swaps the two.",
     fert: "Tap or drag over planted crops to log the fertiliser you used. Tap again to remove it. It clears when you press Harvested.",
     plots: "Tap or drag to say which squares are farm plots. Squares that aren't show dashed."
   };
@@ -779,6 +841,10 @@
       b.classList.toggle("active", b.dataset.mark === markKind);
     });
     $("tool-hint").textContent = TOOL_HINT[tool] + (tool === "plant" ? " " + brushCrop + ", planted " + (brushDay === 0 ? "today" : brushDay === 1 ? "yesterday" : brushDay + " days ago") + "." : tool === "mark" ? " Tap again to remove the mark." : "");
+    if (tool === "move" && moveFrom) {
+      const g = farm(), fl = g.fields.find(function (z) { return z.id === moveFrom.f; }), t = fl && fl.tiles[moveFrom.i];
+      if (t) $("tool-hint").textContent = "Now tap where the " + t.c + " goes. Tap it again to cancel.";
+    }
   }
 
   // Draw one tile.
@@ -805,6 +871,7 @@
       if (t.m) cell.appendChild(el("span", "badge " + t.m));
       if (t.y) cell.appendChild(el("span", "ydot"));
       if (dcPick[fl.id + ":" + i]) cell.classList.add("dc-pick");
+      if (moveFrom && moveFrom.f === fl.id && moveFrom.i === i) cell.classList.add("move-from");
       const when = st === "ready" ? "ready to pick" : st === "withered" ? "withered" : st === "pinned" ? "pinned: water only" : "ready " + (t.n - day === 1 ? "tomorrow" : "in " + (t.n - day) + " days");
       cell.title = t.c + " · " + when + (t.f ? " · " + FERT[t.f] : fertSug[fl.id + ":" + i] ? " · put " + FERT[fertSug[fl.id + ":" + i]] + " on it" : "") + (t.m ? " · " + (MARK[t.m] || "Stunted") : "") + (t.y ? " · increased yield" : "");
       return;
@@ -1160,6 +1227,7 @@
       liveReplan(draft);
     }
     grid.addEventListener("pointerdown", function (e) {
+      if (tool === "move") { e.preventDefault(); moveTap(fid, e.target.closest(".cell")); return; }
       draft = farm(); field = draft.fields.find(function (z) { return z.id === fid; });
       painting = true; eraseMark = null;
       try { grid.setPointerCapture(e.pointerId); } catch (err) { /* not a real pointer */ }
@@ -1167,7 +1235,7 @@
       e.preventDefault();
     });
     grid.addEventListener("pointermove", function (e) {
-      if (!painting || tool === "mark") return;
+      if (!painting || tool === "mark" || tool === "move") return;
       apply(document.elementFromPoint(e.clientX, e.clientY));
     });
     function end() { if (!painting) return; painting = false; saveFarm(draft); render(); }
@@ -1175,6 +1243,33 @@
     grid.addEventListener("pointercancel", end);
   }
 
+  // Move: tap a crop, then the plot it goes to (on any field). A planted plot swaps the two. The crop keeps everything
+  // (pin, grade, fertiliser, days left); only a merging 2×2 it leaves stops merging.
+  function moveTap(fid, cell) {
+    if (!cell || cell.dataset.i == null) return;
+    const i = Number(cell.dataset.i), g = farm(), fl = g.fields.find(function (z) { return z.id === fid; });
+    if (!fl || fl.plots.indexOf(i) === -1) return;
+    if (!moveFrom) {
+      if (!fl.tiles[i]) return;
+      moveFrom = { f: fid, i: i }; render(); return;
+    }
+    if (moveFrom.f === fid && moveFrom.i === i) { moveFrom = null; render(); return; }   // same crop again: cancel
+    const src = g.fields.find(function (z) { return z.id === moveFrom.f; }), a = moveFrom.i;
+    moveFrom = null;
+    const t = src && src.tiles[a];
+    if (!t) { render(); return; }
+    const there = fl.tiles[i];
+    [t, there].forEach(function (x) {
+      if (!x || !x.dc) return;
+      const id = x.dc;
+      [src, fl].forEach(function (z) { Object.keys(z.tiles).forEach(function (k) { if (z.tiles[k] && z.tiles[k].dc === id) delete z.tiles[k].dc; }); });
+    });
+    fl.tiles[i] = t;
+    if (there) src.tiles[a] = there; else delete src.tiles[a];
+    saveFarm(g);
+    flash = (there ? "Swapped the " + t.c + " and the " + there.c : "Moved the " + t.c + " to " + where(fl, i)) + ".";
+    render();
+  }
   // While painting, the suggestion follows every square at once (saved when the finger lifts).
   let replanQueued = false;
   function liveReplan(draft) {
@@ -1247,6 +1342,7 @@
     const groups = [];
     const planted = plantedFert(f, p.goal);
     assignFert(f, planted.concat(p.list), occ);
+    evenPlain(f, p.list, planted, occ);
     // The faded suggestion tiles show the fertilizer picked for them
     p.list.forEach(function (s) { const fk = s.fz ? fzKeyOf(s.fz) : null; s.cells.forEach(function (x) { x.fz = fk; }); });
     p.list.forEach(function (s) {
@@ -1343,6 +1439,7 @@
     list.replaceChildren();
     const rows = planted.filter(function (s) { return s.fz || s.fzShort; });
     if (!rows.length) return;
+
     rows.forEach(function (s) { const k = fzKeyOf(s.fz); if (k) s.cells.forEach(function (x) { fertSug[x.f + ":" + x.i] = k; }); });
     list.appendChild(el("li", "grow-fhead", "Fertilise what's planted"));
     f.fields.forEach(function (fl) {
@@ -1351,12 +1448,15 @@
         const head = el("div", "sale-head");
         const t = el("div", "sale-text");
         t.appendChild(el("span", "sale-name", s.crops.map(function (x) { return x[1] + " " + x[0]; }).join(" + ")));
-        t.appendChild(el("span", "sale-line", (s.bed === "plain" ? "Plain plots" : s.bed === "plump" ? "Plump bed" : "Strange bed") + " · " + fl.name));
+        const ar = s.area, span = function (a, b) { return a === b ? String(a + 1) : (a + 1) + "–" + (b + 1); };
+        t.appendChild(el("span", "sale-line", (ar[0] === ar[1] ? "Row " : "Rows ") + span(ar[0], ar[1]) + ", " + (ar[2] === ar[3] ? "column " : "columns ") + span(ar[2], ar[3]) +
+          " · " + (s.bed === "plain" ? "" : s.bed === "plump" ? "Plump bed · " : "Strange bed · ") + fl.name));
         head.appendChild(t);
         li.appendChild(head);
         const notes = el("div", "sale-notes");
         notes.appendChild(el("span", "fact" + (s.fz ? " fz-" + fzKeyOf(s.fz) : ""), s.fz ? "Fertilizer: " + s.fz : "No fertilizer left for this one"));
         if (s.gets.length) notes.appendChild(el("span", "fact new", "Missing from your Omnidex: " + s.gets.join(", ")));
+        if (s.extra) notes.appendChild(el("span", "fact", "Also hits " + s.extra + " crop" + (s.extra === 1 ? "" : "s") + " that don't need it (pinned or ready)"));
         if (s.fz) {
           const btns = el("span", "grow-go");
           const go = el("button", "btn small", "Fertilised");
@@ -1369,6 +1469,7 @@
         list.appendChild(li);
       });
     });
+    if (planted.singles) list.appendChild(el("li", "hint grow-fz-note", planted.singles + " crop" + (planted.singles === 1 ? "" : "s") + " left out: on " + (planted.singles === 1 ? "its" : "their") + " own, or the 3×2 would also hit pinned or ready crops."));
   }
   // Plant what was suggested, like you would in the game: the crops, and (withFert) the suggested fertilizer on each tile.
   function plantPlan(items, withFert) {
@@ -1463,7 +1564,7 @@
     document.querySelectorAll("#grow-goal button").forEach(function (b) { b.addEventListener("click", function () { setGoal(b.dataset.goal); }); });
     document.querySelectorAll("#grow-gtype button").forEach(function (b) { b.addEventListener("click", function () { setGoal(null, b.dataset.gtype); }); });
     document.querySelectorAll("#grow-tools button").forEach(function (b) {
-      b.addEventListener("click", function () { tool = b.dataset.tool; renderTools(); });
+      b.addEventListener("click", function () { tool = b.dataset.tool; if (moveFrom) { moveFrom = null; render(); } else renderTools(); });
     });
     document.querySelectorAll("#brush-days button").forEach(function (b) {
       b.addEventListener("click", function () { brushDay = Number(b.dataset.day); renderTools(); });
