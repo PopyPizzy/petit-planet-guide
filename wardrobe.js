@@ -294,6 +294,6 @@
     render();
     A.renderHome();
   }
-  window.PPWardrobe = { pieces: function () { return PIECES; }, owned: owned, progress: progress, setsDone: setsDone, render: render, tile: tile, open: open, openFor: openFor, nbCount: nbCount, nbGlenn: nbGlenn, wears: function (name) { const p = PIECES.find(function (x) { return x.name === name; }); return !!(p && WEAR[p.slug]); } };
+  window.PPWardrobe = { setOwned: function (s, on) { setOwned(s, on); save(); }, pieces: function () { return PIECES; }, owned: owned, progress: progress, setsDone: setsDone, render: render, tile: tile, open: open, openFor: openFor, nbCount: nbCount, nbGlenn: nbGlenn, wears: function (name) { const p = PIECES.find(function (x) { return x.name === name; }); return !!(p && WEAR[p.slug]); } };
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);
 })();
