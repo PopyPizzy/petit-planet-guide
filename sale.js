@@ -446,31 +446,76 @@
     const g = $("market-grid");
     g.replaceChildren();
     const wk = weekCrops();
-    if (!market.mine) market.mine = {};
-    const head = el("div", "market-row market-headrow");
-    head.appendChild(el("span", null, ""));
-    head.appendChild(el("span", null, "Best today"));
-    head.appendChild(el("span", null, "My planet"));
-    g.appendChild(head);
-    CROPS.filter(function (c) { return !wk.length || wk.indexOf(c[0]) !== -1; }).forEach(function (c) {
-      const row = el("div", "market-row");
-      row.appendChild(el("span", null, c[0]));
-      [["prices", "Best price today (any planet)"], ["mine", "My planet's price (optional)"]].forEach(function (k) {
-        const inp = document.createElement("input");
-        inp.type = "number"; inp.min = "0"; inp.inputMode = "numeric"; inp.placeholder = "–";
-        inp.setAttribute("aria-label", c[0] + ": " + k[1]);
-        if (market[k[0]][c[0]]) inp.value = market[k[0]][c[0]];
-        inp.addEventListener("change", function () {
-          const v = parseInt(inp.value, 10);
-          if (isNaN(v) || v <= 0) delete market[k[0]][c[0]]; else market[k[0]][c[0]] = v;
-          market.at = Date.now(); keep(STORE_MARKET, market);
-          noteHist(c[0]);
-          stamp(); renderGmExtra(); render(); changed();
-        });
-        row.appendChild(inp);
+    ["mine", "fc", "arrow", "where"].forEach(function (k) { if (!market[k]) market[k] = {}; });
+    const planets = gmPlanets();
+    let dl = $("gm-planets");
+    if (!dl) { dl = document.createElement("datalist"); dl.id = "gm-planets"; g.after(dl); }
+    dl.replaceChildren();
+    planets.forEach(function (n) { dl.appendChild(new Option(n)); });
+    function save(c) {
+      market.at = Date.now(); keep(STORE_MARKET, market);
+      noteHist(c);
+      stamp(); renderAdvice(); renderGmExtra(); render(); changed();
+    }
+    function num(c, k, label, title) {
+      const lab = el("label", "gm-f gm-" + k);
+      lab.appendChild(el("span", null, label));
+      const inp = document.createElement("input");
+      inp.type = "number"; inp.min = "0"; inp.inputMode = "numeric"; inp.placeholder = "–";
+      inp.setAttribute("aria-label", c + ": " + title);
+      if (market[k][c]) inp.value = market[k][c];
+      inp.addEventListener("change", function () {
+        const v = parseInt(inp.value, 10);
+        if (isNaN(v) || v <= 0) delete market[k][c]; else market[k][c] = v;
+        save(c);
       });
+      lab.appendChild(inp);
+      return lab;
+    }
+    CROPS.filter(function (c) { return !wk.length || wk.indexOf(c[0]) !== -1; }).forEach(function (cr) {
+      const c = cr[0];
+      const row = el("div", "market-row");
+      const top = el("div", "gm-top");
+      top.appendChild(el("b", null, c));
+      const arr = el("div", "gm-arrow");
+      arr.setAttribute("role", "group"); arr.setAttribute("aria-label", c + ": price arrow on the board");
+      [[1, "↑", "Red up arrow: above normal"], [0, "–", "No arrow: normal"], [-1, "↓", "Green down arrow: below normal"]].forEach(function (a) {
+        const b = el("button", "gm-a" + (a[0] > 0 ? " up" : a[0] < 0 ? " down" : ""), a[1]);
+        b.type = "button"; b.title = a[2]; b.setAttribute("aria-label", a[2]);
+        const on = market.arrow[c] === a[0];
+        b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+        b.addEventListener("click", function () {
+          if (market.arrow[c] === a[0]) delete market.arrow[c]; else market.arrow[c] = a[0];
+          arr.querySelectorAll("button").forEach(function (x, i) { const o = market.arrow[c] === [1, 0, -1][i]; x.classList.toggle("on", o); x.setAttribute("aria-pressed", o ? "true" : "false"); });
+          save(c);
+        });
+        arr.appendChild(b);
+      });
+      top.appendChild(arr);
+      row.appendChild(top);
+      const line = el("div", "gm-line");
+      line.appendChild(num(c, "prices", "Best", "Best price today (any planet)"));
+      const wl = el("label", "gm-f gm-where");
+      wl.appendChild(el("span", null, "at"));
+      const w = document.createElement("input");
+      w.type = "text"; w.placeholder = "Planet"; w.setAttribute("list", "gm-planets"); w.setAttribute("aria-label", c + ": planet with the best price");
+      w.value = market.where[c] || "";
+      w.addEventListener("change", function () {
+        const v = w.value.trim();
+        if (v) { market.where[c] = v; A.settings.gmPlanets = [v].concat(gmPlanets().filter(function (x) { return x !== v; })).slice(0, 20); }
+        else delete market.where[c];
+        save(c);
+      });
+      wl.appendChild(w);
+      line.appendChild(wl);
+      line.appendChild(num(c, "mine", "Mine", "My planet's price (optional)"));
+      line.appendChild(num(c, "fc", "Forecast", "Price Forecast for the next update"));
+      row.appendChild(line);
+      const adv = el("p", "gm-adv"); adv.dataset.crop = c;
+      row.appendChild(adv);
       g.appendChild(row);
     });
+    renderAdvice();
     stamp();
     renderGmExtra();
   }
@@ -488,22 +533,70 @@
     if (!e) { e = { t: t }; list.push(e); list.sort(function (a, b) { return a.t - b.t; }); }
     if (market.prices[crop]) e.b = market.prices[crop]; else delete e.b;
     if (market.mine[crop]) e.m = market.mine[crop]; else delete e.m;
+    if (market.fc && market.fc[crop]) e.f = market.fc[crop]; else delete e.f;
+    if (market.arrow && market.arrow[crop] != null) e.a = market.arrow[crop]; else delete e.a;
+    if (market.where && market.where[crop]) e.w = market.where[crop]; else delete e.w;
     if (list.length > 300) list.splice(0, list.length - 300);
     A.saveSettings();
   }
-  // The guess is "the best price stays as it was": compare each typed best price with the one before it (same crop, within 2 days).
+  function gmPlanets() { return A.settings.gmPlanets || []; }
+  // Two guesses checked against the next best price you type (same crop, within 2 days):
+  // "stays the same" (the price before) and the game's Price Forecast (typed at the update before).
   function accuracy() {
-    let n = 0, sum = 0, last = null;
+    let n = 0, sum = 0, fn = 0, fsum = 0, fsame = 0;
     const h = gmHist();
     Object.keys(h).forEach(function (crop) {
       const l = h[crop].filter(function (e) { return e.b; });
       for (let i = 1; i < l.length; i++) {
         if (l[i].t - l[i - 1].t > 2 * 86400000) continue;
         n++; sum += Math.abs(l[i].b - l[i - 1].b);
-        if (!last || l[i].t >= last.t) last = { t: l[i].t, crop: crop, guess: l[i - 1].b, real: l[i].b };
+        if (l[i - 1].f) { fn++; fsum += Math.abs(l[i].b - l[i - 1].f); fsame += Math.abs(l[i].b - l[i - 1].b); }
       }
     });
-    return n ? { n: n, avg: sum / n, last: last } : null;
+    return n ? { n: n, avg: sum / n, fn: fn, favg: fn ? fsum / fn : null, fsame: fn ? fsame / fn : null } : null;
+  }
+  // A crop's normal price: the best prices typed with no arrow on the board, or else all of them (3 at least).
+  function normalOf(crop) {
+    const l = (gmHist()[crop] || []).filter(function (e) { return e.b; });
+    const flat = l.filter(function (e) { return e.a === 0; });
+    const use = flat.length >= 2 ? flat : l.length >= 3 ? l : null;
+    if (!use) return null;
+    const v = use.map(function (e) { return e.b; }).sort(function (a, b) { return a - b; });
+    const m = v.length >> 1;
+    return { v: v.length % 2 ? v[m] : Math.round((v[m - 1] + v[m]) / 2), n: v.length, flat: use === flat };
+  }
+  // Fresh: rate-up crops harvested this week. The week ends Sunday 6:00; the last board update before it is Saturday 20:00.
+  function freshEnd() { return lastWeekReset() + 7 * 86400000; }
+  function lastChance() {
+    const s = new Date(Date.now() + A.serverOffset * 3600000);
+    return s.getUTCDay() === 6 && s.getUTCHours() >= 20 || s.getUTCDay() === 0 && s.getUTCHours() < 6;
+  }
+  // One line per crop: sell now, hold, or normal; from the game's forecast first, then the arrow, then the learned normal price.
+  function adviceOf(c) {
+    const best = market.prices[c], fc = (market.fc || {})[c], arrow = (market.arrow || {})[c], where = (market.where || {})[c];
+    const N = normalOf(c);
+    const at = where ? " at " + where : "";
+    if (!best) return { k: "", t: fc ? "Forecast " + fc + ". Type today's best price to compare." : "" };
+    if (lastChance()) return { k: "sell", t: "Sell now" + at + ": this is the last price before Fresh ends (Sunday 6:00)." };
+    let k = "", why = [];
+    if (fc && fc < best) { k = "sell"; why.push("the forecast drops to " + fc); }
+    else if (fc && fc > best) { k = "hold"; why.push("the forecast rises to " + fc); }
+    if (arrow === 1) { if (!k) k = "sell"; why.push("red ↑, above normal"); }
+    else if (arrow === -1) { if (!k) k = "hold"; why.push("green ↓, below normal"); }
+    if (N && !why.length) {
+      if (best >= N.v + 1) { k = "sell"; why.push("above its normal " + N.v); }
+      else if (best <= N.v - 1) { k = "hold"; why.push("below its normal " + N.v); }
+    }
+    if (fc && fc === best && !why.length) why.push("the forecast stays at " + fc);
+    const head = k === "sell" ? "Sell now" + at : k === "hold" ? "Hold if you can" : "Normal price";
+    return { k: k, t: head + (why.length ? ": " + why.join(", ") + "." : N ? " (about " + N.v + ")." : ".") };
+  }
+  function renderAdvice() {
+    document.querySelectorAll("#market-grid .gm-adv").forEach(function (p) {
+      const a = adviceOf(p.dataset.crop);
+      p.textContent = a.t; p.hidden = !a.t;
+      p.className = "gm-adv" + (a.k ? " " + a.k : "");
+    });
   }
   // Learn from your planet's prices: days with no sale there show the overnight rise, days with sales the drop per crop.
   function learned() {
@@ -528,10 +621,16 @@
     let box = $("gm-extra");
     if (!box) { box = el("div", "gm-extra"); box.id = "gm-extra"; $("market-grid").after(box); }
     box.replaceChildren();
+    const r1 = function (x) { return Math.round(x * 10) / 10; };
+    const days = Math.max(0, Math.ceil((freshEnd() - Date.now()) / 86400000));
+    box.appendChild(el("p", "hint gm-fresh", "Fresh until Sunday 6:00 (" + (days <= 1 ? "less than a day" : days + " days") + "): this week's crops sell at full price only if harvested this week. " +
+      "After that they're Carryover, −50% at the Greenmarket: cook them instead. A crop not on the list: leave it in the ground until a week it's on the list."));
     const acc = accuracy();
-    box.appendChild(el("p", "hint", acc
-      ? "Guess (the best price stays the same): " + acc.last.guess + " for " + acc.last.crop + ", real " + acc.last.real + " · off by " + (Math.round(acc.avg * 10) / 10) + " on average over " + acc.n + (acc.n === 1 ? " price." : " prices.")
-      : "Type the best price at each board update (12:00 and 20:00): the app compares its guess with the real price and keeps every price, crop by crop."));
+    box.appendChild(el("p", "hint", !acc
+      ? "At each update (12:00 and 20:00) type the best price, the arrow and the game's Price Forecast: the app checks the forecast against the next real price and learns each crop's normal price."
+      : acc.fn
+        ? "Game forecast: off by " + r1(acc.favg) + " on average (" + acc.fn + (acc.fn === 1 ? " price" : " prices") + "); \u201cstays the same\u201d: off by " + r1(acc.fsame) + "."
+        : "\u201cStays the same\u201d is off by " + r1(acc.avg) + " on average (" + acc.n + (acc.n === 1 ? " price" : " prices") + "). Type the game's forecast too to compare."));
     const L = learned();
     const per = L.drop > 0 ? Math.round(10 / L.drop) / 10 : null;
     box.appendChild(el("p", "hint", "Your sales: −1 for every " + (per == null ? "?" : per) + " sold" + (L.dropOk ? " (learned from " + L.dropN + ")" : " (a guess)") +
@@ -562,7 +661,9 @@
   // For What to grow: this week's crops, the best prices, the sale maths, and when the week's crops change.
   function marketModel() {
     const L = learned();
-    return { week: weekCrops(), best: Object.assign({}, market.prices), mult: MARKET_MULT, min: GM.min, max: GM.max, drop: L.drop, rec: L.rec,
+    const fc = market.fc || {}, best = Object.assign({}, market.prices);
+    Object.keys(fc).forEach(function (c) { if (fc[c]) best[c] = fc[c]; });   // planting: the game's forecast beats today's price
+    return { week: weekCrops(), best: best, mult: MARKET_MULT, min: GM.min, max: GM.max, drop: L.drop, rec: L.rec,
       reset: lastWeekReset() + 7 * 86400000 };
   }
   function stamp() {
@@ -767,7 +868,7 @@
     $("sale-n").addEventListener("change", function () { setN(parseInt(this.value, 10)); });
     $("sale-minus").addEventListener("click", function () { setN(state.n - 1); });
     $("sale-plus").addEventListener("click", function () { setN(state.n + 1); });
-    $("market-clear").addEventListener("click", function () { market.prices = {}; market.mine = {}; market.at = 0; keep(STORE_MARKET, market); renderMarket(); render(); });
+    $("market-clear").addEventListener("click", function () { market.prices = {}; market.mine = {}; market.fc = {}; market.arrow = {}; market.where = {}; market.at = 0; keep(STORE_MARKET, market); renderMarket(); render(); });
     document.querySelectorAll("#dough-switch button").forEach(function (b) {
       b.addEventListener("click", function () { setMode(b.dataset.dmode); });
     });
