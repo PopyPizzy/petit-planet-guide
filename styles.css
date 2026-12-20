@@ -2917,3 +2917,6 @@ body { min-height: 100svh; }
 .hf-sheet { max-height: 86svh; padding-top: 12px; }
 .hf-grid { padding-bottom: 12px; }
 .hf-out { margin-top: -6px; font-size: 0.66rem; font-weight: 900; color: #fff; background: var(--green-deep); border-radius: 999px; padding: 1px 7px; }
+
+/* v262: Move tool, the crop picked up */
+.cell.move-from { box-shadow: inset 0 0 0 3px #fff, 0 0 0 2px var(--ink, #3f3833); transform: scale(1.08); z-index: 3; }
