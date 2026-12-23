@@ -176,7 +176,14 @@
       // By type: set after set in the By set order, each set's pieces in its own order; then pieces in no set.
       const rk = {};
       setKeys().forEach(function (k, i) { W.sets[k][2].forEach(function (sl, j) { rk[sl] = i * 1000 + j; }); });
-      const at = function (p) { return rk[p.slug] != null ? rk[p.slug] : 1e6; };
+      // The game's own order for this tab (W.typeOrder); a piece not listed goes right after the last listed piece of its set, else by set order.
+      const go = {}; ((W.typeOrder && W.typeOrder[type]) || []).forEach(function (sl, i) { go[sl] = i; });
+      const at = function (p) {
+        if (go[p.slug] != null) return go[p.slug];
+        const mates = p.set && W.sets[p.set] ? W.sets[p.set][2].filter(function (sl) { return go[sl] != null; }) : [];
+        if (mates.length) return Math.max.apply(null, mates.map(function (sl) { return go[sl]; })) + 0.5;
+        return 1e6 + (rk[p.slug] != null ? rk[p.slug] : 1e6);
+      };
       const items = list().filter(function (p) { return p.type === type; }).sort(function (x, y) { return at(x) - at(y); });
       host.appendChild(group("type-" + type, TYPES.find(function (t) { return t.key === type; }).title, items));
     }

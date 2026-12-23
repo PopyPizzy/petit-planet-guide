@@ -17,7 +17,7 @@ window.PP_DATA.seasons = [
     omni: { total: 48, rewards: [[5, "Omni-Vouchers"], [15, "Omni-Vouchers"], [25, "Omni-Vouchers"], [35, "Omni-Vouchers"], [48, "the Omni-Tome"]],
       title: "Snow-Defying Explorer" },
     neighbors: ["heyu", "medowlyn", "rebella"],
-    furnitureSets: ["winter-plum", "cuddly-nook", "icy-fluorite"],
+    furnitureSets: ["winter-plum", "cuddly-nook", "icy-fluorite", "starry-surprise-night"],
     furniture: ["snowlit-plum-hot-spring"],
     wardrobe: ["frostwaltz-wand"],
     events: [
