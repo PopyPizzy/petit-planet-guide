@@ -49,11 +49,11 @@
   }
 
   // A set's colour gives its full-set reward (from the game's Furniture Sets screen): Floradise is gold,
-  // Sprouting Star to Fluffy Snowdrift are purple, every other set is blue.
+  // Sprouting Star to Fluffy Snowdrift and Starry Surprise Night are purple, every other set is blue.
   const REWARD = { blue: 20, purple: 40, gold: 80 };
   const PURPLE = ["sprouting-star", "grainharvester", "wildwinds-reedgrass", "harvestsong", "cloudherder", "daisy", "redcap-grove",
     "sunflower", "cuddly-nook", "bazaar", "radiant-star", "golden-savanna", "icy-fluorite", "winter-plum", "harborlight",
-    "peach-grove-master", "avocuddle", "fluffy-snowhill"];
+    "peach-grove-master", "avocuddle", "fluffy-snowhill", "starry-surprise-night"];
   function grade(s) { return s === "floradise" ? "gold" : PURPLE.indexOf(s) !== -1 ? "purple" : "blue"; }
   function gradeChip(s, done) {
     const g = grade(s);
@@ -63,6 +63,16 @@
   function rank(p) {
     if (!RANK) { RANK = {}; let i = 0; Object.keys(F.sets).forEach(function (s) { F.sets[s][1].forEach(function (sl) { if (RANK[sl] == null) RANK[sl] = i++; }); }); }
     return RANK[p.slug] == null ? 1e6 : RANK[p.slug];
+  }
+  // By type: the game's own order for that tab (F.typeOrder); a piece not listed goes right after the last listed piece of its set, else last.
+  function gameAt(k) {
+    const list = (F.typeOrder && F.typeOrder[k]) || [], at = {};
+    list.forEach(function (sl, i) { at[sl] = i; });
+    return function (p) {
+      if (at[p.slug] != null) return at[p.slug];
+      const mates = p.set && F.sets[p.set] ? F.sets[p.set][1].filter(function (sl) { return at[sl] != null; }) : [];
+      return mates.length ? Math.max.apply(null, mates.map(function (sl) { return at[sl]; })) + 0.5 : 1e6;
+    };
   }
   function setPieces(s) { return F.sets[s][1].map(function (sl) { return BY[sl]; }).filter(Boolean); }
   function setsDone() {
@@ -181,7 +191,7 @@
       if (loose.some(passes)) host.appendChild(group("loose", "Not in a set", loose));
     } else {
       // By type: set after set, in the By set order, each set's pieces rarest first (its own order); then pieces in no set.
-      const ofType = function (k) { return PIECES.filter(function (p) { return p.kind === k; }).sort(function (x, y) { return rank(x) - rank(y) || x.name.localeCompare(y.name); }); };
+      const ofType = function (k) { const g = gameAt(k); return PIECES.filter(function (p) { return p.kind === k; }).sort(function (x, y) { return g(x) - g(y) || rank(x) - rank(y) || x.name.localeCompare(y.name); }); };
       if (type === "all") TYPES.forEach(function (t) { const items = ofType(t.key); if (items.some(passes)) host.appendChild(group("type-" + t.key, t.title, items)); });
       else host.appendChild(group("type-" + type, TYPES.find(function (t) { return t.key === type; }).title, ofType(type)));
     }
