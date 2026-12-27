@@ -663,9 +663,17 @@
     <section id="view-settings" class="view" data-title="Profile" hidden>
       <!-- Profile card: who I am, where I live, how far I've come -->
       <div class="profile panel">
-        <button type="button" class="avatar" id="avatar-btn" aria-label="Change picture" aria-expanded="false" aria-controls="avatar-picker">
-          <img id="avatar-img" src="img/avatar/character.jpg" alt="">
-        </button>
+        <div class="prof-side">
+          <button type="button" class="avatar" id="avatar-btn" aria-label="Change picture" aria-expanded="false" aria-controls="avatar-picker">
+            <img id="avatar-img" src="img/avatar/character.jpg" alt="">
+          </button>
+          <!-- My bag: screenshots of the game's bag fill the toolbox, basket, Dishes made and Omnidex (bagimport.js) -->
+          <button type="button" class="bag-card" id="btn-bag-import" aria-label="My bag: import from screenshots">
+            <img src="icons/bag-backpack.webp" alt="">
+            <span class="bag-card-t">My bag</span>
+            <span class="bag-card-s">Import screenshots</span>
+          </button>
+        </div>
         <div class="who">
           <label class="who-field"><span class="who-label">Name</span>
             <input type="text" id="set-name" class="name-input" maxlength="24" autocomplete="off" placeholder="Traveler"></label>
@@ -848,5 +856,8 @@
   <script src="bubbles.js"></script>
   <script src="catching.js"></script>
   <script src="gather.js"></script>
+  <script src="data/bagref.js"></script>
+  <script src="bagread.js"></script>
+  <script src="bagimport.js"></script>
 </body>
 </html>
