@@ -1385,6 +1385,14 @@
   // Each entry is how many of each quality colour: [grey, blue, purple, gold, rainbow]. An item in the basket
   // with no entry means "some, how many not set" and counts as grey. (Older saves kept one number: grey.)
   const pantryQty = normQty(load(STORE_COOK_QTY, {}));
+  // Umbrella kinds can't be held in game (you hold a specific fruit, a saltwater or freshwater fish…), so older
+  // saves that still have them as basket items drop them (Popy, 27 Dec).
+  const UMBRELLA = ["Fish", "Fruit", "Vegetable", "Red Fruit", "Yellow Fruit", "Green Fruit", "Blue Fruit",
+    "Red Vegetable", "Green Vegetable", "Yellow Vegetable"];
+  if (UMBRELLA.some(function (k) { return pantry.has(k) || pantryQty[k]; })) {
+    UMBRELLA.forEach(function (k) { pantry.delete(k); delete pantryQty[k]; });
+    save(STORE_COOK, Array.from(pantry)); save(STORE_COOK_QTY, pantryQty);
+  }
   const QCOL = ["grey", "blue", "purple", "gold", "rainbow"];
   // A recipe's "(Rare or better)" takes a purple crop, "(Stellar or better)" a gold (Dreamcrown) one, as in Best sale.
   const SLOT_Q = { Rare: 2, Stellar: 3 };
