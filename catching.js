@@ -253,5 +253,5 @@
     document.addEventListener("keydown", function (e) { if (open && e.key === "Escape") close(); });
   }
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);
-  window.PPCatching = { open: show, close: close };
+  window.PPCatching = { open: show, close: close, basketKind: basketKind };
 })();

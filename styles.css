@@ -2945,6 +2945,38 @@ fieldset.chips label:has(input:checked) .pick-picw .pick-pic { color: inherit; }
 fieldset.chips .pick-picw .chip-badge { position: absolute; right: -5px; bottom: -4px; width: 14px; height: 14px; padding: 1px;
   border-radius: 50%; background: #4f8fbf; color: #fff; box-sizing: border-box; object-fit: contain; }
 
+/* ---------- Import from screenshots (v268) ---------- */
+.bag-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.bag-row { display: grid; grid-template-columns: 48px 1fr 64px 18px; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 12px; background: var(--card, rgba(255,255,255,.6)); }
+.bag-row.off { opacity: .45; }
+.bag-pic { width: 48px; height: 48px; border-radius: 50%; }
+.bag-mid { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bag-name { text-align: left; font-weight: 700; padding: 0; }
+.bag-where { font-size: .75rem; opacity: .7; }
+.bag-ask { font-size: .9rem; }
+.bag-n { width: 64px; font: inherit; padding: 6px; border-radius: 8px; border: 1px solid rgba(0,0,0,.15); text-align: right; }
+.bag-n.unsure { border-color: var(--danger, #b4473a); background: rgba(180,71,58,.08); }
+.bag-teach { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.bag-teach input { flex: 1 1 120px; min-width: 0; font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(0,0,0,.15); }
+.bag-alts { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; }
+.bag-alts .bag-alt { font: inherit; font-size: .8rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(0,0,0,.15); background: rgba(255,255,255,.85); color: #2b2b3a; cursor: pointer; }
+.bag-skip summary, .bag-plan-box summary { cursor: pointer; font-weight: 700; margin: 10px 0 6px; }
+.bag-skip-pics { display: flex; flex-wrap: wrap; gap: 4px; }
+.bag-skip-pics img { width: 36px; height: 36px; border-radius: 50%; }
+.bag-foot { position: sticky; bottom: 0; padding: 10px 0; display: grid; gap: 6px; background: inherit; }
+.bag-plan { margin: 0; padding-left: 18px; font-size: .85rem; }
+.bag-plan .same { opacity: .5; }
+.bag-busy, .bag-done { font-weight: 700; }
+/* Profile: picture top left, My bag card under it (Popy, 24 Dec) */
+.profile { align-items: start; }
+.prof-side { display: grid; gap: 10px; justify-items: center; align-self: start; }
+.bag-card { display: grid; justify-items: center; gap: 1px; width: 92px; padding: 8px 4px 7px; border-radius: 14px;
+  border: 0; background: var(--panel-2); color: var(--text); font: inherit; cursor: pointer; box-shadow: var(--bubble-edge); }
+.bag-card img { width: 40px; height: 40px; }
+.bag-card-t { font-weight: 900; font-size: .85rem; line-height: 1.1; }
+.bag-card-s { font-size: .68rem; font-weight: 700; color: var(--muted); line-height: 1.15; text-align: center; }
+.bag-card:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
 /* v270: a marked Dreamcrown is one big crop over its 2×2 */
 .dc-big { position: relative; z-index: 2; pointer-events: none; display: flex; align-items: center; justify-content: center; margin: 1px; border-radius: 8px; background: #c79b6c; box-shadow: inset 0 0 0 3px var(--mk-dream); }
 .dc-big .crop-ico svg { width: 52px; height: 52px; display: block; }
