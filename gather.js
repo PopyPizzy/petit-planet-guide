@@ -1,4 +1,4 @@
-// Gather: from any screen, the round button left of the screen opens your materials (wood, ore, other) and tree fruit as tiles.
+// Gather: the Gather tab of the bubble bottom left (catching.js) opens your materials (wood, ore, other) and tree fruit as tiles.
 // Tap a tile = you picked one up: +1 in the Craft toolbox. Hold it for a bigger haul (+2 … +10, or type it).
 // A material that isn't counted yet asks how many you have. The ones you logged last come first. Every add can be undone.
 (function () {
@@ -143,12 +143,7 @@
     if (!open) return;
     const sh = sheet(), top = sh.scrollTop;
     sh.replaceChildren();
-    const head = A.el("div", "cs-head");
-    const h = A.el("h2", "catch-title"); const hi = A.el("img"); hi.src = "icons/mat-stone.webp"; hi.alt = ""; h.appendChild(hi); h.appendChild(document.createTextNode("Gather"));
-    head.appendChild(h);
-    const x = A.el("button", "cs-close", "\u2715"); x.type = "button"; x.setAttribute("aria-label", "Close"); x.addEventListener("click", close);
-    head.appendChild(x);
-    sh.appendChild(head);
+    sh.appendChild(window.PPCatching.head("gather", close));
     sh.appendChild(A.el("p", "hint catch-hint", "Tap what you just picked up: +1 in your Craft toolbox (fruit and mushrooms: in your Cook basket). Hold it for more than one."));
     // Each tree fruit right after its plant's wood; one whose wood isn't known yet ends the Wood list.
     const mats = [], fr = fruits(), byName = {};
@@ -174,20 +169,11 @@
     sh.scrollTop = top;
   }
 
-  function fab() {
-    const b = A.el("button", "catch-fab gather-fab"); b.type = "button"; b.id = "gather-fab";
-    b.setAttribute("aria-label", "Gather: log the wood, ore and other materials you picked up");
-    const im = A.el("img"); im.src = "icons/mat-stone.webp"; im.alt = ""; b.appendChild(im);
-    b.addEventListener("click", function () { if (open) close(); else show(); });
-    document.body.appendChild(b);
-  }
-
   function start() {
     A = window.PPApp;
     if (!A || !window.PPInspo) return;
-    fab();
     document.addEventListener("keydown", function (e) { if (open && e.key === "Escape") close(); });
   }
   if (window.PPApp && window.PPInspo) start(); else window.addEventListener("load", start);
-  window.PPGather = { open: show, close: close };
+  window.PPGather = { open: show, close: close, isOpen: function () { return open; } };
 })();

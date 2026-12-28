@@ -1,4 +1,4 @@
-// Catching: from any screen, the round net button opens the pictures of what you can catch right now.
+// Catching: from any screen, the round bubble bottom left (Catch tab) opens the pictures of what you can catch right now.
 // Tap a picture = you caught one: +1 in the Cook basket (Saltwater Fish, Crab…, at its star colour), +1 in the
 // Craft toolbox when it's a material (Ground Beetle, Mosquitofish), ticked in the Omnidex if it's new.
 // The basket colour is the species' own (its rarity); quality (diamonds, Radiant) is per catch: hold a picture to
@@ -153,12 +153,7 @@
     if (!open) return;
     const sh = sheet(), top = sh.scrollTop;
     sh.replaceChildren();
-    const head = A.el("div", "cs-head");
-    const h = A.el("h2", "catch-title"); const hi = A.el("img"); hi.src = "icons/nav-catch.png"; hi.alt = ""; h.appendChild(hi); h.appendChild(document.createTextNode("Catching"));
-    head.appendChild(h);
-    const x = A.el("button", "cs-close", "✕"); x.type = "button"; x.setAttribute("aria-label", "Close"); x.addEventListener("click", close);
-    head.appendChild(x);
-    sh.appendChild(head);
+    sh.appendChild(head("catch", close));
     const season = A.realSeason(), time = A.autoTime(), weather = A.nowWeather();
     const cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
     sh.appendChild(A.el("p", "hint catch-hint", cap(season) + " · " + cap(time) + " · " + ({ clear: "Clear", rainy: "Rain", snowy: "Snow" }[weather]) +
@@ -238,20 +233,77 @@
     sh.scrollTop = top;
   }
 
+  // ---------- One bubble, bottom left, for both sheets: Catch | Gather tabs ----------
+  // Opens on the tab used last (its picture is on the bubble). "Hide bubble" hides it until the app is
+  // next opened; the "Catch & Gather bubble" switch in My planet turns it off for good (settings.bubbles.field).
+  const TAB_KEY = "pp.fieldtab.v1";
+  const TABS = { catch: { name: "Catch", img: "icons/nav-catch.png" }, gather: { name: "Gather", img: "icons/mat-stone.webp" } };
+  let hiddenNow = false;
+  function lastTab() { return localStorage.getItem(TAB_KEY) === "gather" && window.PPGather ? "gather" : "catch"; }
+  function bubbleOn() { const b = A.settings.bubbles || {}; return b.field !== false; }
+  function openTab(t) {
+    try { localStorage.setItem(TAB_KEY, t); } catch (e) { /* full */ }
+    if (t === "gather" && window.PPGather) { close(); window.PPGather.open(); }
+    else { if (window.PPGather) window.PPGather.close(); show(); }
+    fab();
+  }
+  function closeAll() { close(); if (window.PPGather) window.PPGather.close(); }
+  // The sheet's top line: the two tabs, Hide bubble, ✕. cur = the tab shown.
+  function head(cur, onClose) {
+    const hd = A.el("div", "cs-head field-head");
+    const seg = A.el("div", "seg field-tabs"); seg.setAttribute("role", "tablist");
+    Object.keys(TABS).forEach(function (t) {
+      const on = t === cur;
+      const b = A.el("button", on ? "active" : ""); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", on ? "true" : "false");
+      const im = A.el("img"); im.src = TABS[t].img; im.alt = ""; b.appendChild(im);
+      b.appendChild(document.createTextNode(TABS[t].name));
+      b.addEventListener("click", function () { if (!on) openTab(t); });
+      seg.appendChild(b);
+    });
+    hd.appendChild(seg);
+    const r = A.el("div", "field-head-r");
+    r.appendChild(A.smallBtn("Hide bubble", "Hide this bubble until you next open the app", function () { hiddenNow = true; closeAll(); fab(); }, "field-hide"));
+    const x = A.el("button", "cs-close", "✕"); x.type = "button"; x.setAttribute("aria-label", "Close"); x.addEventListener("click", onClose);
+    r.appendChild(x);
+    hd.appendChild(r);
+    return hd;
+  }
   function fab() {
-    const b = A.el("button", "catch-fab"); b.type = "button"; b.id = "catch-fab";
-    b.setAttribute("aria-label", "Catching: log what you caught");
-    const im = A.el("img"); im.src = "icons/nav-catch.png"; im.alt = ""; b.appendChild(im);
-    b.addEventListener("click", function () { if (open) close(); else show(); });
-    document.body.appendChild(b);
+    let b = $("catch-fab");
+    if (!b) {
+      b = A.el("button", "catch-fab field-fab"); b.type = "button"; b.id = "catch-fab";
+      b.appendChild(A.el("img"));
+      b.addEventListener("click", function () {
+        if (open || (window.PPGather && window.PPGather.isOpen())) closeAll(); else openTab(lastTab());
+      });
+      document.body.appendChild(b);
+    }
+    const t = lastTab();
+    b.hidden = hiddenNow || !bubbleOn();
+    b.setAttribute("aria-label", "Catch and Gather: log what you caught or picked up (opens " + TABS[t].name + ")");
+    const im = b.firstChild; if (im.getAttribute("src") !== TABS[t].img) { im.src = TABS[t].img; im.alt = ""; }
+    b.classList.toggle("on-gather", t === "gather");
   }
 
   function start() {
     A = window.PPApp;
     if (!A) return;
     fab();
+    const sw = $("set-bub-field");
+    if (sw) {
+      sw.checked = bubbleOn();
+      sw.addEventListener("change", function () {
+        if (!A.settings.bubbles || typeof A.settings.bubbles !== "object") A.settings.bubbles = {};
+        A.settings.bubbles.field = sw.checked;
+        if (sw.checked) hiddenNow = false;
+        A.saveSettings();
+        fab();
+      });
+    }
+    window.addEventListener("load", fab); // Gather loads after this file: show its picture if it was used last
+    if (A.onChange) A.onChange(function () { if (sw) sw.checked = bubbleOn(); fab(); });
     document.addEventListener("keydown", function (e) { if (open && e.key === "Escape") close(); });
   }
   if (window.PPApp) start(); else document.addEventListener("ppapp-ready", start);
-  window.PPCatching = { open: show, close: close, basketKind: basketKind };
+  window.PPCatching = { open: show, close: close, basketKind: basketKind, head: head, isOpen: function () { return open; } };
 })();

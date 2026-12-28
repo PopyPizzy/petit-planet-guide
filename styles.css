@@ -2876,10 +2876,6 @@ body { min-height: 100svh; }
 .arch-pick.arch-set { font: inherit; font-size: .85rem; font-weight: 800; color: #3d6fd6; background: none; border: 1px dashed rgba(61,111,214,.5); border-radius: 10px; padding: 5px 9px; cursor: pointer; text-align: left; }
 
 /* v256: Gather button (bottom left) and sheet: tap a material = +1 in the Craft toolbox, hold = more */
-.gather-fab { right: auto; left: max(14px, calc(50% - 220px + 4px)); }
-.gather-fab img { width: 30px; height: 30px; border-radius: 50%; }
-.qt-on .gather-fab { bottom: calc(150px + env(safe-area-inset-bottom)); }
-.catching .gather-fab { display: none; }
 .gather-title img, .gather-sheet .catch-title img { border-radius: 50%; }
 .gather-h { margin: 12px 0 6px; font-size: .95rem; }
 .gather-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
@@ -2898,8 +2894,8 @@ body { min-height: 100svh; }
 .gather-tile.pic { padding: 6px; }
 .gather-ico { width: 52px; height: 52px; object-fit: contain; justify-self: center; border-radius: 50%; }
 /* v257: basket / tips bubbles stack above the net button instead of piling on it */
-.bubbles { right: max(14px, calc(50% - 220px + 4px)); bottom: calc(154px + env(safe-area-inset-bottom)); }
-.qt-on .bubbles { bottom: calc(216px + env(safe-area-inset-bottom)); }
+.bubbles { right: max(14px, calc(50% - 220px + 4px)); bottom: calc(88px + env(safe-area-inset-bottom)); }
+.qt-on .bubbles { bottom: calc(150px + env(safe-area-inset-bottom)); }
 /* v257: tab bars never run past their card (big phone fonts): shrink, then wrap a label onto two lines */
 .seg { max-width: 100%; box-sizing: border-box; }
 .seg button { flex: 1 1 auto; min-width: 0; line-height: 1.15; text-align: center; }
@@ -2984,3 +2980,14 @@ fieldset.chips .pick-picw .chip-badge { position: absolute; right: -5px; bottom:
 .cell.dc-under > * { visibility: hidden; }
 .dc-big .pin { position: absolute; left: -3px; bottom: -4px; font-size: 0.85rem; line-height: 1; }
 .dc-big.move-from { box-shadow: inset 0 0 0 3px #fff, 0 0 0 2px var(--ink, #3f3833); transform: scale(1.05); }
+
+/* v272: one bubble bottom left for Catch and Gather (tabs in the sheet's top line); can be hidden like the basket bubble */
+.field-fab { right: auto; left: max(14px, calc(50% - 220px + 4px)); }
+.field-fab[hidden] { display: none; }
+.field-fab.on-gather img { width: 30px; height: 30px; border-radius: 50%; }
+.field-head { gap: 8px; }
+.field-tabs.seg { margin: 0; flex: none; }
+.field-tabs.seg button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 6px 8px; font-size: .9rem; }
+.field-tabs img { width: 22px; height: 22px; object-fit: contain; border-radius: 50%; }
+.field-head-r { display: flex; align-items: center; gap: 6px; flex: none; }
+.field-hide { white-space: nowrap; }

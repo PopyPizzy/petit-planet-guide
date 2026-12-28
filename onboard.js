@@ -20,7 +20,7 @@
   const TIPS = {
     itin: [["#it-objs", "Select up to 2 objectives: the first one leads the plan."]],
     home: [["#hd-plantab", "Tap here each day: your to-do list, built from your objectives."],
-      ["#catch-fab", "The net, on every screen: what you can catch now. Tap one you caught: +1 in your basket.", { optional: true }]],
+      ["#catch-fab", "On every screen: Catch (what bites now) and Gather (wood, ore…). Tap what you got: +1 in your basket or toolbox.", { optional: true }]],
     collection: [
       ["#cat-switch", "Pick a part of your Omnidex: fish, bugs, plants, clothes, furniture, vignettes and more."],
       ["#col-groups .spot-tiles .tile:nth-child(2), #col-groups .tiles .tile, #col-groups .acc-head", "Pick a spot or a collection to see what lives there.", { open: true, optional: true }],
