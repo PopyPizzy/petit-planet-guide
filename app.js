@@ -2523,6 +2523,18 @@
     document.dispatchEvent(new CustomEvent("ppview", { detail: name }));   // onboard.js: first-visit tips
   }
 
+  // v280: Cook opens the Omnidex Recipes, Craft opens the Omnidex Inspo Cards (Popy, 28 Dec).
+  document.addEventListener("click", function (e) {
+    const b = e.target.closest && e.target.closest(".omni-link");
+    if (!b) return;
+    const cat = b.dataset.omni === "cards" ? "furniture" : "recipes";
+    const tab = document.querySelector('.tabbar [data-view="collection"]');
+    if (tab) tab.click();
+    const cb = Array.from(document.querySelectorAll('[data-cat="' + cat + '"]')).find(function (x) { return x.offsetParent; });
+    if (cb) cb.click();
+    if (b.dataset.omni === "cards") { const m = document.querySelector('#furn-mode [data-mode="cards"]'); if (m) m.click(); }
+  });
+
   function renderAll() {
     renderHome();
     renderCollection();
