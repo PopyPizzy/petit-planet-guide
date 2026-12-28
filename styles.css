@@ -2994,3 +2994,9 @@ fieldset.chips .pick-picw .chip-badge { position: absolute; right: -5px; bottom:
 .field-tabs img { width: 22px; height: 22px; object-fit: contain; border-radius: 50%; }
 .field-head-r { display: flex; align-items: center; gap: 6px; flex: none; }
 .field-hide { white-space: nowrap; }
+
+/* v280: link from Cook / Craft to the matching Omnidex list */
+.omni-link { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 10px; padding: 6px 12px; border: 0; border-radius: 999px;
+  background: var(--panel); color: var(--ink); box-shadow: var(--shadow); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+.omni-link [data-ico] { width: 18px; height: 18px; display: inline-flex; }
+.omni-link [data-ico] svg, .omni-link [data-ico] img { width: 100%; height: 100%; }
