@@ -29,8 +29,8 @@ window.PP_DATA.recipes = [
   ["Catch of the Day Soup", "Simple", 1, null, ["Fish", "Fish"], "Cooking Pot", null],
   // Celebration Cake: from the owner's dish card (Dec 2026); who teaches it and the cookware not seen yet.
   ["Celebration Cake", "Secret", null, null, ["Fruit", "Grain"], null, null],
-  // Gingerbread Cookie: from the owner's dish card (Dec 2026, Season of Snowfall); source "Cooking", level and cookware not seen yet.
-  ["Gingerbread Cookie", null, null, null, ["Wheat", "Egg", "Milk"], null, null],
+  // Gingerbread Cookie: from the owner's dish card (Dec 2026, Season of Snowfall); a Secret recipe (Popy, 28 Dec), cookware not seen yet.
+  ["Gingerbread Cookie", "Secret", null, null, ["Wheat", "Egg", "Milk"], null, null],
   ["Caterpillar Fungus Herbal Remedy", "Secret", null, "Dorjelang", ["Mushroom", "Bamboo Shoot", "Vegetable (Rare or better)"], "Cooking Pot", null],
   ["Chakalaka Clam Chowder", "Signature", 5, null, ["Pepper", "Vegetable", "Shellfish (Rare or better)"], "Cooking Pot", null],
   ["Chilled Fruit Noodles", "Simple", 4, null, ["Fruit", "Wheat (Rare or better)"], "Cooking Pot", null],
@@ -125,8 +125,8 @@ window.PP_DATA.recipes = [
   ["Rare Crab & Spring Bamboo Broth", "Signature", 6, null, ["Crab (Rare or better)", "Bamboo Shoot", "Bamboo Shoot"], "Cooking Pot", null],
   ["Rare Mixed Grill", "Simple", null, null, ["Produce or Meat", "Produce or Meat"], "Oven", null],
   ["Rice Cake Noodles with Veggies & Mushrooms", "Banquet", 8, null, ["Wheat", "Rice", "Mushroom", "Vegetable"], "Cooking Pot", null],
-  ["Rustic Veggie Pizza", "Signature", 6, null, ["Mushroom", "Wheat", "Cucumber"], "Oven", null],
-  ["Sea Breeze Pizza", "Signature", 7, null, ["Seafood", "Vegetable", "Wheat (Rare or better)"], "Oven", null],
+  ["Garden Fresh Pizza", "Signature", 6, null, ["Mushroom", "Wheat", "Cucumber"], "Oven", null],
+  ["Ocean Breeze Pizza", "Signature", 7, null, ["Seafood", "Vegetable", "Wheat (Rare or better)"], "Oven", null],
   ["Sea Urchin Lobster Bisque", "Simple", 2, null, ["Sea Urchin", "Lobster or Crayfish"], "Cooking Pot", null],
   ["Seafood Clay Pot Rice", "Simple", 4, null, ["Seafood (Rare or better)", "Grain"], "Oven", null],
   ["Seafood Combo Noodle Soup", "Simple", 3, null, ["Seafood (Rare or better)", "Wheat"], "Cooking Pot", null],
@@ -212,13 +212,13 @@ window.PP_DATA.dishKind = {
   "Fish Baked Clay Pot Rice": "Main Dish", "Floral Melon Pie": "Dessert", "Four Seasons Soup": "Soup",
   "Fried Fish & Tomato Pizza": "Main Dish", "Fruit & Veggie Juice": "Drink", "Fruit Fiesta Donut": "Dessert",
   "Fruit-Crusted Baked Fish": "Grilled Dish", "Fruit-Infused Fish Stew": "Stew", "Fruity Rice Cake Trio": "Dessert",
-  "Fruity Wheat Milk": "Drink", "Full Sail Shrimp & Fish Soup": "Soup", "Rustic Veggie Pizza": "Main Dish",
+  "Fruity Wheat Milk": "Drink", "Full Sail Shrimp & Fish Soup": "Soup", "Garden Fresh Pizza": "Main Dish",
   "Grain Porridge": "Main Dish", "Granny's Veggie Fried Rice": "Main Dish", "Grilled Fish & Veggies": "Grilled Dish",
   "Hearty Fish & Veggie Ramen": "Main Dish", "Braised Hodgepodge": "Stir-Fry", "Hexian Fruity Rice Drink": "Drink",
   "Hexian Rice & Wheat Milk": "Drink", "Homestyle Blend": "Drink", "Homestyle Claypot Medley": "Stew",
   "Homestyle Mixed Grill": "Grilled Dish", "Jumbo Fish Temaki": "Main Dish", "Kabuto Rice Bun": "Dessert",
   "Mushroom & Fish Broth": "Soup", "Mushroom Soup": "Soup", "Mushroom, Fruit & Veggie Skewers": "Grilled Dish",
-  "Sea Breeze Pizza": "Main Dish", "Pandan Peach Bun": "Dessert", "Celebration Cake": "Dessert", "Gingerbread Cookie": "Dessert", "Pineapple Fish Skewers": "Grilled Dish",
+  "Ocean Breeze Pizza": "Main Dish", "Pandan Peach Bun": "Dessert", "Celebration Cake": "Dessert", "Gingerbread Cookie": "Dessert", "Pineapple Fish Skewers": "Grilled Dish",
   "Prime Veggie Wheat Blend": "Drink", "Rainbow Fruit Rice Bowl": "Main Dish", "Rare Blend": "Drink",
   "Rare Claypot Medley": "Stew", "Rare Crab & Spring Bamboo Broth": "Soup", "Rare Mixed Grill": "Grilled Dish",
   "Rice Cake Noodles with Veggies & Mushrooms": "Main Dish", "Sea Urchin Lobster Bisque": "Soup",
@@ -256,7 +256,7 @@ window.PP_DATA.dishOrder = {
   "Dessert":["Floral Melon Pie","Bamboo Apple Slushie","Kabuto Rice Bun","Celebration Cake","Pitaya Berry Bowl","Citrus Peach Bun","Blueberry Peach Bun","Pandan Peach Bun","Strawberry Shortcake","Fruity Rice Cake Trio","Wheat Cake","Steamed Rice Cake","Baked Rice Pudding","Cloudlet Cookies","Fruit Fiesta Donut","Fruity Popcorn","Crimson Tassel Peach Bun","Blueberry Souffle","Dreamy Strawberry Shortcake","Dreamy Dragon Lava Cake","Dreamy Pineapple Lava Tart","Dreamy Urchin Jungle Feast","Dreamy Stargazy Blueberry Pie","Cream Cheese Garlic Bun","Gingerbread Cookie"],
   "Drink":["Blissful Floral & Fruit Tea","Chromabloom Melon Tea","Aromatic Fruit Tea","Waffle Fruit Tea","Dazzling Juice","Fruity Wheat Milk","Tranquil Fruity Rice Brew","Fruit & Veggie Juice","Cloud-Froth Wheat Milk","Hexian Rice & Wheat Milk","Prime Veggie Wheat Blend","Hexian Fruity Rice Drink","Veggie Rice Yogurt","Vibrant Veggie Juice","Dreamy Melonberry Juice","Hexian Fruit Blend","Floral Fruit Claypot Milk","Dragon Fruit & Mango Yogurt","Pinecarrot Blaze","Berry Bloom Milk","Orchard Party No. 1","???#1","Dreamy Passionfruit Splash","Taffean Fruit Blend","Homestyle Blend","Rare Blend","Dreamy Blend"],
   "Fried Food":["Shrimp & Fish Tempura","Dreamy Fish Trio","BBQ Meatshrooms","Dreamy Cabbage Spring Rolls","Tomato Potato Cakes","Crispy Stuffed Eggplant"],
-  "Main Dish":["Grain Porridge","Field & Orchard Salad","Country-Style Congee","Jumbo Fish Temaki","Shellfish Congee","Seafood Congee","Rainbow Fruit Rice Bowl","Crystal Fish Rice","Granny's Veggie Fried Rice","Dreamy Fresh-Catch Sushi","Pineapple Risotto","Spicy Smash-atouille Rice","Golden Jade Salad","Dreamy Light Salad","Dreamy Golden Fried Rice","Dreamy Cottage Pie","Dreamy Eggplant Meatball Feast","Dreamy Volcano Seafood Rice","Dreamy Tomato Noodle Soup","Spicy Salsa Wrap","Mount Veggie Mash","Forager's Salad","Fried Fish & Tomato Pizza","Fish Baked Clay Pot Rice","Sea Breeze Pizza","Seafood Clay Pot Rice","Rustic Veggie Pizza","Tricolor Veggie Rice Bake","Dreamy All-in-One Taco","Hearty Fish & Veggie Ramen","Seafood Combo Noodle Soup","Chilled Fruit Noodles","Spring Noodle Soup","Rice Cake Noodles with Veggies & Mushrooms","Veggie Soba","Dreamy Wheatstack Burger"],
+  "Main Dish":["Grain Porridge","Field & Orchard Salad","Country-Style Congee","Jumbo Fish Temaki","Shellfish Congee","Seafood Congee","Rainbow Fruit Rice Bowl","Crystal Fish Rice","Granny's Veggie Fried Rice","Dreamy Fresh-Catch Sushi","Pineapple Risotto","Spicy Smash-atouille Rice","Golden Jade Salad","Dreamy Light Salad","Dreamy Golden Fried Rice","Dreamy Cottage Pie","Dreamy Eggplant Meatball Feast","Dreamy Volcano Seafood Rice","Dreamy Tomato Noodle Soup","Spicy Salsa Wrap","Mount Veggie Mash","Forager's Salad","Fried Fish & Tomato Pizza","Fish Baked Clay Pot Rice","Ocean Breeze Pizza","Seafood Clay Pot Rice","Garden Fresh Pizza","Tricolor Veggie Rice Bake","Dreamy All-in-One Taco","Hearty Fish & Veggie Ramen","Seafood Combo Noodle Soup","Chilled Fruit Noodles","Spring Noodle Soup","Rice Cake Noodles with Veggies & Mushrooms","Veggie Soba","Dreamy Wheatstack Burger"],
   "Miracle Feast":["Miracle Feast Stew","Miracle Feast Mega Skewer","Miracle Feast Bountiful Rice","Miracle Feast Blazing Stir-Fry","Miracle Feast Dessert Tower","Miracle Feast Claypot Soup","Miracle Feast Golden Fry Bowl","Miracle Feast Barrel Punch"],
   "Mysterious":["Mysterious Dish","Mysterious Baked Treat","Mysterious Juice","???#2","???#3"]
 };
