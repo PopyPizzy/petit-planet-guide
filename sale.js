@@ -864,6 +864,49 @@
     });
   }
 
+  // ---------- New Greenmarket week: a window on the first open after Sunday 6:00 (once per week) ----------
+  // A.settings.gmWeekSeen = the week reset (ms) last shown. Not on a first install, nor before the 3 crops were ever ticked.
+  function closeWeekSheet() { const sh = $("gmw-sheet"); if (sh) sh.hidden = true; }
+  function weekSheet(force) {
+    const reset = lastWeekReset();
+    if (!force && ((A.settings.gmWeekSeen || 0) >= reset || !market.week || !(market.week.crops || []).length)) return;
+    if (!force && document.querySelector(".ob-welcome")) return;   // the welcome comes first; next open shows this
+    A.settings.gmWeekSeen = reset; A.saveSettings();
+    const old = market.week && market.week.at < reset ? market.week.crops || [] : [];
+    let sh = $("gmw-sheet");
+    if (!sh) {
+      sh = el("div", "craft-sheet gmw-sheet"); sh.id = "gmw-sheet";
+      sh.setAttribute("role", "dialog"); sh.setAttribute("aria-label", "New Greenmarket week");
+      document.body.appendChild(sh);
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeWeekSheet(); });
+    }
+    sh.replaceChildren();
+    const head = el("div", "cs-head");
+    head.appendChild(el("h2", null, "New Greenmarket week"));
+    const x = el("button", "cs-close", "✕"); x.type = "button"; x.setAttribute("aria-label", "Close");
+    x.addEventListener("click", closeWeekSheet);
+    head.appendChild(x);
+    sh.appendChild(head);
+    const ul = el("ul", "gmw-list");
+    ul.appendChild(el("li", null, "The Greenmarket buys 3 new crops since Sunday 6:00. Tick them and type today's prices."));
+    if (old.length) ul.appendChild(el("li", null, "Last week's " + old.join(", ") + " harvested before Sunday are now Carryover: −50% at the Greenmarket. Cook them instead."));
+    ul.appendChild(el("li", null, "Crops still in the ground stay Fresh: harvest this week's crops, and leave the others in until a week they're on the list."));
+    sh.appendChild(ul);
+    const row = el("div", "gmw-btns");
+    const go = el("button", "btn", "Open Greenmarket"); go.type = "button";
+    go.addEventListener("click", function () {
+      closeWeekSheet();
+      A.showView("dough"); setMode("sale");
+      const d = $("sale-market"); if (d) { d.open = true; setTimeout(function () { d.scrollIntoView({ block: "start" }); }, 50); }
+    });
+    row.appendChild(go);
+    const find = el("a", "btn light", "Find prices ↗");
+    find.href = "https://gameta.gg/petit-planet/greenmarket/"; find.target = "_blank"; find.rel = "noopener";
+    row.appendChild(find);
+    sh.appendChild(row);
+    sh.hidden = false;
+  }
+
   function start() {
     A = window.PPApp;
     fromLines();
@@ -898,10 +941,12 @@
     });
     setInterval(stamp, 60000);
     setMode(mode);
+    setTimeout(weekSheet, 600);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) weekSheet(); });   // left open across Sunday 6:00
     // What to grow (grow.js) works with the same values as Best sale.
     window.PPSale = {
       crops: CROPS, glenn: glenn, options: options, items: function () { return items; }, byName: function (n) { return byName[n.toLowerCase()]; },
-      weekCrops: weekCrops, marketModel: marketModel, dishValue: dishValue, shopValue: shopValue, setMode: setMode, estimate: estimate, logSale: logSale,
+      weekCrops: weekCrops, marketModel: marketModel, weekSheet: weekSheet, dishValue: dishValue, shopValue: shopValue, setMode: setMode, estimate: estimate, logSale: logSale,
       mode: function () { return mode; },
       // Greenmarket: typed prices, whether they're older than the last board update, when the next one comes (ms)
       market: function () {

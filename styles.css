@@ -2488,6 +2488,9 @@ button.lv-pic { cursor: pointer; }
 .gm-adv { margin: 0; font-size: 0.82rem; font-weight: 700; color: var(--muted, #8a7d6b); }
 .gm-adv.sell { color: #3f8a4d; }
 .gm-adv.hold { color: var(--miss-text); }
+.gmw-list { margin: 10px 0; padding-left: 20px; display: grid; gap: 8px; font-size: 0.92rem; line-height: 1.4; }
+.gmw-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.gmw-btns .btn { flex: 1 1 140px; text-align: center; text-decoration: none; }
 .gm-extra .hint { margin: 6px 0; }
 .gm-log { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 4px; }
 .gm-log b { flex: 1 1 100%; font-size: 0.88rem; }
