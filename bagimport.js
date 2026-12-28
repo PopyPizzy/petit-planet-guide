@@ -28,6 +28,7 @@
   // ---------- What each name is, and where it goes ----------
   // dest: mat | flower (Craft toolbox) · basket (Cook basket, kind) · seed (Planting, crop) · skip (not tracked).
   let CAT = null;
+  const ALIAS = {}, GRADES = [];
   function catalog() {
     if (CAT) return CAT;
     const pl = window.PP_DATA.plants || {}, c = {};
@@ -35,6 +36,7 @@
     (pl.crops || []).forEach(function (e) {
       c[e[0]] = { dest: "basket", kind: e[0], pics: e[1].filter(function (v) { return v[2]; }).map(function (v) { return "img/plants/" + v[2] + ".webp"; }) };
       c[e[0] + " seeds"] = { dest: "seed", crop: e[0], pics: [] };
+      e[1].forEach(function (v) { if (v[1] !== e[0]) { ALIAS[v[1].toLowerCase()] = e[0]; GRADES.push(v[1]); } });   // "Strange Tomato" = Tomato: the disc colour gives the grade
     });
     (pl.flowers || []).forEach(function (g) { g[1].forEach(function (v) {
       c[v[1]] = { dest: "flower", pics: v[2] ? ["img/plants/" + v[2] + ".webp"] : [] };
@@ -280,16 +282,24 @@
     function pick(n) { teach(row, n); render(); }
     ok.addEventListener("click", function () {
       const v = inp.value.trim().toLowerCase(), all = names();
-      const m = (row.stem ? all.filter(function (n) { return n.toLowerCase() === v + " plant"; })[0] : null) || all.filter(function (n) { return n.toLowerCase() === v; })[0];
-      if (m) pick(m); else inp.focus();
+      const m = (row.stem ? all.filter(function (n) { return n.toLowerCase() === v + " plant"; })[0] : null) || all.filter(function (n) { return n.toLowerCase() === v; })[0] || (catalog(), ALIAS[v]);
+      if (m) pick(m); else { miss.hidden = false; inp.focus(); }
     });
     inp.addEventListener("keydown", function (e) { if (e.key === "Enter") ok.click(); });
     no.addEventListener("click", function () { pick("_"); });
+    const miss = A.el("p", "hint bag-miss", "No item with that name in the app: pick one from the list, or tap Not in the app."); miss.hidden = true;
+    inp.addEventListener("input", function () { miss.hidden = true; });
     const alts = A.el("div", "bag-alts");
-    (row.alts || []).filter(function (n) { return n !== "_" && n !== "~stem" && catalog()[n] && (!row.stem || / plant$/.test(n)); }).slice(0, 4).forEach(function (n) {
-      const b = A.el("button", "bag-alt", n.replace(/ plant$/, "")); b.type = "button"; b.addEventListener("click", function () { pick(n); }); alts.appendChild(b);
+    // a flower picture also stands for its plant (with roots), which has no picture of its own until taught
+    const sug = [];
+    (row.alts || []).forEach(function (n) {
+      const e = catalog()[n]; if (!e || n === "_" || n === "~stem") return;
+      [n].concat(e.dest === "flower" ? [n + " plant"] : []).forEach(function (k) { if (catalog()[k] && sug.indexOf(k) < 0 && (!row.stem || / plant$/.test(k))) sug.push(k); });
     });
-    box.appendChild(alts); box.appendChild(inp); box.appendChild(ok); box.appendChild(no);
+    sug.slice(0, row.stem ? 4 : 6).forEach(function (n) {
+      const b = A.el("button", "bag-alt", row.stem ? n.replace(/ plant$/, "") : n); b.type = "button"; b.addEventListener("click", function () { pick(n); }); alts.appendChild(b);
+    });
+    box.appendChild(alts); box.appendChild(inp); box.appendChild(ok); box.appendChild(no); box.appendChild(miss);
     host.appendChild(box);
   }
   function rowEl(r) {
@@ -333,7 +343,7 @@
     const x = A.el("button", "cs-close", "\u2715"); x.type = "button"; x.setAttribute("aria-label", "Close"); x.addEventListener("click", close); head.appendChild(x);
     sh.appendChild(head);
     if (!document.getElementById("bag-names-1")) {
-      [0, 1, 2, 3, 4].map(function (t) { return ["bag-names-" + t, names(t)]; }).concat([["bag-plants", names(1).filter(function (n) { return / plant$/.test(n); })]]).forEach(function (x) {
+      [0, 1, 2, 3, 4].map(function (t) { return ["bag-names-" + t, t === 1 ? names(1).concat(GRADES).sort() : names(t)]; }).concat([["bag-plants", names(1).filter(function (n) { return / plant$/.test(n); })]]).forEach(function (x) {
         const dl = A.el("datalist"); dl.id = x[0]; x[1].forEach(function (n) { const o = A.el("option"); o.value = n; dl.appendChild(o); }); document.body.appendChild(dl);
       });
     }
