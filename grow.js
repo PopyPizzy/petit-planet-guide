@@ -13,8 +13,9 @@
 //   Lv. 7 Cucumber, Strawberry; Dreamcrown from Lv. 6 and Radiant Dreamcrown from Lv. 12 (Bunnyxo's farming guide).
 // Quality comes from the layout (Bunnyxo's farming guide): a 3×3 block of one crop can turn Plump; a checkerboard of two
 // crops (one in the corners and centre, the other on the edges) can turn Strange, the centre most of all. Rows alternating
-// two crops work too. Both are purple. Dreamcrown (gold): move a grown Plump and a grown Strange of the same crop next to each
-// other in a 2×2 of that crop and water it a few days without harvesting: the four become one Dreamcrown. A coloured tree or
+// two crops work too. Both are purple. Dreamcrown (gold): put a grown Plump and a grown Strange of the same crop side by side,
+// plant new seeds of that crop around them (2×3, or 2×2) and water it a few days without harvesting: the pair and 2 of the
+// new plants become one Dreamcrown. A coloured tree or
 // flowers next to it make it Radiant (rarer flowers, better crop).
 // The value of a crop is the best of selling it to Glenn and cooking it (the same numbers as Best sale).
 // Seed costs, fertilizer effects and future Greenmarket prices aren't counted.
@@ -168,10 +169,11 @@
     if (t.pin) return "pinned";   // kept in the ground: watered only, never harvested
     return day >= t.n ? "ready" : "growing";
   }
+  let dcReserved = {};   // "field:tile" → true: empty plots kept for a Dreamcrown block (its new seeds, the partner's spot)
   function plotSet(fl) { const s = {}; fl.plots.forEach(function (i) { s[i] = true; }); return s; }
   function freeCells(fl) {
     const ps = plotSet(fl);
-    return fl.plots.filter(function (i) { return !fl.tiles[i]; }).filter(function (i) { return ps[i]; });
+    return fl.plots.filter(function (i) { return !fl.tiles[i] && !dcReserved[fl.id + ":" + i]; }).filter(function (i) { return ps[i]; });
   }
   function counts(f) {
     let plots = 0, free = 0, ready = 0;
@@ -255,19 +257,32 @@
     let picked = 0, purple = 0, cleared = 0;
     const got = [];   // Omnidex Plants entries to tick
     const toBasket = {};   // crops for the Cook basket, by quality colour: 1 each, or 2 with increased yield (3 for Rice and Potato)
-    // A merging 2×2 stays (don't harvest) until it's marked Dreamcrown or Radiant: then it's picked as one crop.
+    // A merging Dreamcrown block stays (don't harvest) until it's marked Dreamcrown or Radiant: then it's picked as one crop.
     const groups = groupsOf(field);
     Object.keys(groups).forEach(function (id) {
       const ts = groups[id].map(function (i) { return field.tiles[i]; });
       const m = ts.map(function (t) { return t.m; }).filter(function (x) { return x === "dream" || x === "radiant"; })[0];
-      if (!m) return;
+      if (!m || ts.some(function (t) { return t.pin; })) return;   // pinned: kept, not picked
       const c = ts[0].c;
       f.log.push({ t: Date.now(), c: c, b: "dream", p: null, m: m, f: null, y: 0 });
       picked++; purple++;
       got.push(entry(c, m));
       if (!toBasket[c]) toBasket[c] = [0, 0, 0, 0, 0];
       toBasket[c][MARK_TIER[m]] += 1;
-      groups[id].forEach(function (i) { delete field.tiles[i]; });
+      // The pair and 2 seed plants are used up; in a 2×3 the other 2 seed plants stay (the app takes those on one side:
+      // fix it with Erase / Plant if the game kept others).
+      const all = groups[id], pair = all.filter(function (i) { return field.tiles[i].dr; });
+      let seeds = all.filter(function (i) { return !field.tiles[i].dr; });
+      // the new plants you marked first, then (if fewer than 2) the ones on one side
+      const isPick = function (i) { const u = field.tiles[i]; return u.m === "dream" || u.m === "radiant"; };
+      const gone = all.length > 4 && pair.length === 2 ? pair.concat(seeds.sort(function (p, q) {
+        const b = boxOf(field, all);
+        return (isPick(q) - isPick(p)) || (b.w >= b.h ? (p % field.w) - (q % field.w) || p - q : p - q);
+      }).slice(0, 2)) : all;
+      all.forEach(function (i) {
+        if (gone.indexOf(i) >= 0) { delete field.tiles[i]; return; }
+        const t = field.tiles[i]; delete t.dc; delete t.dcn; delete t.dr; t.m = null;
+      });
     });
     Object.keys(field.tiles).forEach(function (i) {
       const t = field.tiles[i];
@@ -732,7 +747,7 @@
       const k = f.gtype;
       hint = k === "plump" ? "Every bed a 3×3 block of one crop. Crops whose Plump you don't have go first, then the best for Dough."
         : k === "strange" ? "Every bed a checkerboard of two crops; the centre turns Strange most. Crops whose Strange you don't have go in the corners and centre first."
-        : "Beds in pairs: a Plump bed, then a Strange bed with the same crop in the corners and centre. Once they've turned, move a Plump and a Strange one together in a 2×2 of that crop and water it a few days without harvesting: the four become one " +
+        : "Beds in pairs: a Plump bed, then a Strange bed with the same crop in the corners and centre. Once they've turned, put a Plump and a Strange side by side, plant new seeds of that crop around them (a 2×3, or a 2×2) and water it a few days without harvesting: the pair and 2 of the new plants become one " +
           (k === "radiant" ? "Radiant Dreamcrown, with a coloured tree or flowers next to it (rarer flowers give a better crop). Crops whose Radiant Dreamcrown you don't have go first." : "Dreamcrown. Crops whose Dreamcrown you don't have go first.");
     } else hint = "The most Dough per plot per day, from selling to Glenn, the Greenmarket or cooking.";
     $("grow-goal-hint").textContent = hint;
@@ -843,7 +858,7 @@
     $("tool-hint").textContent = TOOL_HINT[tool] + (tool === "plant" ? " " + brushCrop + ", planted " + (brushDay === 0 ? "today" : brushDay === 1 ? "yesterday" : brushDay + " days ago") + "." : tool === "mark" ? " Tap again to remove the mark." : "");
     if (tool === "move" && moveFrom) {
       const g = farm(), fl = g.fields.find(function (z) { return z.id === moveFrom.f; }), t = fl && fl.tiles[moveFrom.i];
-      if (t) $("tool-hint").textContent = "Now tap where the " + t.c + " goes. Tap it again to cancel.";
+      if (t) $("tool-hint").textContent = moveFrom.big ? "Now tap the top-left plot of a free 2×2 for the Dreamcrown " + t.c + ". Tap it again to cancel." : "Now tap where the " + t.c + " goes. Tap it again to cancel.";
     }
   }
 
@@ -871,7 +886,8 @@
       if (t.m) cell.appendChild(el("span", "badge " + t.m));
       if (t.y) cell.appendChild(el("span", "ydot"));
       if (dcPick[fl.id + ":" + i]) cell.classList.add("dc-pick");
-      if (moveFrom && moveFrom.f === fl.id && moveFrom.i === i) cell.classList.add("move-from");
+      if (dcBig[fl.id + ":" + i]) cell.classList.add("dc-under");
+      if (moveFrom && moveFrom.f === fl.id && moveFrom.i === i && !moveFrom.big) cell.classList.add("move-from");
       const when = st === "ready" ? "ready to pick" : st === "withered" ? "withered" : st === "pinned" ? "pinned: water only" : "ready " + (t.n - day === 1 ? "tomorrow" : "in " + (t.n - day) + " days");
       cell.title = t.c + " · " + when + (t.f ? " · " + FERT[t.f] : fertSug[fl.id + ":" + i] ? " · put " + FERT[fertSug[fl.id + ":" + i]] + " on it" : "") + (t.m ? " · " + (MARK[t.m] || "Stunted") : "") + (t.y ? " · increased yield" : "");
       return;
@@ -892,40 +908,87 @@
   }
 
   // ---------- Dreamcrown and Radiant, from your marks ----------
-  // A Plump and a Strange of one crop (on any fields): move them together in a 2×2 of that crop (its tiles get t.dc, the
-  // 2×2's id), water it a few days, don't harvest. Marked Dreamcrown, Harvested picks the 2×2 as one crop. From Farming
-  // Lv. 12 a marked Dreamcrown gets a flower stem from Flower breeding next to it (t.fl) to turn Radiant.
-  let dcPick = {};   // "field:tile" → true: the tiles to put together, drawn with a ring in the Dreamcrown colour
+  // Dreamcrown (Farming Lv. 6): a Plump and a Strange of one crop side by side, with new seeds of that crop planted around
+  // them: a 2×3 (the pair in the middle, 4 seeds on the outside) or, on fewer plots, a 2×2 (the pair, 2 seeds beside it).
+  // Water it a few days without harvesting. When it turns, the 2 rare plants and 2 of the seed plants make one Dreamcrown.
+  // Its tiles get t.dc (the block's id) and t.dcn (how many tiles), the pair t.dr. Marked Dreamcrown, Harvested picks one
+  // Dreamcrown and empties those 4 plots; in a 2×3 the other 2 seed plants stay as ordinary crops. From Farming Lv. 12 a
+  // marked Dreamcrown gets a flower stem from Flower breeding next to it (t.fl) to turn Radiant.
+  // (From the game's Final Beta guide; new seeds confirmed in game by Popy, 27 Dec.)
+  let dcPick = {};
+  let dcBig = {};    // "field:tile" → true: under a big Dreamcrown (its own picture is hidden)   // "field:tile" → true: the tiles to put together, drawn with a ring in the Dreamcrown colour
   function groupsOf(fl) {
     const g = {};
     Object.keys(fl.tiles).forEach(function (i) { const t = fl.tiles[i]; if (t && t.dc && !t.w) (g[t.dc] = g[t.dc] || []).push(Number(i)); });
-    Object.keys(g).forEach(function (k) { if (g[k].length !== 4) delete g[k]; });
+    Object.keys(g).forEach(function (k) { const n = fl.tiles[g[k][0]].dcn || 4; if (g[k].length !== n) delete g[k]; });
     return g;
   }
+  function boxOf(fl, tiles) {
+    const xs = tiles.map(function (i) { return i % fl.w; }), ys = tiles.map(function (i) { return Math.floor(i / fl.w); });
+    const x = Math.min.apply(null, xs), y = Math.min.apply(null, ys);
+    return { x: x, y: y, w: Math.max.apply(null, xs) - x + 1, h: Math.max.apply(null, ys) - y + 1 };
+  }
+  // The marked Dreamcrowns of a field, each one crop over a 2×2: [tile, tile, tile, tile] (the pair and the 2 new plants
+  // that merged, or a whole 2×2 block).
+  function bigsOf(fl) {
+    const g = groupsOf(fl), out = [];
+    Object.keys(g).forEach(function (id) {
+      const ts = g[id], mk = function (i) { const m = fl.tiles[i].m; return m === "dream" || m === "radiant"; };
+      const four = ts.length <= 4 ? (ts.some(mk) ? ts : []) : ts.filter(function (i) { return fl.tiles[i].dr && mk(i); })
+        .concat(ts.filter(function (i) { return !fl.tiles[i].dr && mk(i); }));
+      if (four.length !== 4) return;
+      const b = boxOf(fl, four);
+      if (b.w === 2 && b.h === 2) out.push(four.slice().sort(function (p, q) { return p - q; }));
+    });
+    return out;
+  }
+  function bigAt(fl, i) { return bigsOf(fl).filter(function (x) { return x.indexOf(i) >= 0; })[0] || null; }
+  // Once it's pinned or moved it's settled: the new plants left over in a 2×3 become ordinary crops.
+  function settleBig(fl, four) {
+    const id = fl.tiles[four[0]].dc;
+    Object.keys(fl.tiles).forEach(function (k) {
+      const t = fl.tiles[k];
+      if (!t || t.dc !== id) return;
+      if (four.indexOf(Number(k)) >= 0) { t.dcn = 4; delete t.dr; }
+      else { delete t.dc; delete t.dcn; delete t.dr; t.m = null; }
+    });
+  }
   function where(fl, i) { return fl.name + ", row " + (Math.floor(i / fl.w) + 1) + ", column " + (i % fl.w + 1); }
-  // The best 2×2 of the crop around tile a (on fl) for its partner {fl, i}: every square a plot, the two others already that
-  // crop (not marked, not in another 2×2), and a spot for the partner: where it already is, an empty plot, or a plain crop to swap.
+  // The best block around tile a (on fl) for its partner {fl, i}: every square a plot; the partner's spot next to a (where it
+  // already is, an empty plot, or a plain crop to swap); the seed spots empty or already holding new seeds of the crop.
+  // A 2×3 first, then a 2×2.
   function spotFor(fl, a, partner) {
     const X = fl.tiles[a].c, ps = plotSet(fl), ax = a % fl.w, ay = Math.floor(a / fl.w);
-    const same = function (i) { const t = fl.tiles[i]; return !!t && t.c === X && !t.w && !t.dc; };
+    const fresh = function (i) { const t = fl.tiles[i]; return !!t && t.c === X && !t.w && !t.dc && !t.m && !t.pin && t.k === 0; };
+    const at = function (x, y) { return x < 0 || y < 0 || x >= fl.w || y >= fl.h ? -1 : y * fl.w + x; };
     let best = null;
-    for (let dy = -1; dy <= 0; dy++) for (let dx = -1; dx <= 0; dx++) {
-      const x = ax + dx, y = ay + dy;
-      if (x < 0 || y < 0 || x + 1 >= fl.w || y + 1 >= fl.h) continue;
-      const cells = [y * fl.w + x, y * fl.w + x + 1, (y + 1) * fl.w + x, (y + 1) * fl.w + x + 1];
-      if (!cells.every(function (i) { return ps[i]; })) continue;
-      const others = cells.filter(function (i) { return i !== a; });
-      if (partner.fl.id === fl.id && others.indexOf(partner.i) !== -1) {
-        if (others.every(function (i) { return i === partner.i || same(i); })) return { cells: cells, target: partner.i, move: false, x: x, y: y };
-        continue;
-      }
-      others.forEach(function (tg) {
-        if (!others.filter(function (i) { return i !== tg; }).every(same)) return;
-        const t = fl.tiles[tg];
-        const score = !t ? 2 : same(tg) && !t.m ? 1 : -1;
-        if (score > 0 && (!best || score > best.score)) best = { cells: cells, target: tg, move: true, x: x, y: y, score: score, swap: !!t };
+    // the partner's spot: one of the 4 neighbours of a
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+      const tg = at(ax + d[0], ay + d[1]);
+      if (tg < 0 || !ps[tg]) return;
+      const here = partner.fl.id === fl.id && partner.i === tg, t = fl.tiles[tg];
+      const tScore = here ? 3 : !t ? 2 : !t.m && !t.dc && !t.pin ? 1 : -1;
+      if (tScore < 0) return;
+      const horiz = d[1] === 0;   // pair side by side in a row: seeds above and below; in a column: seeds left and right
+      const lay = [];
+      // 2×3: the pair in the middle, seeds on both sides
+      lay.push(horiz ? [[0, -1], [0, 1]] : [[-1, 0], [1, 0]]);
+      // 2×2: seeds on one side
+      lay.push(horiz ? [[0, -1]] : [[-1, 0]]); lay.push(horiz ? [[0, 1]] : [[1, 0]]);
+      lay.forEach(function (sides, li) {
+        const seeds = [];
+        let okk = true;
+        sides.forEach(function (o) {
+          [a, tg].forEach(function (i) { const j = at(i % fl.w + o[0], Math.floor(i / fl.w) + o[1]); if (j < 0 || !ps[j]) okk = false; else seeds.push(j); });
+        });
+        if (!okk || !seeds.every(function (j) { return !fl.tiles[j] || fresh(j); })) return;
+        const ready = seeds.filter(function (j) { return fl.tiles[j]; }).length;
+        const score = (li === 0 ? 100 : 0) + tScore * 10 + ready;
+        if (best && score <= best.score) return;
+        const cells = [a, tg].concat(seeds), b = boxOf(fl, cells);
+        best = { cells: cells, seeds: seeds, target: tg, move: !here, swap: !here && !!t, x: b.x, y: b.y, w: b.w, h: b.h, score: score, plant: seeds.length - ready };
       });
-    }
+    });
     return best;
   }
   function dreamWork(f) {
@@ -955,7 +1018,8 @@
     });
     return out;
   }
-  // Put the pair together: the moving crop goes to the 2×2 (what was there takes its place), and the 2×2 starts merging.
+  // Put the pair together: the moving crop goes next to the other one (what was there takes its place), new seeds go in the
+  // empty seed spots (planted today), and the block starts merging.
   function startMerge(w) {
     const g = farm();
     const fa = g.fields.find(function (z) { return z.id === w.anchor.fl.id; }), fm = g.fields.find(function (z) { return z.id === w.mover.fl.id; });
@@ -965,13 +1029,19 @@
       fa.tiles[w.spot.target] = moving;
       if (there) fm.tiles[w.mover.i] = there; else delete fm.tiles[w.mover.i];
     }
-    const id = "dc" + Date.now();
-    w.spot.cells.forEach(function (i) { if (fa.tiles[i]) fa.tiles[i].dc = id; });
+    const id = "dc" + Date.now(), X = fa.tiles[w.anchor.i].c, day = today();
+    (w.spot.seeds || []).forEach(function (i) {
+      if (fa.tiles[i]) return;
+      plant(fa, i, X, day);
+      if (INFO[X][2] === "bag" && g.bag[X]) { g.bag = Object.assign({}, g.bag); g.bag[X]--; }
+    });
+    w.spot.cells.forEach(function (i) { const t = fa.tiles[i]; if (t) { t.dc = id; t.dcn = w.spot.cells.length; } });
+    [w.anchor.i, w.spot.target].forEach(function (i) { if (fa.tiles[i]) fa.tiles[i].dr = 1; });
     saveFarm(g); render();
   }
   function stopMerge(fid, id) {
     const g = farm(), fl = g.fields.find(function (z) { return z.id === fid; });
-    Object.keys(fl.tiles).forEach(function (i) { if (fl.tiles[i] && fl.tiles[i].dc === id) delete fl.tiles[i].dc; });
+    Object.keys(fl.tiles).forEach(function (i) { const t = fl.tiles[i]; if (t && t.dc === id) { delete t.dc; delete t.dcn; delete t.dr; } });
     saveFarm(g); render();
   }
   // Flower stems you own (Flower breeding › My stems), rarest first.
@@ -1031,13 +1101,19 @@
       const card = el("div", "dc-card");
       card.appendChild(el("strong", null, "Dreamcrown " + c));
       let txt;
-      if (!w.spot) txt = "Your " + mk(w.anchor) + " " + c + " (" + where(w.anchor.fl, w.anchor.i) + ") and " + mk(w.mover) + " " + c + " (" + where(w.mover.fl, w.mover.i) + ") need a 2×2 of " + c + ": plant " + c + " around one of them, then move the other in.";
-      else if (!w.spot.move) txt = "Your " + mk(w.anchor) + " and " + mk(w.mover) + " " + c + " are together in a 2×2 of " + c + " (dashed outline): water it a few days without harvesting.";
-      else txt = "Move the " + mk(w.mover) + " " + c + " (" + where(w.mover.fl, w.mover.i) + ") into the dashed 2×2, next to the " + mk(w.anchor) + " " + c +
-        (w.spot.swap ? " (the " + c + " there goes to its spot)" : "") + ", then water it a few days without harvesting.";
+      if (!w.spot) txt = "Your " + mk(w.anchor) + " " + c + " (" + where(w.anchor.fl, w.anchor.i) + ") and " + mk(w.mover) + " " + c + " (" + where(w.mover.fl, w.mover.i) + ") need free plots around them: side by side, with new " + c + " seeds around (a 2×3, or a 2×2). Free up some plots next to one of them.";
+      else {
+        const sp = w.spot, blk = sp.cells.length === 6 ? "2×3" : "2×2", n = sp.seeds.length;
+        const seedTxt = sp.plant ? "plant " + sp.plant + " new " + c + " seed" + (sp.plant === 1 ? "" : "s") + " in the empty " + (sp.plant === 1 ? "plot" : "plots") + " of the dashed " + blk +
+          (sp.plant < n ? " (the new " + c + " already there counts)" : "") : "the new " + c + " around them make the dashed " + blk;
+        txt = (sp.move ? "Move the " + mk(w.mover) + " " + c + " (" + where(w.mover.fl, w.mover.i) + ") next to the " + mk(w.anchor) + " " + c +
+            (sp.swap ? " (the crop there goes to its spot)" : "") + ", " : "Your " + mk(w.anchor) + " and " + mk(w.mover) + " " + c + " are side by side: ") +
+          seedTxt + ", then water it a few days without harvesting.";
+      }
       card.appendChild(el("span", null, txt));
       if (w.spot) {
-        const b = el("button", "btn small", w.spot.move ? "Moved" : "Start");
+        const b = el("button", "btn small", w.spot.move || w.spot.plant ? "Done" : "Start");
+        b.title = (w.spot.move ? "Moves the crop" : "") + (w.spot.plant ? (w.spot.move ? " and plants" : "Plants") + " the new seeds today" : "") || "Starts watching it";
         b.type = "button";
         b.addEventListener("click", function () { startMerge(w); });
         card.appendChild(b);
@@ -1050,14 +1126,23 @@
       const card = el("div", "dc-card");
       if (!marked) {
         card.appendChild(el("strong", null, "Dreamcrown " + c + " on the way"));
-        card.appendChild(el("span", null, "Water this 2×2 every day for a few days, don't harvest. Mark it Dreamcrown (Mark tool) once the four have merged."));
+        card.appendChild(el("span", null, "Water it every day for a few days, don't harvest. Once it turns, " + (tiles.length > 4
+          ? "use Mark › Dreamcrown to tap a new plant on the side that merged in the game: that side and the pair become one big Dreamcrown over a 2×2. The other 2 stay as ordinary crops."
+          : "mark it Dreamcrown (Mark tool): the pair and the 2 new plants make one Dreamcrown.")));
         const x = el("button", "btn small light", "Not merging");
         x.type = "button";
         x.addEventListener("click", function () { stopMerge(fl.id, t.dc); });
         card.appendChild(x);
       } else {
         card.appendChild(el("strong", null, (marked === "radiant" ? "Radiant Dreamcrown " : "Dreamcrown ") + c));
-        card.appendChild(el("span", null, merging ? "Harvested picks the 2×2 as one crop." : "Harvested picks it."));
+        let txt = merging ? "Harvested picks it as one crop and empties 4 plots." : "Harvested picks it.";
+        if (merging && tiles.length > 4) {
+          const n = tiles.filter(function (i) { const u = fl.tiles[i]; return !u.dr && (u.m === "dream" || u.m === "radiant"); }).length;
+          txt = n >= 2 ? "Harvested picks it as one crop and empties its 2×2; the other 2 new plants stay. Wrong side? Tap a plant on the other side."
+            : "Tap the " + (n ? "other new plant" : "2 new plants") + " that merged (Mark › Dreamcrown), " + n + " of 2 marked. Harvested then empties the pair and those 2" +
+              (n ? "" : " (unmarked, it takes the 2 on one side)") + ".";
+        }
+        card.appendChild(el("span", null, txt));
         if (marked === "dream" && lv() >= MARK_LV.radiant) card.appendChild(radiantBox(fl, tiles, t));
       }
       wrap.appendChild(card);
@@ -1066,10 +1151,10 @@
     dw.lone.forEach(function (g) { if (g.fl.id === fl.id && lv() >= MARK_LV.radiant && g.fl.tiles[g.tiles[0]].m === "dream") one(g.tiles, false); });
     return wrap.children.length ? wrap : null;
   }
-  function outline2(x, y, dashed) {
+  function outline2(x, y, dashed, w, h) {
     const o = el("div", "bed-outline dream" + (dashed ? " dashed" : ""));
-    o.style.gridColumn = (x + 1) + " / span 2";
-    o.style.gridRow = (y + 1) + " / span 2";
+    o.style.gridColumn = (x + 1) + " / span " + (w || 2);
+    o.style.gridRow = (y + 1) + " / span " + (h || 2);
     return o;
   }
 
@@ -1078,6 +1163,16 @@
     box.replaceChildren();
     const day = today();
     const dw = dreamWork(f);
+    // A marked Dreamcrown is one big crop over its 2×2 (the pair and the 2 new plants that merged)
+    dcBig = {};
+    const bigs = [];
+    f.fields.forEach(function (fl) {
+      bigsOf(fl).forEach(function (four) {
+        four.forEach(function (i) { dcBig[fl.id + ":" + i] = true; });
+        bigs.push({ fl: fl, b: boxOf(fl, four), c: fl.tiles[four[0]].c, pin: four.some(function (i) { return fl.tiles[i].pin; }),
+          m: four.some(function (i) { return fl.tiles[i].m === "radiant"; }) ? "radiant" : "dream" });
+      });
+    });
     dcPick = {};
     dw.pairs.forEach(function (w) { dcPick[w.anchor.fl.id + ":" + w.anchor.i] = true; dcPick[w.mover.fl.id + ":" + w.mover.i] = true; });
     f.fields.forEach(function (fl) {
@@ -1122,8 +1217,20 @@
         grid.appendChild(cell);
       }
       detectBeds(fl).beds.forEach(function (b) { grid.appendChild(outline(b.kind, b.x, b.y, false)); });
-      dw.groups.forEach(function (g) { if (g.fl.id === fl.id) { const m = Math.min.apply(null, g.tiles); grid.appendChild(outline2(m % fl.w, Math.floor(m / fl.w), false)); } });
-      dw.pairs.forEach(function (w) { if (w.spot && w.anchor.fl.id === fl.id) grid.appendChild(outline2(w.spot.x, w.spot.y, true)); });
+      dw.groups.forEach(function (g) { if (g.fl.id === fl.id) { const b = boxOf(fl, g.tiles); grid.appendChild(outline2(b.x, b.y, false, b.w, b.h)); } });
+      bigs.forEach(function (x) {
+        if (x.fl.id !== fl.id) return;
+        const o = el("div", "dc-big");
+        o.style.gridColumn = (x.b.x + 1) + " / span 2";
+        o.style.gridRow = (x.b.y + 1) + " / span 2";
+        o.appendChild(window.ppCropIcon(x.c));
+        o.appendChild(el("span", "badge " + x.m));
+        if (x.pin) o.appendChild(el("span", "pin", "📌"));
+        if (moveFrom && moveFrom.f === fl.id && moveFrom.big) o.classList.toggle("move-from", moveFrom.big.indexOf(x.b.y * fl.w + x.b.x) >= 0);
+        o.title = (x.m === "radiant" ? "Radiant Dreamcrown " : "Dreamcrown ") + x.c;
+        grid.appendChild(o);
+      });
+      dw.pairs.forEach(function (w) { if (w.spot && w.anchor.fl.id === fl.id) grid.appendChild(outline2(w.spot.x, w.spot.y, true, w.spot.w, w.spot.h)); });
       if (preview) preview.beds.forEach(function (b) { if (b.f === fl.id) grid.appendChild(outline(b.kind, b.i % fl.w, Math.floor(b.i / fl.w), true)); });
       grid.dataset.fid = fl.id;
       wirePainting(grid, fl.id);
@@ -1186,7 +1293,7 @@
         }
       } else if (!isPlot) return;
       else if (tool === "plant") plant(field, i, brushCrop, day - brushDay);
-      else if (tool === "erase") delete field.tiles[i];
+      else if (tool === "erase") { const bg = bigAt(field, i); (bg || [i]).forEach(function (j) { delete field.tiles[j]; }); }
       else if (tool === "fert") {
         const t = field.tiles[i];
         if (!t || t.w) return;
@@ -1208,7 +1315,9 @@
         const t = field.tiles[i];
         if (t.w) return;
         if (eraseMark == null) eraseMark = !!t.pin;
-        if (eraseMark) delete t.pin; else t.pin = 1;
+        const bg = bigAt(field, i);   // a Dreamcrown is one crop: the pin goes on its whole 2×2
+        if (bg) settleBig(field, bg);
+        (bg || [i]).forEach(function (j) { const u = field.tiles[j]; if (eraseMark) delete u.pin; else u.pin = 1; });
       }
       else if (field.tiles[i] && markKind === "yield") {
         // Increased yield is its own yellow dot: it can sit with Plump, Strange or Dreamcrown
@@ -1220,8 +1329,22 @@
         const t = field.tiles[i];
         if (eraseMark == null) eraseMark = t.m === markKind;
         t.m = eraseMark ? null : markKind;
-        // A merging 2×2 is one crop: Dreamcrown / Radiant goes on all four
-        if (t.dc && (markKind === "dream" || markKind === "radiant")) Object.keys(field.tiles).forEach(function (j) { const u = field.tiles[j]; if (u && u.dc === t.dc) u.m = t.m; });
+        // A merging block is one crop: in a 2×2 Dreamcrown / Radiant goes on all four. In a 2×3 you tap the 2 new plants
+        // that merged (the pair is marked with them); a tap on the pair marks the pair only.
+        if (t.dc && (markKind === "dream" || markKind === "radiant")) {
+          const grp = Object.keys(field.tiles).map(function (j) { return field.tiles[j]; }).filter(function (u) { return u && u.dc === t.dc; });
+          if ((t.dcn || 4) <= 4) grp.forEach(function (u) { u.m = t.m; });
+          else if (!t.dr) {
+            // the Dreamcrown fills a 2×2: the plant tapped and the one beside it, on the same side of the pair
+            const ids = Object.keys(field.tiles).map(Number).filter(function (j) { return field.tiles[j] && field.tiles[j].dc === t.dc; });
+            const pr = ids.filter(function (j) { return field.tiles[j].dr; });
+            const near = pr.filter(function (j) { return Math.abs(j - i) === 1 && Math.floor(j / field.w) === Math.floor(i / field.w) || Math.abs(j - i) === field.w; })[0];
+            const other = pr.filter(function (j) { return j !== near; })[0];
+            const mate = near != null && other != null ? other + (i - near) : null;
+            ids.forEach(function (j) { const u = field.tiles[j]; if (!u.dr) u.m = t.m && (j === i || j === mate) ? markKind : null; });
+            ids.forEach(function (j) { const u = field.tiles[j]; if (u.dr) u.m = t.m ? markKind : null; });
+          } else grp.forEach(function (u) { if (u.dr) u.m = t.m; });
+        }
       }
       paintCell(cell, field, i, day);
       liveReplan(draft);
@@ -1251,9 +1374,11 @@
     if (!fl || fl.plots.indexOf(i) === -1) return;
     if (!moveFrom) {
       if (!fl.tiles[i]) return;
-      moveFrom = { f: fid, i: i }; render(); return;
+      const bg = bigAt(fl, i);
+      moveFrom = { f: fid, i: bg ? bg[0] : i, big: bg }; render(); return;
     }
-    if (moveFrom.f === fid && moveFrom.i === i) { moveFrom = null; render(); return; }   // same crop again: cancel
+    if (moveFrom.f === fid && (moveFrom.i === i || (moveFrom.big && moveFrom.big.indexOf(i) >= 0))) { moveFrom = null; render(); return; }   // same crop again: cancel
+    if (moveFrom.big) { moveBig(g, fl, i); return; }
     const src = g.fields.find(function (z) { return z.id === moveFrom.f; }), a = moveFrom.i;
     moveFrom = null;
     const t = src && src.tiles[a];
@@ -1268,6 +1393,26 @@
     if (there) src.tiles[a] = there; else delete src.tiles[a];
     saveFarm(g);
     flash = (there ? "Swapped the " + t.c + " and the " + there.c : "Moved the " + t.c + " to " + where(fl, i)) + ".";
+    render();
+  }
+  // A Dreamcrown moves as one 2×2: the plot tapped is its new top-left corner. The 4 plots must be free (or its own).
+  function moveBig(g, fl, i) {
+    const src = g.fields.find(function (z) { return z.id === moveFrom.f; }), four = moveFrom.big;
+    moveFrom = null;
+    if (!src || !four.every(function (j) { return src.tiles[j]; })) { render(); return; }
+    const x = i % fl.w, y = Math.floor(i / fl.w), ps = plotSet(fl);
+    const dst = [i, i + 1, i + fl.w, i + fl.w + 1];
+    const mine = function (j) { return src === fl && four.indexOf(j) >= 0; };
+    if (x + 1 >= fl.w || y + 1 >= fl.h || !dst.every(function (j) { return ps[j] && (!fl.tiles[j] || mine(j)); })) {
+      flash = "A Dreamcrown needs 4 free plots: tap the top-left one of a free 2×2.";
+      render(); return;
+    }
+    settleBig(src, four);
+    const moving = four.map(function (j) { return src.tiles[j]; });
+    four.forEach(function (j) { delete src.tiles[j]; });
+    dst.forEach(function (j, k) { fl.tiles[j] = moving[k]; });
+    saveFarm(g);
+    flash = "Moved the Dreamcrown " + moving[0].c + " to " + where(fl, i) + ".";
     render();
   }
   // While painting, the suggestion follows every square at once (saved when the finger lifts).
@@ -1393,7 +1538,7 @@
         if (gets.length) notes.appendChild(el("span", "fact new", (p.goal === "new" ? "New for your Omnidex: " : "Missing from your Omnidex: ") + gets.join(", ")));
         if (g.items.some(function (s) { return s.pair; })) {
           const dc = s0.parts[0][0].name;
-          notes.appendChild(el("span", "fact gold", (p.goal === "radiant" ? "Radiant Dreamcrown" : "Dreamcrown") + ": once they've turned, move a Plump and a Strange " + dc + " together in a 2×2 of " + dc +
+          notes.appendChild(el("span", "fact gold", (p.goal === "radiant" ? "Radiant Dreamcrown" : "Dreamcrown") + ": once they've turned, put a Plump and a Strange " + dc + " side by side with new " + dc + " seeds around them (2×3, or 2×2)" +
             (p.goal === "radiant" ? ", put a coloured tree or flowers next to it (rarer flowers, better crop)" : "") + ", then water it a few days without harvesting"));
         }
         if (s0.parts.some(function (x) { return x[0].week; })) notes.appendChild(el("span", "fact gold", "Greenmarket buys it this week"));
@@ -1550,6 +1695,10 @@
     renderGoal(f);
     renderSeeds(f);
     renderTools();
+    dcReserved = {};
+    dreamWork(f).pairs.forEach(function (w) {
+      if (w.spot) w.spot.cells.forEach(function (i) { if (!w.anchor.fl.tiles[i]) dcReserved[w.anchor.fl.id + ":" + i] = true; });
+    });
     renderPlan(f);          // first: the preview it builds is drawn on the grids
     renderFields(f);
     $("grow-back").value = String(f.back);
