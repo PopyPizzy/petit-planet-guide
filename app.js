@@ -81,10 +81,11 @@
   const DISH_ICON = { "Miracle Feast": "star", Mysterious: "recipes", Other: "recipes" };
   // Dishes the app used to call by another name (renamed to petitplanet.wiki's names, Dec 2026).
   // Floral Melon Tea is Chromabloom Melon Tea again (Popy, 20 Dec: the game's name).
+  // Sea Breeze / Rustic Veggie Pizza are Ocean Breeze / Garden Fresh Pizza again (Popy, 28 Dec: the game's names).
   const RENAMED = {
     "Hearty Mixed Stew": "Braised Hodgepodge", "Seabreeze Lobster Stew": "Dreamy Seabreeze Lobster Stew",
     "Floral Melon Tea": "Chromabloom Melon Tea", "Dreamy Grilled Shrimp with Fruit": "Grilled Shrimp & Lobster Fruit Platter",
-    "Garden Fresh Pizza": "Rustic Veggie Pizza", "Ocean Breeze Pizza": "Sea Breeze Pizza",
+    "Rustic Veggie Pizza": "Garden Fresh Pizza", "Sea Breeze Pizza": "Ocean Breeze Pizza",
     "Tomato & Bamboo Shoot Borscht": "Tomato & Shoot Borscht"
   };
   // "Produce" in a recipe = any crop: fruit, vegetable, grain and the like.
