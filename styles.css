@@ -2973,6 +2973,14 @@ fieldset.chips .pick-picw .chip-badge { position: absolute; right: -5px; bottom:
 .bag-card-s { font-size: .68rem; font-weight: 700; color: var(--muted); line-height: 1.15; text-align: center; }
 .bag-card:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
+/* v270: a marked Dreamcrown is one big crop over its 2×2 */
+.dc-big { position: relative; z-index: 2; pointer-events: none; display: flex; align-items: center; justify-content: center; margin: 1px; border-radius: 8px; background: #c79b6c; box-shadow: inset 0 0 0 3px var(--mk-dream); }
+.dc-big .crop-ico svg { width: 52px; height: 52px; display: block; }
+.dc-big .badge { position: absolute; top: -3px; right: -3px; width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid #fff; }
+.cell.dc-under > * { visibility: hidden; }
+.dc-big .pin { position: absolute; left: -3px; bottom: -4px; font-size: 0.85rem; line-height: 1; }
+.dc-big.move-from { box-shadow: inset 0 0 0 3px #fff, 0 0 0 2px var(--ink, #3f3833); transform: scale(1.05); }
+
 /* v272: one bubble bottom left for Catch and Gather (tabs in the sheet's top line); can be hidden like the basket bubble */
 .field-fab { right: auto; left: max(14px, calc(50% - 220px + 4px)); }
 .field-fab[hidden] { display: none; }
