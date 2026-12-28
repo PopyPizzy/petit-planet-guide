@@ -340,7 +340,8 @@
     if (!rows.length) sh.appendChild(A.el("p", "hint catch-hint", "In the game, open your bag and screenshot each tab you want to update (Consumables, Crops & Materials, Creatures, Clothing, Furniture): scroll and take another until you've seen every row. Pick them all here. A tab's screenshots set its counts, so include all of its rows. Nothing is saved until you check and tap Save."));
     if (done) sh.appendChild(A.el("p", "bag-done", done));
     const pick = A.el("label", "btn" + (rows.length ? " light small" : ""), rows.length ? "Add more screenshots" : "Pick screenshots");
-    const inp = A.el("input"); inp.type = "file"; inp.accept = "image/*"; inp.multiple = true; inp.hidden = true; inp.id = "bag-files";
+    const inp = A.el("input"); inp.type = "file"; // no accept filter: Android then offers Files too, not only the photo picker (non-pictures are skipped)
+    inp.multiple = true; inp.hidden = true; inp.id = "bag-files";
     inp.addEventListener("change", function () { if (inp.files.length) { done = null; readFiles(inp.files); } });
     pick.appendChild(inp);
     if (busy) sh.appendChild(A.el("p", "bag-busy", busy)); else sh.appendChild(pick);
